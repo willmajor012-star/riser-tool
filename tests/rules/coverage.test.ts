@@ -146,9 +146,25 @@ describe('every value in a check result is linked to the rulebook', () => {
     ['tests/benchmarks/B3.riser.json', (p) => p],
     ['examples/mixed-riser.riser.json', (p) => p],
     ['examples/mixed-riser.riser.json', (p) => ({ ...p, risers: p.risers.map((r) => ({ ...r, ductCheck: 'annex-b' as const })) })],
+    // Phase 5: sizes from airflow and flow (some sized, some checked) and the outline check.
+    [
+      'tests/benchmarks/B2.riser.json',
+      (p) => ({
+        ...p,
+        risers: p.risers.map((r) => ({
+          ...r,
+          areaServed: 900,
+          airSupply: 2.4,
+          airExtract: 2.4,
+          services: r.services.map((s) =>
+            s.type === 'supply' ? { ...s, airflow: 2.4, width: undefined, depth: undefined } : s.type === 'extract' ? { ...s, airflow: 2.4 } : s.type === 'chw' ? { ...s, flow: 12, dn: undefined } : s.type === 'lthw' ? { ...s, flow: 6 } : s,
+          ),
+        })),
+      }),
+    ],
   ];
 
-  it.each(projects.map(([f, tweak], i) => [`${f}${i === projects.length - 1 ? ' (Annex B)' : ''}`, f, tweak] as const))('%s', (_label, file, tweak) => {
+  it.each(projects.map(([f, tweak], i) => [`${f}${i === 4 ? ' (Annex B)' : i === 5 ? ' (capacity and outline)' : ''}`, f, tweak] as const))('%s', (_label, file, tweak) => {
     const project = tweak(JSON.parse(readFileSync(file, 'utf8')) as Project);
     const run = runProject(project, builtIn, library);
     const problems: string[] = [];

@@ -70,6 +70,11 @@ export interface Riser {
   frontZoneAvailable?: number;
   /** Future allowance, % of the space the services need. Blank = rulebook default (GEN-02). */
   futureAllowance?: number;
+  /** Outline check, Stage 1-2 (OUT-01 to OUT-03): floor area this riser serves on each floor (m2). */
+  areaServed?: number;
+  /** Outline check: supply and extract airflow carried by this riser (m3/s). */
+  airSupply?: number;
+  airExtract?: number;
   /** Levels the riser serves (IDs). Blank = all levels. */
   levels?: string[];
   /** Access door (ACC-06, ACC-07, ELE-12). */
@@ -148,7 +153,11 @@ export interface Service {
   pressureClass?: PressureClass;
   /** Smoke extract: self-supporting fire-rated board duct (FIR-16). */
   board?: boolean;
+  /** Ducts: airflow (m3/s). Sizes the duct at CAP-01's velocity when no size is entered, else checks its velocity. */
+  airflow?: number;
   // Pipes
+  /** Water pipes: flow (l/s). Sizes the pipe by CAP-02 when no size is entered, else checks its pressure drop and velocity. */
+  flow?: number;
   dn?: number;
   /** Outside diameter; required where the rulebook has no table for the material. */
   od?: number;

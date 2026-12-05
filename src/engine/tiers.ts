@@ -23,8 +23,9 @@ function limits(r: Requirement): { rec: number; prac: number } | null {
 export function tierOf(achieved: number, r: Requirement): Tier {
   const l = limits(r);
   if (!l) return 'needs-value';
-  const a = mm(achieved);
-  const ok = (limit: number) => (r.tighter === 'smaller' ? a >= mm(limit) : a <= mm(limit));
+  const q = r.exact ? (x: number) => x : mm;
+  const a = q(achieved);
+  const ok = (limit: number) => (r.tighter === 'smaller' ? a >= q(limit) : a <= q(limit));
   const t: Tier = ok(l.rec) ? 'green' : ok(l.prac) ? 'amber' : 'red';
   return r.needsValue && t !== 'red' ? 'needs-value' : t;
 }

@@ -57,16 +57,15 @@ export const ENGINE_RULE_USAGE: RuleUsage[] = [
   { check: 'refrigerant tray', ruleIds: ['REF-01', 'REF-02', 'REF-04', 'REF-05', 'REF-06', 'REF-07', 'REF-08', 'REF-09', 'REF-13'] },
   { check: 'ventilation', ruleIds: ['VEN-01', 'VEN-02', 'VEN-03', 'VEN-04'] },
   { check: 'spare capacity', ruleIds: ['GEN-02'] },
+  /** Sizes from airflow and water flow (busbars from rating are in the envelope, CAP-03). */
+  { check: 'capacity', ruleIds: ['CAP-01', 'CAP-02'] },
+  { check: 'outline', ruleIds: ['OUT-01', 'OUT-02', 'OUT-03'] },
   /** Options when it doesn't fit: the squeeze list cites the gap rules it would squeeze. */
   { check: 'fit options', ruleIds: [...new Set(['GEN-04', ...WALL_GAP_RULES, ...SERVICE_GAP_RULES])] },
 ];
 
-/**
- * Rulebook topics whose engine checks are complete (apart from the deferred
- * rules below). Outline sizing and capacity conversion (except CAP-03, busbar
- * sizes) come in Phase 5 (decision D66).
- */
-export const ENGINE_COVERED_TOPICS: string[] = ['General', 'Ductwork', 'Pipework', 'Valves and fittings', 'Electrical', 'Refrigerant', 'Fire', 'Slab openings', 'Access and walk-in', 'Ventilation', 'Segregation'];
+/** Rulebook topics whose engine checks are complete (apart from the deferred rules below): all of them since Phase 5. */
+export const ENGINE_COVERED_TOPICS: string[] = ['General', 'Ductwork', 'Pipework', 'Valves and fittings', 'Electrical', 'Refrigerant', 'Fire', 'Slab openings', 'Access and walk-in', 'Ventilation', 'Segregation', 'Capacity conversion', 'Outline sizing'];
 
 /** Rules in covered topics that a later phase will check. */
 export const ENGINE_DEFERRED: { ruleId: string; phase: number; why: string }[] = [

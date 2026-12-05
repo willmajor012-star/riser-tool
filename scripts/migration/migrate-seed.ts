@@ -112,7 +112,8 @@ export function migrateSeed(seed: SeedRulebook, xlsx: WorkbookModel): RulebookDo
   for (const sheetName of [...new Set(TABLE_DEFS.map((d) => d.sheet))]) {
     const defs = TABLE_DEFS.filter((d) => d.sheet === sheetName);
     const blocks = splitBlocks(sheet(sheetName).rows);
-    if (blocks.length !== defs.length) throw new Error(`${sheetName}: expected ${defs.length} tables in Excel, found ${blocks.length}`);
+    // Tables added since the migration (rule-updates.ts) follow the seed tables on the tab; they come from the update, not from here.
+    if (blocks.length < defs.length) throw new Error(`${sheetName}: expected ${defs.length} tables in Excel, found ${blocks.length}`);
     defs.forEach((def, i) => {
       const block = blocks[i]!;
       const labels = (block[1] ?? []).map(cellText).filter((l) => l !== '');

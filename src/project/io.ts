@@ -23,8 +23,8 @@ export function projectToJson(p: Project): string {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const NUMBER_FIELDS_SERVICE = ['width', 'depth', 'diameter', 'dn', 'od', 'pn', 'rating', 'cableDepth', 'doorWidth', 'trayWidth'] as const;
-const NUMBER_FIELDS_RISER = ['maxWidth', 'maxDepth', 'width', 'depth', 'frontZoneAvailable', 'futureAllowance', 'ladderWidth'] as const;
+const NUMBER_FIELDS_SERVICE = ['width', 'depth', 'diameter', 'dn', 'od', 'pn', 'rating', 'cableDepth', 'doorWidth', 'trayWidth', 'airflow', 'flow'] as const;
+const NUMBER_FIELDS_RISER = ['maxWidth', 'maxDepth', 'width', 'depth', 'frontZoneAvailable', 'futureAllowance', 'ladderWidth', 'areaServed', 'airSupply', 'airExtract'] as const;
 
 export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
   const issues: Issue[] = [];

@@ -8,9 +8,16 @@ function mm(n: number | undefined): string {
 
 /** Size as entered: "1000 x 500", "Ø400", "DN100 (114.3 OD)", "1600 A", "300 tray", "3 systems". */
 export function serviceSizeText(s: Service, form: ServiceForm | undefined): string {
+  const size = sizeOnly(s, form);
+  const cap = form === 'duct' && s.airflow ? `${s.airflow} m3/s` : s.flow ? `${s.flow} l/s` : '';
+  return size && cap ? `${size} (${cap})` : size || cap;
+}
+
+function sizeOnly(s: Service, form: ServiceForm | undefined): string {
   switch (form) {
     case 'duct':
-      return s.shape === 'circular' ? `Ø${mm(s.diameter)}` : `${mm(s.width)} x ${mm(s.depth)}${s.shape === 'flat-oval' ? ' oval' : ''}`;
+      if (s.shape === 'circular') return s.diameter ? `Ø${mm(s.diameter)}` : '';
+      return s.width && s.depth ? `${mm(s.width)} x ${mm(s.depth)}${s.shape === 'flat-oval' ? ' oval' : ''}` : '';
     case 'vrf': {
       const n = s.systems?.length ?? 0;
       return `${n} system${n === 1 ? '' : 's'}${s.trayWidth ? `, ${mm(s.trayWidth)} tray` : ''}`;

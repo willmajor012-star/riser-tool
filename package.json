@@ -10,6 +10,7 @@
     "test": "tsc --noEmit && vitest run",
     "smoke": "vite build && playwright test --trace off",
     "migrate-rules": "node scripts/migrate-rules.ts",
+    "rulebook-xlsx": "node scripts/write-rulebook-xlsx.ts",
     "report": "node scripts/write-migration-report.ts",
     "benchmarks:update": "UPDATE_BENCHMARKS=1 vitest run tests/benchmarks"
   },

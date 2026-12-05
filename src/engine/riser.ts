@@ -22,6 +22,8 @@ import { verticalResults } from './vertical.ts';
 import { standInWidth, walkInResults } from './walkin.ts';
 import { spareCapacity } from './spare.ts';
 import { fitOffers } from './offers.ts';
+import { applyCapacity } from './capacity.ts';
+import { outlineResults } from './outline.ts';
 import { TIER_ORDER } from './types.ts';
 
 const FACE_NAME: Record<Face, string> = { left: 'left-hand wall', right: 'right-hand wall', back: 'back wall', front: 'door line' };
@@ -131,12 +133,16 @@ export interface RunOptions {
   spare?: boolean;
 }
 
-export function runRiser(project: Project, riser: Riser, ctx: EngineContext, run: RunOptions = {}): RiserResult {
+export function runRiser(project: Project, input: Riser, ctx: EngineContext, run: RunOptions = {}): RiserResult {
   const R = ctx.rules;
   const localOf = (p: PlacedService, plan: Face) => localFace(p, plan);
   const wallGapOf = (p: PlacedService, plan: Face) => neededGap(wallRequirements(p.envelope, localFace(p, plan), ctx, opts), 'rec');
   const results = new Results();
-  const { riserLevels, of, problems } = serviceLevels(project, riser);
+  const { riserLevels, of, problems } = serviceLevels(project, input);
+  // Capacity to size (CAP-01, CAP-02): ducts and pipes given an airflow or flow but no size are sized first.
+  const capacity = applyCapacity(input.services, of, ctx);
+  const riser: Riser = { ...input, services: capacity.services };
+  for (const r of capacity.results) results.add(r);
   const allEnvs = riser.services.map((s) => envelopeOf(s, ctx));
   for (const e of allEnvs) results.add(envelopeResult(e, of.get(e.serviceId) ?? []));
   for (const p of problems) results.add({ key: `input:${p}`, check: 'fit', title: p, services: [], levels: riserLevels, unit: '-', tier: 'red', ruleIds: [], sources: [], why: [] });
@@ -393,6 +399,8 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext, run
 
   // Phase 3: walk-in and doors, fire, slab openings, vertical zones, refrigerant, ventilation.
   for (const r of walkInResults(project, riser, envs, width, riserLevels, ctx, working)) results.add(r);
+  // Outline check, Stage 1-2 (OUT-01 to OUT-03).
+  for (const r of outlineResults(project, riser, riserLevels, envs.length || mode === 'check' ? { width, depth, existing: mode === 'check' } : null, ctx)) results.add(r);
   const cfgFacing = configs.map((cfg) => ({ levels: cfg.levels, facing: facingPairs(cfg.serviceIds.map((id) => byId.get(id)).filter((p): p is PlacedService => !!p)) }));
   for (const r of fireResults(riser, placed, cfgFacing, riserLevels, ctx)) results.add(r);
   const slab = slabOpenings(project, riser, placed, width, depth, riserLevels, ctx);
@@ -410,6 +418,7 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext, run
   const counts = Object.fromEntries(TIER_ORDER.map((t) => [t, list.filter((r) => r.tier === t).length])) as Record<Tier, number>;
   return {
     riserId: riser.id,
+    sized: capacity.sized,
     mode,
     width,
     depth,

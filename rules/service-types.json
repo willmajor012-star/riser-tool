@@ -23,7 +23,8 @@
         "rule": "DUC-21"
       },
       "insulationMethod": "after-clad",
-      "colour": "#2e7dd1"
+      "colour": "#2e7dd1",
+      "capacity": "air"
     },
     {
       "id": "extract",
@@ -40,7 +41,8 @@
         "rule": "DUC-21"
       },
       "insulationMethod": "after-clad",
-      "colour": "#d4a017"
+      "colour": "#d4a017",
+      "capacity": "air"
     },
     {
       "id": "fresh-air",
@@ -57,7 +59,8 @@
         "rule": "DUC-21"
       },
       "insulationMethod": "after-clad",
-      "colour": "#3aa76d"
+      "colour": "#3aa76d",
+      "capacity": "air"
     },
     {
       "id": "exhaust",
@@ -74,7 +77,8 @@
         "rule": "DUC-21"
       },
       "insulationMethod": "after-clad",
-      "colour": "#8a6d3b"
+      "colour": "#8a6d3b",
+      "capacity": "air"
     },
     {
       "id": "kitchen-extract",
@@ -92,7 +96,8 @@
         "rule": "DUC-21"
       },
       "insulationMethod": "after-clad",
-      "colour": "#a0522d"
+      "colour": "#a0522d",
+      "capacity": "air"
     },
     {
       "id": "smoke-extract",
@@ -110,7 +115,8 @@
         "rule": "DUC-21"
       },
       "insulationMethod": "after-clad",
-      "colour": "#555555"
+      "colour": "#555555",
+      "capacity": "air"
     },
     {
       "id": "fume-extract",
@@ -127,7 +133,8 @@
         "rule": "DUC-21"
       },
       "insulationMethod": "after-clad",
-      "colour": "#7b3f9e"
+      "colour": "#7b3f9e",
+      "capacity": "air"
     },
     {
       "id": "lthw",
@@ -152,7 +159,8 @@
       },
       "material": "steel",
       "joint": "welded",
-      "colour": "#c62828"
+      "colour": "#c62828",
+      "capacity": "water"
     },
     {
       "id": "chw",
@@ -177,7 +185,8 @@
       },
       "material": "steel",
       "joint": "welded",
-      "colour": "#1565c0"
+      "colour": "#1565c0",
+      "capacity": "water"
     },
     {
       "id": "condenser",
@@ -193,7 +202,8 @@
       "insulated": false,
       "material": "steel",
       "joint": "grooved",
-      "colour": "#00838f"
+      "colour": "#00838f",
+      "capacity": "water"
     },
     {
       "id": "dhw",
@@ -218,7 +228,8 @@
       },
       "material": "copper",
       "joint": "press-fit",
-      "colour": "#e65100"
+      "colour": "#e65100",
+      "capacity": "water"
     },
     {
       "id": "dcws",
@@ -242,7 +253,8 @@
       },
       "material": "copper",
       "joint": "press-fit",
-      "colour": "#0288d1"
+      "colour": "#0288d1",
+      "capacity": "water"
     },
     {
       "id": "gas",

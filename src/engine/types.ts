@@ -29,6 +29,8 @@ export interface ServiceType {
   material?: PipeMaterial;
   joint?: PipeJoint;
   colour: string;
+  /** Can be sized from capacity: airflow (ducts, CAP-01) or water flow (pipes, CAP-02). */
+  capacity?: 'air' | 'water';
 }
 
 export type CombinationMap =
@@ -100,6 +102,8 @@ export interface Requirement {
   sources: ValueSource[];
   /** What the requirement is, in words. */
   text: string;
+  /** Compare exactly, not in whole millimetres (velocities, pressure drops). */
+  exact?: boolean;
   /** The rule's note: what squeezing it costs. */
   note: string;
 }
@@ -141,7 +145,9 @@ export type CheckName =
   | 'ventilation'
   | 'valves'
   | 'spare capacity'
-  | 'fit options';
+  | 'fit options'
+  | 'capacity'
+  | 'outline';
 
 export interface CheckResult {
   /** Unique within a riser. */
@@ -289,6 +295,8 @@ export interface SectionZone {
 
 export interface RiserResult {
   riserId: string;
+  /** Sizes the tool chose from airflow or flow (CAP-01, CAP-02), by service ID. */
+  sized: Record<string, string>;
   mode: 'size' | 'check';
   /** Internal size used for the plan: required (size mode) or existing (check mode). */
   width: number;

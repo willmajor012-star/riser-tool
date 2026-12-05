@@ -27,11 +27,13 @@ export function ruleChip(id: string): HTMLElement {
 }
 
 function values(r: CheckResult): string {
-  const u = r.unit === '%' ? '%' : r.unit === 'mm' ? ' mm' : '';
+  const u = r.unit === '%' ? '%' : r.unit === 'mm' ? ' mm' : r.unit === '-' ? '' : ` ${r.unit}`;
+  // Millimetres and percentages to the whole number; m/s, Pa/m and m2 as worked out (to 2 places).
+  const n = (x: number) => (r.unit === 'mm' || r.unit === '%' ? mm(x) : Number(x.toFixed(2)));
   const parts: string[] = [];
-  if (r.achieved !== undefined) parts.push(`actual ${mm(r.achieved)}${u}`);
-  if (r.recommended !== undefined) parts.push(`recommended ${mm(r.recommended)}`);
-  if (r.practical !== undefined && r.practical !== r.recommended) parts.push(`practical ${mm(r.practical)}`);
+  if (r.achieved !== undefined) parts.push(`actual ${n(r.achieved)}${u}`);
+  if (r.recommended !== undefined) parts.push(`recommended ${n(r.recommended)}`);
+  if (r.practical !== undefined && r.practical !== r.recommended) parts.push(`practical ${n(r.practical)}`);
   return parts.join(' · ');
 }
 

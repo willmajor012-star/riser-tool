@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "meta": {
     "name": "Riser rulebook",
-    "version": "2026-12-05.2",
+    "version": "2026-12-05.3",
     "layer": "built-in",
     "units": "mm unless the rule's unit says otherwise",
     "tiers": {
@@ -5129,16 +5129,27 @@
         "text": "Capacity input",
         "conditions": []
       },
-      "note": "Decision B. Higher velocity = smaller duct = squeezed (acoustics). 4 = BS 8313 planning figure; up to 10 in shafts in some guidance. Replace with CIBSE Guide B2 table when available.",
+      "note": "Decision B. Higher velocity = smaller duct = squeezed (acoustics). 4 = BS 8313 planning figure; up to 10 in shafts in some guidance. Replace with CIBSE Guide B2 table when available. Sized to BS EN 1505 / 1506 sizes (Duct data), long side up to 4 x the short side (max_aspect).",
       "source": "BS 8313 8.1.1; Engineering Toolbox; ductwork design guideline",
       "clause": "-",
       "confidence": "B",
       "engine": "sizing input",
       "status": "active",
-      "params": [],
+      "params": [
+        {
+          "key": "max_aspect",
+          "label": "Largest aspect ratio (long side / short side) when sizing a rectangular duct (usual design limit, CIBSE / ASHRAE duct design guidance)",
+          "value": 4,
+          "unit": ":1",
+          "from": "note"
+        }
+      ],
       "kind": "value",
       "tighter": "larger",
-      "tables": [],
+      "tables": [
+        "duct_rect_sizes_en1505",
+        "duct_circular_sizes_en1506"
+      ],
       "related": [],
       "infoOnly": false
     },
@@ -5166,7 +5177,7 @@
         "text": "Capacity input",
         "conditions": []
       },
-      "note": "Decision A. Velocity up to 1.0 m/s to 50 mm, 1.5 m/s above. 320 = CIBSE B1 at about 4000 h/yr (smaller pipes).",
+      "note": "Decision A. Velocity up to 1.0 m/s to 50 mm, 1.5 m/s above. 320 = CIBSE B1 at about 4000 h/yr (smaller pipes). Pressure drop by Darcy-Weisbach on the bore (Pipe data wall tables): roughness 0.046 mm steel, 0.0015 mm copper; water at 10 °C, 1.31 mm2/s and 1000 kg/m3 (conservative for heating water).",
       "source": "CIBSE Guide B1 (2016) via course notes",
       "clause": "Appendix tables",
       "confidence": "B",
@@ -5193,11 +5204,42 @@
           "value": 50,
           "unit": "mm",
           "from": "note"
+        },
+        {
+          "key": "roughness_steel",
+          "label": "Pipe roughness, steel (CIBSE Guide C; Hydraulic Institute 0.0457)",
+          "value": 0.046,
+          "unit": "mm",
+          "from": "note"
+        },
+        {
+          "key": "roughness_copper",
+          "label": "Pipe roughness, copper (CIBSE Guide C; Hydraulic Institute)",
+          "value": 0.0015,
+          "unit": "mm",
+          "from": "note"
+        },
+        {
+          "key": "water_viscosity",
+          "label": "Water kinematic viscosity at 10 °C (conservative for heating water, which is thinner when hot)",
+          "value": 1.31,
+          "unit": "mm2/s",
+          "from": "note"
+        },
+        {
+          "key": "water_density",
+          "label": "Water density",
+          "value": 1000,
+          "unit": "kg/m3",
+          "from": "note"
         }
       ],
       "kind": "value",
       "tighter": "larger",
-      "tables": [],
+      "tables": [
+        "steel_pipe_wall_en10255",
+        "copper_wall_en1057"
+      ],
       "related": [],
       "infoOnly": false
     },
@@ -6220,6 +6262,130 @@
           "jaw"
         ]
       ]
+    },
+    {
+      "id": "steel_pipe_wall_en10255",
+      "sheet": "Pipe data",
+      "title": "Steel tube wall thickness for the bore, medium series (BS EN 10255, formerly BS 1387)",
+      "columns": [
+        {
+          "key": "dn",
+          "label": "DN",
+          "type": "number"
+        },
+        {
+          "key": "od_mm",
+          "label": "OD (mm)",
+          "type": "number"
+        },
+        {
+          "key": "wall_mm",
+          "label": "Wall, medium (mm)",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        [
+          15,
+          21.3,
+          2.6
+        ],
+        [
+          20,
+          26.9,
+          2.6
+        ],
+        [
+          25,
+          33.7,
+          3.2
+        ],
+        [
+          32,
+          42.4,
+          3.2
+        ],
+        [
+          40,
+          48.3,
+          3.2
+        ],
+        [
+          50,
+          60.3,
+          3.6
+        ],
+        [
+          65,
+          76.1,
+          3.6
+        ],
+        [
+          80,
+          88.9,
+          4
+        ],
+        [
+          100,
+          114.3,
+          4.5
+        ],
+        [
+          125,
+          139.7,
+          5
+        ],
+        [
+          150,
+          165.1,
+          5
+        ]
+      ],
+      "note": "BS EN 10255 medium series (the EN replacement of BS 1387 medium), as listed by steel tube suppliers; EN 10255 covers up to DN150. Used by CAP-02 for the pipe bore (OD - 2 x wall)."
+    },
+    {
+      "id": "copper_wall_en1057",
+      "sheet": "Pipe data",
+      "title": "Copper tube wall thickness for the bore, BS EN 1057 R250 half hard (UK Table X)",
+      "columns": [
+        {
+          "key": "od_mm",
+          "label": "OD (mm)",
+          "type": "number"
+        },
+        {
+          "key": "wall_mm",
+          "label": "Wall (mm)",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        [
+          15,
+          0.7
+        ],
+        [
+          22,
+          0.9
+        ],
+        [
+          28,
+          0.9
+        ],
+        [
+          35,
+          1.2
+        ],
+        [
+          42,
+          1.2
+        ],
+        [
+          54,
+          1.2
+        ]
+      ],
+      "note": "BS EN 1057 R250 (half hard) Table X sizes as supplied in the UK (Brymec and ValvesTubesFittings Table X sheets). Larger copper sizes were not confirmed, so flows beyond 54 mm need the size entered. Used by CAP-02 for the bore."
     },
     {
       "id": "screwed_spacing_tn1092_t25",
@@ -7282,6 +7448,147 @@
       ]
     },
     {
+      "id": "duct_rect_sizes_en1505",
+      "sheet": "Duct data",
+      "title": "Rectangular duct side lengths to size to (BS EN 1505)",
+      "columns": [
+        {
+          "key": "side_mm",
+          "label": "Side (mm)",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        [
+          100
+        ],
+        [
+          150
+        ],
+        [
+          200
+        ],
+        [
+          250
+        ],
+        [
+          300
+        ],
+        [
+          400
+        ],
+        [
+          500
+        ],
+        [
+          600
+        ],
+        [
+          800
+        ],
+        [
+          1000
+        ],
+        [
+          1200
+        ],
+        [
+          1400
+        ],
+        [
+          1600
+        ],
+        [
+          1800
+        ],
+        [
+          2000
+        ]
+      ],
+      "note": "BS EN 1505:1998 side lengths, 100 to 2000. Either side of a rectangular duct sized from airflow (CAP-01) is one of these. Add sizes (e.g. 350, 700) if your contractor builds them."
+    },
+    {
+      "id": "duct_circular_sizes_en1506",
+      "sheet": "Duct data",
+      "title": "Circular duct diameters to size to (BS EN 1506, recommended and additional sizes)",
+      "columns": [
+        {
+          "key": "diameter_mm",
+          "label": "Diameter (mm)",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        [
+          63
+        ],
+        [
+          80
+        ],
+        [
+          100
+        ],
+        [
+          125
+        ],
+        [
+          150
+        ],
+        [
+          160
+        ],
+        [
+          200
+        ],
+        [
+          250
+        ],
+        [
+          300
+        ],
+        [
+          315
+        ],
+        [
+          355
+        ],
+        [
+          400
+        ],
+        [
+          450
+        ],
+        [
+          500
+        ],
+        [
+          560
+        ],
+        [
+          630
+        ],
+        [
+          710
+        ],
+        [
+          800
+        ],
+        [
+          900
+        ],
+        [
+          1000
+        ],
+        [
+          1120
+        ],
+        [
+          1250
+        ]
+      ],
+      "note": "BS EN 1506 recommended diameters (63 to 1250) and its additional sizes (150, 300, 355, 450, 560, 710, 900, 1120)."
+    },
+    {
       "id": "tray_flange_tn1092_t38",
       "sheet": "Electrical data",
       "title": "Steel cable tray flange height (TN 10/92 Table 38)",
@@ -7724,6 +8031,38 @@
     },
     {
       "when": "2026-12-05",
+      "target": "table:steel_pipe_wall_en10255",
+      "field": "table",
+      "old": "",
+      "new": "added",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). Medium series wall thicknesses per BS EN 10255 / BS 1387 supplier tables (2.6 for DN15-20 up to 5.0 for DN125-150)."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "table:copper_wall_en1057",
+      "field": "table",
+      "old": "",
+      "new": "added",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). BS EN 1057 R250 Table X walls: 15 x 0.7, 22 x 0.9, 28 x 0.9, 35 / 42 / 54 x 1.2."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "table:duct_rect_sizes_en1505",
+      "field": "table",
+      "old": "",
+      "new": "added",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). BS EN 1505 rectangular duct side lengths 100 to 2000."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "table:duct_circular_sizes_en1506",
+      "field": "table",
+      "old": "",
+      "new": "added",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). BS EN 1506 circular duct diameters, recommended and additional."
+    },
+    {
+      "when": "2026-12-05",
       "target": "DUC-25",
       "field": "rule",
       "old": "Circular ducts with flanged joints (DUC-19): flange projection beyond the duct body",
@@ -7961,6 +8300,54 @@
       "old": "Yes",
       "new": "No",
       "reason": "Decision D4, agreed by Will 5 Dec 2026: 380 (BS 8313 minimum ladder width) shows amber; 450 is the optimum."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "CAP-01",
+      "field": "note",
+      "old": "Decision B. Higher velocity = smaller duct = squeezed (acoustics). 4 = BS 8313 planning figure; up to 10 in shafts in some guidance. Replace with CIBSE Guide B2 table when available.",
+      "new": "Decision B. Higher velocity = smaller duct = squeezed (acoustics). 4 = BS 8313 planning figure; up to 10 in shafts in some guidance. Replace with CIBSE Guide B2 table when available. Sized to BS EN 1505 / 1506 sizes (Duct data), long side up to 4 x the short side (max_aspect).",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). Links CAP-01 to the BS EN 1505 / 1506 size tables and adds the aspect ratio limit (4:1, the usual design limit in CIBSE / ASHRAE duct design guidance). Velocities unchanged."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "CAP-01",
+      "field": "params",
+      "old": "",
+      "new": "max_aspect = 4",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). Links CAP-01 to the BS EN 1505 / 1506 size tables and adds the aspect ratio limit (4:1, the usual design limit in CIBSE / ASHRAE duct design guidance). Velocities unchanged."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "CAP-01",
+      "field": "tables",
+      "old": "",
+      "new": "duct_rect_sizes_en1505; duct_circular_sizes_en1506",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). Links CAP-01 to the BS EN 1505 / 1506 size tables and adds the aspect ratio limit (4:1, the usual design limit in CIBSE / ASHRAE duct design guidance). Velocities unchanged."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "CAP-02",
+      "field": "note",
+      "old": "Decision A. Velocity up to 1.0 m/s to 50 mm, 1.5 m/s above. 320 = CIBSE B1 at about 4000 h/yr (smaller pipes).",
+      "new": "Decision A. Velocity up to 1.0 m/s to 50 mm, 1.5 m/s above. 320 = CIBSE B1 at about 4000 h/yr (smaller pipes). Pressure drop by Darcy-Weisbach on the bore (Pipe data wall tables): roughness 0.046 mm steel, 0.0015 mm copper; water at 10 °C, 1.31 mm2/s and 1000 kg/m3 (conservative for heating water).",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). Links CAP-02 to the steel and copper wall tables (for the bore) and adds roughness and water properties for the pressure drop. Pa/m and velocity values unchanged."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "CAP-02",
+      "field": "params",
+      "old": "velocity_small = 1; velocity_large = 1.5; size_threshold = 50",
+      "new": "velocity_small = 1; velocity_large = 1.5; size_threshold = 50; roughness_steel = 0.046; roughness_copper = 0.0015; water_viscosity = 1.31; water_density = 1000",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). Links CAP-02 to the steel and copper wall tables (for the bore) and adds roughness and water properties for the pressure drop. Pa/m and velocity values unchanged."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "CAP-02",
+      "field": "tables",
+      "old": "",
+      "new": "steel_pipe_wall_en10255; copper_wall_en1057",
+      "reason": "Phase 5 (capacity to size, decisions D69-D70): reference data the engine needs, researched by Claude from published sources (Will, 5 Dec 2026: \"research and fill in\"). Links CAP-02 to the steel and copper wall tables (for the bore) and adds roughness and water properties for the pressure drop. Pa/m and velocity values unchanged."
     },
     {
       "when": "2026-12-05",

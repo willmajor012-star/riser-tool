@@ -67,8 +67,8 @@ function settings(r: Riser): HTMLElement {
       else r[k] = v;
     });
   const text = (label: string, k: 'id' | 'name' | 'location') => field(label, el('input', { type: 'text', value: r[k], 'data-field': k, onchange: (e: Event) => set(k, (e.target as HTMLInputElement).value) }));
-  const number = (label: string, k: 'maxWidth' | 'maxDepth' | 'width' | 'depth' | 'frontZoneAvailable' | 'futureAllowance', hint?: string, placeholder = '') =>
-    field(label, el('input', { type: 'number', min: 0, value: r[k] ?? '', placeholder, 'data-field': k, onchange: (e: Event) => set(k, numOrUndef((e.target as HTMLInputElement).value)) }), hint);
+  const number = (label: string, k: 'maxWidth' | 'maxDepth' | 'width' | 'depth' | 'frontZoneAvailable' | 'futureAllowance' | 'areaServed' | 'airSupply' | 'airExtract', hint?: string, placeholder = '') =>
+    field(label, el('input', { type: 'number', min: 0, step: 'any', value: r[k] ?? '', placeholder, 'data-field': k, onchange: (e: Event) => set(k, numOrUndef((e.target as HTMLInputElement).value)) }), hint);
 
   const levels = state.project.levels;
   const served = new Set(r.levels ?? []);
@@ -142,6 +142,14 @@ function settings(r: Riser): HTMLElement {
     ),
     field('Levels served (none ticked = all)', levelBoxes),
     stopped ? testedSystem() : null,
+    el(
+      'details',
+      { class: 'outline-inputs', open: !!(r.areaServed || r.airSupply || r.airExtract) },
+      el('summary', {}, 'Outline check (Stage 1-2)'),
+      el('p', { class: 'help' }, 'A quick area check before the services are known (OUT-01 to OUT-03). Optional.'),
+      number('Floor area served per floor (m2)', 'areaServed', 'Gross floor area this riser serves on each floor'),
+      el('div', { class: 'grid2' }, number('Supply air (m3/s)', 'airSupply', 'Carried in this riser'), number('Extract air (m3/s)', 'airExtract', 'Carried in this riser')),
+    ),
   );
 }
 
@@ -218,9 +226,9 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
     const t = typeOf(draft.type);
     const form = t?.form;
     const redraw = () => draw();
-    type NumKey = 'width' | 'depth' | 'diameter' | 'dn' | 'od' | 'rating' | 'cableDepth' | 'doorWidth' | 'trayWidth';
+    type NumKey = 'width' | 'depth' | 'diameter' | 'dn' | 'od' | 'rating' | 'cableDepth' | 'doorWidth' | 'trayWidth' | 'airflow' | 'flow';
     const num = (k: NumKey, label: string, hint?: string) =>
-      field(label, el('input', { type: 'number', min: 0, value: draft[k] ?? '', 'data-field': k, oninput: (e: Event) => (draft[k] = numOrUndef((e.target as HTMLInputElement).value)) }), hint);
+      field(label, el('input', { type: 'number', min: 0, step: 'any', value: draft[k] ?? '', 'data-field': k, oninput: (e: Event) => (draft[k] = numOrUndef((e.target as HTMLInputElement).value)) }), hint);
     const tick = (label: string, on: boolean, set: (v: boolean) => void, testId?: string) =>
       el('label', { class: 'check-box' }, el('input', { type: 'checkbox', checked: on, 'data-field': testId, onchange: (e: Event) => set((e.target as HTMLInputElement).checked) }), label);
     const groups = DISCIPLINES.map(([d, label]) => {
@@ -256,6 +264,7 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
           field('Shape', select(shape, [['rect', 'Rectangular'], ['circular', 'Circular'], ['flat-oval', 'Flat oval']], (v) => ((draft.shape = v === 'rect' ? undefined : (v as Service['shape'])), redraw()), { 'data-field': 'shape' })),
           field('Pressure class', select(draft.pressureClass ?? '', [['', `Default (${library.defaults.pressureClass === 'A' ? 'low' : library.defaults.pressureClass})`], ['A', 'Low (A)'], ['B', 'Medium (B)'], ['C', 'High (C)']], (v) => (draft.pressureClass = (v || undefined) as Service['pressureClass']))),
         ),
+        shape === 'flat-oval' ? null : num('airflow', 'Airflow (m3/s)', `Optional. With no size, the duct is sized at the CAP-01 velocity${shape === 'circular' ? '' : ' (give the width or depth to fix that side)'}; with a size, its velocity is checked.`),
         shape === 'circular' ? num('diameter', 'Diameter') : el('div', { class: 'grid2' }, num('width', shape === 'flat-oval' ? 'Width (major axis)' : 'Width', 'Along the back wall'), num('depth', shape === 'flat-oval' ? 'Depth (minor axis)' : 'Depth', 'Towards the door')),
         t.classes.includes('smoke-extract') ? tick('Fire-rated board duct (self-supporting, FIR-16)', !!draft.board, (v) => (draft.board = v || undefined), 'board') : null,
         el('div', { class: 'grid2' }, insField, ins === 'none' ? null : field('Insulation method', select(draft.insulation?.method ?? '', [['', `Default (${t.insulationMethod === 'after-clad' ? 'after install, clad' : (t.insulationMethod ?? 'after install, clad')})`], ['after-unclad', 'After install, unclad'], ['after-clad', 'After install, clad or adhesive'], ['pre-insulated', 'Pre-insulated']], (v) => (draft.insulation = { mode: 'default', ...draft.insulation, method: (v || undefined) as NonNullable<Service['insulation']>['method'] })))),
@@ -264,6 +273,7 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
     } else if (form === 'pipe' && t) {
       const joint = draft.joint ?? t.joint;
       parts.push(
+        t.capacity === 'water' ? num('flow', 'Flow (l/s)', 'Optional. With no DN or OD, the pipe is sized by CAP-02 (pressure drop and velocity); with a size, they are checked.') : null,
         el('div', { class: 'grid2' }, num('dn', 'DN', t.material === 'steel' ? 'Steel: OD from the Pipe data table' : 'Nominal size'), num('od', 'Outside diameter', t.material === 'steel' ? 'Optional' : 'Needed for this material')),
         el(
           'div',
@@ -418,7 +428,7 @@ function branchesEditor(draft: Service, form: ServiceType['form'] | undefined, r
 // Services list
 // ---------------------------------------------------------------------------
 
-function servicesList(r: Riser): HTMLElement {
+function servicesList(r: Riser, res?: RiserResult): HTMLElement {
   const levels = state.project.levels.map((l) => l.id);
   const move = (i: number, by: number) =>
     update(() => {
@@ -436,7 +446,7 @@ function servicesList(r: Riser): HTMLElement {
       el('td', {}, el('span', { class: 'swatch', style: `background:${t?.colour ?? '#999'}` })),
       el('td', { class: 'id' }, s.id),
       el('td', {}, t?.short ?? s.type),
-      el('td', {}, sizeText(s)),
+      el('td', {}, sizeText(s), res?.sized[s.id] ? el('span', { class: 'sized', title: 'Sized from the airflow or flow (CAP-01, CAP-02)', 'data-testid': `sized-${s.id}` }, ` → ${res.sized[s.id]}`) : null),
       el('td', { class: 'muted' }, span, s.existing ? ' existing' : ''),
       el('td', {}, s.position ? el('button', { class: 'icon lock', title: `Locked${s.position.wall && s.position.wall !== 'back' ? ` on the ${s.position.wall}-hand wall` : ''} at x ${mm(s.position.x)}, y ${mm(s.position.y)} - click to unlock`, 'aria-label': `Unlock ${s.id}`, 'data-testid': `unlock-${s.id}`, onclick: () => update(() => void delete s.position) }, '🔒') : null),
       el(
@@ -661,7 +671,7 @@ export function riserTab(): HTMLElement {
   const allLevels = state.project.levels.map((l) => l.id);
 
   const picker = select(r.id, risers.map((x): Opt => [x.id, `${x.id} - ${x.name}`]), (v) => view((s) => ((s.riserId = v), (s.configIndex = 0), (s.editing = null), (s.selected = null))), { 'aria-label': 'Riser' });
-  const left = el('div', { class: 'col-left' }, el('div', { class: 'riser-pick' }, picker, res ? tierChip(res.status) : null), settings(r), state.editing !== null ? serviceForm(r, state.editing) : null, servicesList(r));
+  const left = el('div', { class: 'col-left' }, el('div', { class: 'riser-pick' }, picker, res ? tierChip(res.status) : null), settings(r), state.editing !== null ? serviceForm(r, state.editing) : null, servicesList(r, res));
 
   let centre: HTMLElement;
   let right: HTMLElement;

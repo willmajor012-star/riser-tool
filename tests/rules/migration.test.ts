@@ -19,6 +19,8 @@ const migrated = JSON.parse(readFileSync('rules/riser-rules.json', 'utf8')) as R
 const APPROVED_CHANGES: Record<string, string> = {
   'REF-10.fixed': 'D4, agreed by Will 5 Dec 2026',
   'ACC-08.fixed': 'D4, agreed by Will 5 Dec 2026',
+  'CAP-01.note': 'D69, Phase 5 capacity to size (Claude, per Will 5 Dec 2026: "stop giving me work"): note gains the size tables and max_aspect',
+  'CAP-02.note': 'D70, Phase 5 capacity to size (Claude, per Will 5 Dec 2026): note gains the bore tables, roughness and water properties',
 };
 
 /** Rules added since the migration (scripts/migration/added-rules.ts): blank values, confidence C. */
