@@ -18,5 +18,6 @@ Sizes and checks building services risers. One offline HTML file: download
 - `npm run build` - writes `dist/riser-tool.html`
 - `npm run smoke` - builds, then opens the built file headless and checks it
 - `npm run migrate-rules` - one-off: rebuilds `rules/riser-rules.json` from the original seed
+- `npm run rulebook-xlsx` - rewrites `rules/riser-rulebook.xlsx` from `rules/riser-rules.json` (after a rulebook change)
 - `npm run report` - refreshes the generated tables in the migration report
 - `npm run benchmarks:update` - rewrites the provisional benchmark expected results after a deliberate change

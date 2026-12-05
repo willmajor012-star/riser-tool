@@ -1,5 +1,5 @@
 /** Plain-text descriptions of a service, shared by the screens and the exports. */
-import type { ServiceForm } from '../engine/types.ts';
+import type { PlacedService, ServiceForm } from '../engine/types.ts';
 import type { Service } from './schema.ts';
 
 function mm(n: number | undefined): string {
@@ -42,4 +42,24 @@ export function branchesText(s: Service): string {
   const where = b.at === 'every' ? 'every level' : (b.levels ?? []).join(', ');
   const what = [b.damper ? 'fire dampers' : '', b.valves ? 'valve sets' : '', b.kit ? (b.kit === 'header' ? 'headers' : 'branch joints') : '', b.tapOff ? 'tap-offs' : ''].filter(Boolean);
   return [where, ...what].join(', ');
+}
+
+/** Size as placed (after sizing from airflow or flow): "800 x 500", "Ø355", "DN100", "300 tray". */
+export function placedSizeText(p: PlacedService): string {
+  const e = p.envelope;
+  const s = e.facts.service;
+  switch (e.form) {
+    case 'duct':
+      return e.round ? `Ø${mm(s.diameter)}` : `${mm(s.width)} x ${mm(s.depth)}`;
+    case 'pipe':
+      return s.dn ? `DN${s.dn}` : `${mm(s.od)} OD`;
+    case 'vrf':
+      return `${mm(e.outer.w)} tray`;
+    case 'busbar':
+      return s.rating && !(s.width && s.depth) ? `${mm(s.rating)} A` : `${mm(e.body.w)} x ${mm(e.body.d)}`;
+    case 'tray':
+      return `${mm(e.body.w)} tray`;
+    default:
+      return `${mm(e.body.w)} x ${mm(e.body.d)}`;
+  }
 }

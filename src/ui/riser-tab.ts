@@ -9,6 +9,7 @@ import type { Branches, RefrigerantSystem, Riser, Service, ServiceWall } from '.
 import { serviceSizeText } from '../project/describe.ts';
 import { createOverride } from '../rules/layers.ts';
 import { checksPanel } from './checks.ts';
+import { exportDrawings } from './drawings-export.ts';
 import { el, levelRange, mm } from './dom.ts';
 import { planSvg, TIER_COLOUR } from './plan.ts';
 import { addRiser, tierChip } from './risers-tab.ts';
@@ -791,6 +792,13 @@ export function riserTab(): HTMLElement {
       wrapEl,
       legend,
       section ? null : spareLine(res, cfg),
+      el(
+        'div',
+        { class: 'buttons export-bar' },
+        el('span', { class: 'muted' }, `Drawings for riser ${r.id}:`),
+        el('button', { onclick: () => void exportDrawings('pdf', [r.id]), 'data-testid': 'export-riser-pdf' }, 'Bluebeam PDF'),
+        el('button', { onclick: () => void exportDrawings('dxf', [r.id]), 'data-testid': 'export-riser-dxf' }, 'DXF'),
+      ),
     );
     right = el('div', { class: 'col-right' }, el('h3', {}, 'Checks', !section && cfg && configs.length > 1 ? el('span', { class: 'muted' }, ` - ${levelRange(cfg.levels, allLevels)}`) : null), checksBox);
   }

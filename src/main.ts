@@ -14,16 +14,12 @@ import { projectTab } from './ui/project-tab.ts';
 import { riserTab } from './ui/riser-tab.ts';
 import { risersTab } from './ui/risers-tab.ts';
 import { rulebookTab } from './ui/rulebook-tab.ts';
+import { APP_VERSION } from './ui/version.ts';
 import { blankProject, currentRulebook, getRun, library, openProject, projectIssues, setRenderer, state, view, type Tab } from './ui/state.ts';
 
 export { DESIGN_AID_NOTE };
 
-function displayVersion(v: string): string {
-  const [major = '0', minor = '0', patch = '0'] = v.split('.');
-  return `v${major}.${minor}${patch !== '0' ? `.${patch}` : ''}`;
-}
-
-const version = displayVersion(__APP_VERSION__);
+const version = APP_VERSION;
 
 function fileName(): string {
   const d = state.project.details;
@@ -113,7 +109,7 @@ function render(root: HTMLElement): void {
   const tabs = el('nav', { class: 'tabs', role: 'tablist' }, ...TABS.map(([id, label]) => el('button', { role: 'tab', 'aria-selected': String(state.tab === id), class: state.tab === id ? 'on' : '', onclick: () => view((s) => (s.tab = id)) }, label)));
   const content = state.tab === 'project' ? projectTab() : state.tab === 'risers' ? risersTab() : state.tab === 'riser' ? riserTab() : rulebookTab();
   const book = currentRulebook().meta;
-  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook: ${book.name} ${book.version}${book.layer === 'company' ? ' (company)' : ''}. Ductwork, pipework, refrigerant, electrical, fire, slab openings and access checks, drag-and-lock layout and spare capacity; PDF and DXF exports follow in Phase 5.`);
+  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook: ${book.name} ${book.version}${book.layer === 'company' ? ' (company)' : ''}. Ductwork, pipework, refrigerant, electrical, fire, slab openings and access checks, sizing from airflow and flow, outline check, drag-and-lock layout, spare capacity, and Excel, Bluebeam PDF and DXF exports.`);
   const scroll = { x: window.scrollX, y: window.scrollY };
   root.replaceChildren(header(), el('p', { class: 'disclaimer', 'data-testid': 'design-aid' }, DESIGN_AID_NOTE), tabs, messageBar() ?? '', el('main', { class: `tab-${state.tab}` }, content), footer);
   window.scrollTo(scroll.x, scroll.y);

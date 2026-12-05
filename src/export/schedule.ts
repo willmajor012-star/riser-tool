@@ -37,6 +37,11 @@ function round(n: number | undefined): XCell {
   return n === undefined || Number.isNaN(n) ? null : Math.round(n);
 }
 
+/** A check value: whole mm, or two decimals for other units (m/s, Pa/m, m2). */
+function value(n: number | undefined, unit: string): XCell {
+  return unit === 'mm' || n === undefined || Number.isNaN(n) ? round(n) : Number(n.toFixed(2));
+}
+
 function sheet(name: string, project: Project, title: string, headers: string[], rows: XCell[][], widths: number[], opts: { statusCol?: number; wrap?: number[] } = {}): SheetModel {
   const d = project.details;
   const book = project.rules.rulebook;
@@ -209,9 +214,9 @@ export function scheduleWorkbook(project: Project, run: ProjectRun, library: Ser
         TIER_TEXT[c.tier],
         c.check,
         c.title,
-        round(c.achieved),
-        round(c.recommended),
-        c.practical !== undefined && c.practical !== c.recommended ? round(c.practical) : null,
+        value(c.achieved, c.unit),
+        value(c.recommended, c.unit),
+        c.practical !== undefined && c.practical !== c.recommended ? value(c.practical, c.unit) : null,
         c.unit === '-' ? '' : c.unit,
         c.ruleIds.join(', '),
         c.levels.length && c.levels.length < all.length ? levelRange(c.levels, all) : c.levels.length ? 'all' : '',
