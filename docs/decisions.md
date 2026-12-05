@@ -43,6 +43,23 @@ Status: **decided** = agreed or delegated by Will. Nothing is open.
 | D25 | A gap with no active rule (e.g. the rule is turned off) is shown as "not checked", not green. |
 | D26 | The four rules added in Phase 1 were filled from published sources by Claude (Will, 5 Dec 2026: "research and fill in"), at confidence B. Each value, source and reasoning is below and in the rulebook's change log. Any of them can be changed in the rulebook. |
 
+## Phase 2 rules-system decisions (made by Claude)
+
+| # | Decision |
+|---|---|
+| D27 | Excel files are read and written with ExcelJS instead of SheetJS. The free SheetJS release on npm has two published security problems in its file reader (the fixed release isn't on npm), and it can't write formatting. ExcelJS writes the Sheet's look: grey headings, frozen panes, wrapped columns, the Status drop-down, and orange rows for confidence C and pink rows for Fixed = Yes. The built file grows from about 0.2 MB to 1.3 MB; it still works offline. |
+| D28 | Fixed and Confidence get drop-downs in the exported Excel file as well as Status, so a typo can't get in. |
+| D29 | The rulebook's name, version and "based on" travel in the Excel file's properties. Google Sheets drops them when you download, so a Sheet download imports under the name and version already in use (or "Company rulebook" version 1 the first time). |
+| D30 | Excel "tables" (Google Sheets' convert-to-table) are ignored on import: only cell values are read. |
+| D31 | Editing any rule or table starts the company rulebook automatically (a copy of the built-in, "Company rulebook" version 1). The built-in rulebook is never changed. |
+| D32 | Every company change needs a reason, as project overrides do, so the change log always says why. |
+| D33 | A rule you add is shown for information only (the engine only checks rules it was built for). Rules you add can be deleted; built-in rules can only be turned off. |
+| D34 | "Reset all to built-in" puts every rule and table back and removes rules you added; the change log is kept. |
+| D35 | When a newer tool version brings a newer built-in rulebook, the tool offers to update the rules and tables you haven't changed (judged from your change log) and keeps the ones you have. |
+| D36 | Combinations are shown in the tool but edited in the Excel rulebook (Combinations tab) and imported. |
+| D37 | One project override per rule field: a new override on the same field replaces the old one. |
+| D38 | A project remembers which rulebook (name and version) it was last checked against; opening it under a different one shows a note. Examples are always checked against the rulebook in use. |
+
 ## The four rules added in Phase 1 (researched, D26)
 
 Added because the engine needed values the rulebook didn't have. Filled on 5 Dec 2026 from

@@ -16,6 +16,10 @@ export function ruleChip(id: string): HTMLElement {
         view((s) => {
           s.tab = 'rules';
           s.rulesFilter = id;
+          s.rules.section = 'rules';
+          s.rules.selected = id;
+          s.rules.form = null;
+          s.rules.error = null;
         }),
     },
     id,

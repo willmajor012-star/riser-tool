@@ -12,7 +12,7 @@
   "rules": {
     "rulebook": {
       "name": "Riser rulebook",
-      "version": "2026-12-04.2",
+      "version": "2026-12-05.1",
       "layer": "built-in"
     },
     "overrides": []

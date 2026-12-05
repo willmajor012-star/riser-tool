@@ -1,7 +1,8 @@
 /**
  * Riser tool - app shell: header, file menu, tabs and the design-aid note.
- * Phase 1: project and levels, risers, riser editor (plan and checks) for
- * ductwork and pipework, and a read-only rulebook.
+ * Project and levels, risers, riser editor (plan and checks) for ductwork and
+ * pipework, and the rulebook (editor, company rulebook, project overrides,
+ * import and export).
  */
 import './ui/styles.css';
 import { projectFromJson, projectToJson } from './project/io.ts';
@@ -12,7 +13,7 @@ import { projectTab } from './ui/project-tab.ts';
 import { riserTab } from './ui/riser-tab.ts';
 import { risersTab } from './ui/risers-tab.ts';
 import { rulebookTab } from './ui/rulebook-tab.ts';
-import { blankProject, builtIn, library, openProject, projectIssues, setRenderer, state, view, type Tab } from './ui/state.ts';
+import { blankProject, currentRulebook, getRun, library, openProject, projectIssues, setRenderer, state, view, type Tab } from './ui/state.ts';
 
 export { DESIGN_AID_NOTE };
 
@@ -57,7 +58,11 @@ function header(): HTMLElement {
         if (!ex) return;
         if (!confirm(`Open the example "${ex.label}"? It replaces the project on screen (save it first if you need it).`)) return;
         const { project, issues } = projectFromJson(JSON.stringify(ex.data), library);
-        if (project) openProject(project, { kind: 'info', text: `Opened example: ${ex.label}.` });
+        if (project) {
+          const c = currentRulebook().meta;
+          project.rules.rulebook = { name: c.name, version: c.version, layer: c.layer }; // examples are checked against whatever is in use
+          openProject(project, { kind: 'info', text: `Opened example: ${ex.label}.` });
+        }
         else view((s) => (s.message = { kind: 'error', text: 'The example could not be opened.', issues }));
       },
     },
@@ -83,7 +88,7 @@ function header(): HTMLElement {
 
 function messageBar(): HTMLElement | null {
   const m = state.message;
-  const warnings = projectIssues();
+  const warnings = [...projectIssues(), ...(getRun().run?.rules.issues ?? [])];
   if (!m && !warnings.length) return null;
   const list = [...(m?.issues ?? []), ...(m?.issues ? [] : warnings)];
   return el(
@@ -106,7 +111,8 @@ function render(root: HTMLElement): void {
   document.title = `Riser tool ${version} - ${state.project.details.name}`;
   const tabs = el('nav', { class: 'tabs', role: 'tablist' }, ...TABS.map(([id, label]) => el('button', { role: 'tab', 'aria-selected': String(state.tab === id), class: state.tab === id ? 'on' : '', onclick: () => view((s) => (s.tab = id)) }, label)));
   const content = state.tab === 'project' ? projectTab() : state.tab === 'risers' ? risersTab() : state.tab === 'riser' ? riserTab() : rulebookTab();
-  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook ${builtIn.meta.version}. Phase 1: ductwork and pipework checks; electrical, refrigerant, fire and slab openings follow in Phase 3.`);
+  const book = currentRulebook().meta;
+  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook: ${book.name} ${book.version}${book.layer === 'company' ? ' (company)' : ''}. Ductwork and pipework checks; electrical, refrigerant, fire and slab openings follow in Phase 3.`);
   const scroll = { x: window.scrollX, y: window.scrollY };
   root.replaceChildren(header(), el('p', { class: 'disclaimer', 'data-testid': 'design-aid' }, DESIGN_AID_NOTE), tabs, messageBar() ?? '', el('main', { class: `tab-${state.tab}` }, content), footer);
   window.scrollTo(scroll.x, scroll.y);

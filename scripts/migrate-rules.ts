@@ -14,7 +14,7 @@ import { migrateSeed, type SeedRulebook } from './migration/migrate-seed.ts';
 
 const root = new URL('../', import.meta.url);
 const seed = JSON.parse(readFileSync(new URL('rules/original/riser-rules.original.json', root), 'utf8')) as SeedRulebook;
-const xlsx = readXlsx(readFileSync(new URL('rules/riser-rulebook.xlsx', root)));
+const xlsx = await readXlsx(readFileSync(new URL('rules/riser-rulebook.xlsx', root)));
 
 const doc = migrateSeed(seed, xlsx);
 addRules(doc);

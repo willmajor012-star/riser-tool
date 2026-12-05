@@ -163,9 +163,21 @@ test('a service can be added, and the project saves and opens again', async ({ p
   expect(outside).toEqual([]);
 });
 
-test('the built file has no external links to scripts, styles or fonts', () => {
+/**
+ * Web addresses that appear in the bundled libraries as text only: XML
+ * namespace names in Excel files (never fetched), and links in library error
+ * messages and licence notes. Any other address fails the test until reviewed.
+ */
+const TEXT_ONLY_HOSTS = ['www.w3.org', 'schemas.openxmlformats.org', 'schemas.microsoft.com', 'purl.org', 'github.com', 'stuk.github.io', 'rolldown.rs'];
+
+test('the built file loads nothing from outside: no external scripts, styles, fonts or fetches', () => {
   const html = readFileSync(file, 'utf8');
   expect(html).not.toMatch(/<script[^>]+src=/i);
   expect(html).not.toMatch(/<link[^>]+href=/i);
-  expect(html).not.toMatch(/https?:\/\/(?!www\.w3\.org)/i);
+  expect(html).not.toMatch(/(src|href)\s*=\s*["'`]https?:/i);
+  expect(html).not.toMatch(/url\(\s*["']?https?:/i);
+  expect(html).not.toMatch(/@import\s/i);
+  expect(html).not.toMatch(/(fetch|import)\(\s*["'`]https?:/i);
+  const hosts = [...new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]!.toLowerCase()))];
+  expect(hosts.filter((h) => !TEXT_ONLY_HOSTS.includes(h))).toEqual([]);
 });

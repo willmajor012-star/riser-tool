@@ -155,3 +155,64 @@ svg.plan .svc.hl .outline, svg.plan .svc.hl circle, svg.plan .svc.hl rect { stro
   header .file-menu, .tabs, .col-left, .message { display: none; }
   .editor { grid-template-columns: 1fr; }
 }
+
+/* ---- Rulebook (Phase 2) ---- */
+.layer { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 9px; padding: 1px 8px; white-space: nowrap; }
+.l-built-in { background: #eef1f5; color: #5b6676; }
+.l-company { background: #e3f0ff; color: #0b4f9c; }
+.l-project { background: #fff0dc; color: #a14a00; }
+.rulebook-bar .in-use { font-size: 15px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rulebook-bar .help { margin: 4px 0 8px; }
+.buttons.wrap, .toolbar.wrap { flex-wrap: wrap; }
+.toolbar.wrap select { width: auto; }
+.toolbar.wrap .check-box { margin: 0; }
+.identity-form { display: grid; grid-template-columns: minmax(200px, 320px) minmax(120px, 200px) auto; gap: 8px; align-items: end; margin-top: 10px; }
+.identity-form .error { grid-column: 1 / -1; }
+.notice { background: #fff8e1; border: 1px solid #f2d27a; border-radius: 4px; padding: 8px 10px; font-size: 13px; margin: 6px 0; }
+.notice ul { margin: 4px 0 0; padding-left: 18px; }
+.panel { position: relative; }
+.icon.close { position: absolute; top: 8px; right: 8px; }
+.moves { background: #f3f8ff; border-color: #b8d4f5; font-size: 13px; padding-right: 40px; }
+.moves ul { margin: 6px 0 0; padding-left: 18px; }
+.import-preview { border-color: var(--accent); }
+.import-preview.blocked { border-color: #c62828; }
+.import-preview ul { font-size: 13px; padding-left: 18px; }
+.import-preview h3 { font-size: 14px; margin: 10px 0 4px; }
+.table-wrap.short { max-height: 40vh; margin: 6px 0 10px; }
+.subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.subtabs button { border: 1px solid transparent; border-bottom: none; border-radius: 4px 4px 0 0; background: none; padding: 7px 12px; }
+.subtabs button.on { border-color: var(--line); background: var(--card); font-weight: 600; margin-bottom: -1px; }
+.rules-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.rules-layout.with-detail { grid-template-columns: minmax(0, 1fr) minmax(380px, 520px); }
+table.rules tbody tr { cursor: pointer; }
+table.rules tbody tr:hover td { background: #f5f8fc; }
+table.rules tr.selected td { background: #dcebfb !important; }
+tr.off td { color: #9aa5b1; }
+.tag.off { background: #e0e0e0; color: #555; }
+.tag.nv { background: #f3e5f5; color: #6a1b9a; }
+.rule-detail { position: sticky; top: 8px; max-height: calc(100vh - 24px); overflow: auto; padding-right: 36px; }
+.rule-detail h2 { margin: 0 0 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rule-detail h3 { font-size: 14px; margin: 14px 0 6px; display: flex; gap: 8px; align-items: center; }
+.rule-detail .buttons { margin: 8px 0; }
+table.fields { font-size: 13px; margin-top: 8px; }
+table.fields th { position: static; background: none; width: 130px; color: var(--muted); font-weight: 600; }
+table.fields th { width: 120px; }
+table.fields td:nth-child(3) { width: 76px; }
+.rule-form { border: 1px solid var(--accent); border-radius: 6px; padding: 10px 12px; margin: 8px 0; background: #fbfdff; }
+.rule-form h3 { margin-top: 0; }
+.rule-form textarea { resize: vertical; }
+.read-as { color: var(--accent); }
+ul.plain { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+ul.plain li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+ul.log li .muted { font-size: 12px; }
+button.small { font-size: 11px; padding: 1px 6px; }
+.tables-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.table-list { display: grid; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px; position: sticky; top: 8px; max-height: calc(100vh - 24px); overflow: auto; }
+.table-list .sheet { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; }
+.table-list button { display: block; width: 100%; text-align: left; border: none; padding: 4px 6px; font-size: 12px; }
+.table-list button.on { background: #dcebfb; font-weight: 600; }
+table.cells td { padding: 2px 3px; }
+table.cells input { min-width: 70px; padding: 3px 5px; }
+table.cells input.changed { background: #e3f0ff; border-color: #6aa3e0; }
+table.cells input.invalid { background: #fdecea; border-color: #c62828; }
+.table-editor .buttons { margin: 8px 0; align-items: center; }

@@ -31,6 +31,7 @@ import type {
   TableCell,
   ToCheckItem,
 } from './schema.ts';
+import { CONFIDENCE_VALUES, FIXED_VALUES, STATUS_VALUES } from './schema.ts';
 import { validateRulebook } from './validate.ts';
 import { isNumeric, makeValue } from './values.ts';
 
@@ -40,6 +41,45 @@ export interface SheetModel {
   name: string;
   rows: XCell[][];
   colWidths?: number[];
+  /** Presentation only (as in Will's Sheet); ignored on import. */
+  format?: SheetFormat;
+}
+
+/** How a tab looks in the Sheet. Row and column numbers are 0-based. */
+export interface SheetFormat {
+  /** Top-left cell that is not frozen, e.g. 'B2'. */
+  freeze?: string;
+  /** Grey column-heading rows. */
+  headerRows: number[];
+  /** Bold table titles (stacked tables). */
+  titleRows: number[];
+  /** Columns whose data cells wrap. */
+  wrapCols: number[];
+  /** Drop-down lists on a column's data rows. */
+  lists: { col: number; values: string[] }[];
+  /** Whole data row filled when a column equals a value. */
+  highlights: { col: number; equals: string; fill: string }[];
+}
+
+/** Fills used in the Sheet. */
+export const FILL = { header: 'F3F3F3', confidenceC: 'FCE8C8', fixed: 'F8DADA' } as const;
+
+/** Wrapped columns per tab, as in the Sheet. */
+const WRAP: Record<string, number[]> = {
+  Rules: [2, 3, 4, 7, 8, 9, 10, 14],
+  Key: [1],
+  Combinations: [0, 1, 2, 4, 5],
+  Insulation: [2],
+  'Pipe data': [],
+  'Pipe spacing': [],
+  'Duct data': [1, 2, 4],
+  'Electrical data': [],
+  Sources: [1, 2, 3, 4],
+  'To check': [1],
+};
+
+function simpleFormat(name: string, freeze?: string): SheetFormat {
+  return { freeze, headerRows: [0], titleRows: [], wrapCols: WRAP[name] ?? [], lists: [], highlights: [] };
 }
 
 export interface WorkbookModel {
@@ -121,9 +161,24 @@ function blankToNull(v: CellValue): XCell {
 export function rulebookToWorkbook(doc: RulebookDoc): WorkbookModel {
   const sheets: SheetModel[] = [];
 
+  const fixedCol = RULES_HEADERS.indexOf('Fixed');
+  const confCol = RULES_HEADERS.indexOf('Confidence');
+  const statusCol = RULES_HEADERS.length;
   sheets.push({
     name: SHEET.rules,
     colWidths: WIDTHS.Rules,
+    format: {
+      ...simpleFormat(SHEET.rules, 'B2'),
+      lists: [
+        { col: fixedCol, values: [...FIXED_VALUES] },
+        { col: confCol, values: [...CONFIDENCE_VALUES] },
+        { col: statusCol, values: [...STATUS_VALUES] },
+      ],
+      highlights: [
+        { col: confCol, equals: 'C', fill: FILL.confidenceC },
+        { col: fixedCol, equals: 'Yes', fill: FILL.fixed },
+      ],
+    },
     rows: [
       [...RULES_HEADERS, RULES_STATUS_HEADER, RULES_PARAMS_HEADER],
       ...doc.rules.map((r) =>
@@ -132,11 +187,12 @@ export function rulebookToWorkbook(doc: RulebookDoc): WorkbookModel {
     ],
   });
 
-  sheets.push({ name: SHEET.key, colWidths: WIDTHS.Key, rows: [KEY_HEADERS, ...doc.key.map((k) => [k.term, k.meaning].map(blankToNull))] });
+  sheets.push({ name: SHEET.key, colWidths: WIDTHS.Key, format: simpleFormat(SHEET.key), rows: [KEY_HEADERS, ...doc.key.map((k) => [k.term, k.meaning].map(blankToNull))] });
 
   sheets.push({
     name: SHEET.combinations,
     colWidths: WIDTHS.Combinations,
+    format: simpleFormat(SHEET.combinations, 'A2'),
     rows: [
       [...COMBINATION_HEADERS, COMBINATION_ID_HEADER],
       ...doc.combinations.map((c) => [c.serviceA, c.serviceB, c.rule, c.minSeparation.text, c.note, c.source, c.clause, c.id].map(blankToNull)),
@@ -145,19 +201,22 @@ export function rulebookToWorkbook(doc: RulebookDoc): WorkbookModel {
 
   for (const name of TABLE_SHEETS) {
     const rows: XCell[][] = [];
+    const format: SheetFormat = { ...simpleFormat(name), headerRows: [] };
     doc.tables
       .filter((t) => t.sheet === name)
       .forEach((t, i) => {
         if (i > 0) for (let g = 0; g < TABLE_GAP; g++) rows.push([]);
+        format.titleRows.push(rows.length);
         rows.push([t.title]);
+        format.headerRows.push(rows.length);
         rows.push(t.columns.map((c) => c.label));
         for (const row of t.rows) rows.push(row.map((c) => (c === '' ? null : c)));
       });
-    sheets.push({ name, colWidths: WIDTHS[name], rows });
+    sheets.push({ name, colWidths: WIDTHS[name], format, rows });
   }
 
-  sheets.push({ name: SHEET.sources, colWidths: WIDTHS.Sources, rows: [SOURCE_HEADERS, ...doc.sources.map((s) => [s.source, s.title, s.where, s.status, s.usedFor].map(blankToNull))] });
-  sheets.push({ name: SHEET.toCheck, colWidths: WIDTHS['To check'], rows: [TO_CHECK_HEADERS, ...doc.toCheck.map((t) => [t.item, t.action, t.confidence].map(blankToNull))] });
+  sheets.push({ name: SHEET.sources, colWidths: WIDTHS.Sources, format: simpleFormat(SHEET.sources), rows: [SOURCE_HEADERS, ...doc.sources.map((s) => [s.source, s.title, s.where, s.status, s.usedFor].map(blankToNull))] });
+  sheets.push({ name: SHEET.toCheck, colWidths: WIDTHS['To check'], format: simpleFormat(SHEET.toCheck), rows: [TO_CHECK_HEADERS, ...doc.toCheck.map((t) => [t.item, t.action, t.confidence].map(blankToNull))] });
 
   const props: WorkbookProps = { name: doc.meta.name, version: doc.meta.version, layer: doc.meta.layer };
   if (doc.meta.basedOn) {

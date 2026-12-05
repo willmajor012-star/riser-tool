@@ -21,7 +21,7 @@ A standalone HTML tool that sizes and checks building services risers: plan layo
 
 ## Tech
 - TypeScript + Vite, built to one file with `vite-plugin-singlefile`.
-- pdf-lib (PDF with annotations and layers), SheetJS (xlsx), a small DXF writer (library or hand-written).
+- pdf-lib (PDF with annotations and layers), ExcelJS (xlsx, with the Sheet's formatting; replaced SheetJS in v0.2, see decision D27), a small DXF writer (library or hand-written).
 - Vitest for unit/engine tests; Playwright for a smoke test of the built HTML.
 - Keep dependencies few and well known.
 

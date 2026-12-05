@@ -52,11 +52,31 @@ export function levelRange(ids: string[], all: string[]): string {
   return runs.join(', ');
 }
 
-export function download(name: string, text: string, type = 'application/json'): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+export function download(name: string, data: string | Uint8Array, type = 'application/json'): void {
+  const url = URL.createObjectURL(new Blob([data as BlobPart], { type }));
   const a = el('a', { href: url, download: name });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** A safe file name from a title. */
+export function fileSafe(text: string, fallback: string): string {
+  return text.replace(/[\\/:*?"<>|]+/g, '-').trim() || fallback;
+}
+
+/** Ask for a file and hand back its name and bytes. */
+export function pickFile(accept: string, testId: string, onFile: (name: string, bytes: Uint8Array) => void): void {
+  const input = el('input', { type: 'file', accept, 'data-testid': testId });
+  input.addEventListener('change', async () => {
+    const f = input.files?.[0];
+    input.remove();
+    if (f) onFile(f.name, new Uint8Array(await f.arrayBuffer()));
+  });
+  input.style.display = 'none';
+  document.body.append(input);
+  input.click();
 }

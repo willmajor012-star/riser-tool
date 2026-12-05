@@ -18,9 +18,9 @@ function errors(issues: { severity: string; message: string; where: string }[]) 
   return issues.filter((i) => i.severity === 'error').map((i) => `${i.where}: ${i.message}`);
 }
 
-function viaExcelFile(doc: RulebookDoc, base: RulebookDoc = doc) {
-  const bytes = writeXlsx(rulebookToWorkbook(doc));
-  return workbookToRulebook(readXlsx(bytes), { base, builtIn });
+async function viaExcelFile(doc: RulebookDoc, base: RulebookDoc = doc) {
+  const bytes = await writeXlsx(rulebookToWorkbook(doc));
+  return workbookToRulebook(await readXlsx(bytes), { base, builtIn });
 }
 
 describe('JSON round trip', () => {
@@ -36,16 +36,16 @@ describe('JSON round trip', () => {
 });
 
 describe('Excel round trip', () => {
-  it('built-in -> .xlsx file -> back gives the identical rulebook', () => {
-    const { doc, issues } = viaExcelFile(builtIn);
+  it('built-in -> .xlsx file -> back gives the identical rulebook', async () => {
+    const { doc, issues } = await viaExcelFile(builtIn);
     expect(errors(issues)).toEqual([]);
     expect(diffRulebooks(builtIn, doc!)).toEqual([]);
     expect(doc).toEqual(builtIn);
   });
 
-  it('keeps the tabs and the column headings of the Sheet', () => {
-    const model = readXlsx(writeXlsx(rulebookToWorkbook(builtIn)));
-    const seed = readXlsx(readFileSync('rules/riser-rulebook.xlsx'));
+  it('keeps the tabs and the column headings of the Sheet', async () => {
+    const model = await readXlsx(await writeXlsx(rulebookToWorkbook(builtIn)));
+    const seed = await readXlsx(readFileSync('rules/riser-rulebook.xlsx'));
     expect(model.sheets.map((s) => s.name)).toEqual(seed.sheets.map((s) => s.name));
     const header = (m: WorkbookModel, tab: string) => m.sheets.find((s) => s.name === tab)!.rows[0]!;
     expect(header(model, 'Rules')).toEqual(header(seed, 'Rules'));
@@ -54,9 +54,9 @@ describe('Excel round trip', () => {
     expect(header(model, 'Combinations').slice(7)).toEqual(['ID']);
   });
 
-  it('lays the table tabs out cell for cell as in the Sheet', () => {
-    const model = readXlsx(writeXlsx(rulebookToWorkbook(builtIn)));
-    const seed = readXlsx(readFileSync('rules/riser-rulebook.xlsx'));
+  it('lays the table tabs out cell for cell as in the Sheet', async () => {
+    const model = await readXlsx(await writeXlsx(rulebookToWorkbook(builtIn)));
+    const seed = await readXlsx(readFileSync('rules/riser-rulebook.xlsx'));
     const trim = (rows: unknown[][]) => {
       const out = rows.map((r) => {
         const x = [...r];
@@ -73,13 +73,13 @@ describe('Excel round trip', () => {
     }
   });
 
-  it("Will's Excel rulebook (rules/riser-rulebook.xlsx) imports to exactly the built-in rulebook", () => {
-    const { doc, issues } = workbookToRulebook(readXlsx(readFileSync('rules/riser-rulebook.xlsx')), { base: builtIn, builtIn });
+  it("Will's Excel rulebook (rules/riser-rulebook.xlsx) imports to exactly the built-in rulebook", async () => {
+    const { doc, issues } = workbookToRulebook(await readXlsx(readFileSync('rules/riser-rulebook.xlsx')), { base: builtIn, builtIn });
     expect(errors(issues)).toEqual([]);
     expect(diffRulebooks(builtIn, doc!)).toEqual([]);
   });
 
-  it('edits made in Excel come back as exactly those edits', () => {
+  it('edits made in Excel come back as exactly those edits', async () => {
     const model = rulebookToWorkbook(builtIn);
     const rules = model.sheets.find((s) => s.name === 'Rules')!;
     const row = (id: string) => rules.rows.find((r) => r[0] === id)!;
@@ -91,7 +91,7 @@ describe('Excel round trip', () => {
     insulation.rows[2]![1] = 30; // first data cell of the pipe insulation table
     model.props = { ...model.props, name: 'Acme rulebook', version: '2027-01-15.1', layer: 'company' };
 
-    const { doc, issues } = workbookToRulebook(readXlsx(writeXlsx(model)), { base: builtIn, builtIn });
+    const { doc, issues } = workbookToRulebook(await readXlsx(await writeXlsx(model)), { base: builtIn, builtIn });
     expect(errors(issues)).toEqual([]);
     const changed = diffRulebooks(builtIn, doc!).map((c) => `${c.target}.${c.field}`);
     expect(changed).toEqual([
