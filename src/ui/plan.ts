@@ -1,8 +1,9 @@
 /**
  * Plan view (SPEC 9): true to scale, in mm. Back wall at the top, door line
- * (riser front) at the bottom. Read-only in Phase 1; dragging comes in Phase 4.
+ * (riser front) at the bottom. The sandbox (riser-tab.ts) drags services on it.
  */
-import type { CheckResult, LevelPlan, PlacedService, Rect, RiserResult, Tier } from '../engine/types.ts';
+import { partOffset, walkInSpace } from '../engine/geometry.ts';
+import type { CheckResult, LevelPlan, PlacedService, Rect, RiserResult, SpareResult, Tier } from '../engine/types.ts';
 import type { Project, Riser } from '../project/schema.ts';
 import { DESIGN_AID_NOTE } from './constants.ts';
 import { levelRange, mm, svg } from './dom.ts';
@@ -35,6 +36,8 @@ function sizeText(p: PlacedService): string {
 }
 
 interface Dim {
+  /** Between services on opposite side walls (across the walkway). */
+  across?: boolean;
   x1: number;
   y1: number;
   x2: number;
@@ -64,7 +67,7 @@ function gapDims(results: CheckResult[], shown: Map<string, PlacedService>, W: n
         const [l, rr] = A.x <= B.x ? [A, B] : [B, A];
         const y = (Math.max(l.y, rr.y) + Math.min(l.y + l.d, rr.y + rr.d)) / 2;
         const gap = rr.x - (l.x + l.w);
-        dims.push({ x1: l.x + l.w, y1: y, x2: rr.x, y2: y, tier: tierFor(r, gap), value: gap, key: r.key });
+        dims.push({ x1: l.x + l.w, y1: y, x2: rr.x, y2: y, tier: tierFor(r, gap), value: gap, key: r.key, across: a.wall !== 'back' && b.wall !== 'back' && a.wall !== b.wall });
       } else if (overlap(A.x, A.x + A.w, B.x, B.x + B.w)) {
         const [t, bb] = A.y <= B.y ? [A, B] : [B, A];
         const x = (Math.max(t.x, bb.x) + Math.min(t.x + t.w, bb.x + bb.w)) / 2;
@@ -95,7 +98,16 @@ function shape(r: Rect, round: boolean, attrs: Record<string, unknown>, oval = f
 
 const ns = { 'vector-effect': 'non-scaling-stroke' };
 
-export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: LevelPlan | undefined, squeezed: boolean, results: CheckResult[]): SVGSVGElement {
+export interface PlanOptions {
+  /** Keep this viewBox (while dragging, so the drawing doesn't rescale under the pointer). */
+  frame?: string;
+  /** Service selected in the sandbox. */
+  selected?: string | null;
+  /** Spare capacity to draw (dashed outlines). */
+  spare?: SpareResult[];
+}
+
+export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: LevelPlan | undefined, squeezed: boolean, results: CheckResult[], opts: PlanOptions = {}): SVGSVGElement {
   const levelIds = project.levels.map((l) => l.id);
   const W = squeezed && res.sizePractical ? res.sizePractical.width : res.width;
   const D = squeezed && res.sizePractical ? res.sizePractical.depth : res.depth;
@@ -116,7 +128,7 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
   const vbW = W + margin * 2;
   const vbH = D + front + margin * 2 + titleH;
 
-  const root = svg('svg', { class: 'plan', viewBox: `${x0} ${y0} ${vbW} ${vbH}`, role: 'img', 'aria-label': `Plan of riser ${riser.id}`, 'data-testid': 'plan', xmlns: 'http://www.w3.org/2000/svg' });
+  const root = svg('svg', { class: 'plan', viewBox: opts.frame ?? `${x0} ${y0} ${vbW} ${vbH}`, role: 'img', 'aria-label': `Plan of riser ${riser.id}`, 'data-testid': 'plan', xmlns: 'http://www.w3.org/2000/svg' });
   root.append(
     svg(
       'defs',
@@ -134,24 +146,39 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
     );
   }
 
+  // Walk-in working space (ACC-01, ACC-02, ELE-05): between the side-wall services, in front of the back-wall ones, to the door line.
+  if (res.walkInZone && shown.length) {
+    const zone = walkInSpace(shown, W, D);
+    if (zone && zone.narrowest > 0) {
+      // Stacked bands: down the left edges, back up the right edges.
+      const pts = [...zone.bands.flatMap((r) => [[r.x, r.y], [r.x, r.y + r.d]]), ...[...zone.bands].reverse().flatMap((r) => [[r.x + r.w, r.y + r.d], [r.x + r.w, r.y]])];
+      const sides = shown.some((p) => p.wall !== 'back');
+      const label = sides ? `Walk-in walkway ${mm(zone.narrowest)} wide` : `Walk-in working space ${mm(zone.d)} deep`;
+      const last = zone.bands[zone.bands.length - 1]!;
+      root.append(
+        svg('polygon', { points: pts.map((p) => p.join(',')).join(' '), fill: '#f1f8e9', stroke: TIER_COLOUR[res.walkInZone.tier === 'info' ? 'info' : res.walkInZone.tier], 'stroke-dasharray': '6 4', 'stroke-width': 1.2, ...ns, class: 'walkin-zone' }),
+        svg('text', { x: last.x + fs * 0.5, y: D - fs * 0.5, 'font-size': fs * 0.7, fill: '#33691e' }, label),
+      );
+    }
+  }
+
   // Future allowance (hatched)
   if (future && future.w > 0) {
     root.append(
       svg('rect', { x: future.x, y: future.y, width: future.w, height: future.d, fill: 'url(#hatch)', stroke: '#9aa5b1', 'stroke-width': 1, ...ns, class: 'future-zone' }),
-      svg('text', { x: future.x + future.w / 2, y: Math.min(D - fs, future.d / 2), 'font-size': fs * 0.7, 'text-anchor': 'middle', fill: '#5b6676' }, 'Future'),
+      svg('text', { x: future.x + future.w / 2, y: future.y + future.d / 2, 'font-size': fs * 0.7, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#5b6676' }, 'Future'),
     );
   }
 
-  // Walk-in working space: from the deepest service to the door line (ACC-01, ACC-02, ELE-05).
-  if (res.walkInZone && shown.length) {
-    const deepest = Math.max(...shown.map((p) => p.outer.y + p.outer.d));
-    const depth = D - deepest;
-    if (depth > 0) {
+  // Spare capacity: where the largest of each kind would go (dashed).
+  for (const sp of opts.spare ?? []) {
+    for (const r of sp.rects) {
       root.append(
-        svg('rect', { x: 0, y: deepest, width: W, height: depth, fill: '#f1f8e9', stroke: TIER_COLOUR[res.walkInZone.tier === 'info' ? 'info' : res.walkInZone.tier], 'stroke-dasharray': '6 4', 'stroke-width': 1.2, ...ns, class: 'walkin-zone' }),
-        svg('text', { x: fs * 0.5, y: D - fs * 0.5, 'font-size': fs * 0.7, fill: '#33691e' }, `Walk-in working space ${mm(depth)} deep`),
+        svg('rect', { x: r.x, y: r.y, width: r.w, height: r.d, fill: '#fafafa', stroke: '#546e7a', 'stroke-dasharray': '5 3', 'stroke-width': 1.2, ...ns, class: 'spare-outline' }, svg('title', {}, `Spare capacity: ${sp.label} ${sp.size}`)),
       );
     }
+    const first = sp.rects[0];
+    if (first) root.append(svg('text', { x: first.x + first.w / 2, y: first.y + first.d / 2, 'font-size': fs * 0.55, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#37474f' }, `spare ${sp.size}`));
   }
 
   // Walls (left, back, right) and the door line
@@ -167,13 +194,18 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
     const type = library.types.find((t) => t.id === e.facts.service.type);
     const colour = type?.colour ?? '#555';
     const round = e.round;
-    const g = svg('g', { class: 'svc', 'data-svc': p.id });
+    const g = svg('g', { class: `svc${opts.selected === p.id ? ' selected' : ''}${p.locked ? ' locked' : ''}`, 'data-svc': p.id });
+    // Grab area: at least a finger's width on screen round small services (sandbox).
+    const hw = Math.max(p.outer.w / 2, fs * 0.7);
+    const hd = Math.max(p.outer.d / 2, fs * 0.7);
+    g.append(svg('rect', { x: p.cx - hw, y: p.cy - hd, width: hw * 2, height: hd * 2, fill: 'transparent', stroke: 'none', class: 'hit' }));
     if (e.form === 'vrf') {
       // Tray outline, then each insulated pipe at its place on the tray.
       g.append(svg('rect', { x: p.outer.x, y: p.outer.y, width: p.outer.w, height: p.outer.d, fill: colour, 'fill-opacity': 0.08, stroke: colour, 'stroke-width': 1.2, ...ns, class: 'outline' }));
       for (const part of e.parts ?? []) {
-        const cx = p.cx + part.dx;
-        const cy = p.cy + part.dy;
+        const off = partOffset(p.wall, part);
+        const cx = p.cx + off.dx;
+        const cy = p.cy + off.dy;
         g.append(
           svg('circle', { cx, cy, r: part.insulated / 2, fill: colour, 'fill-opacity': 0.18, stroke: colour, 'stroke-width': 0.8, ...ns }, svg('title', {}, `${part.label}: ${part.od} OD, ${mm(part.insulated)} insulated`)),
           svg('circle', { cx, cy, r: part.od / 2, fill: colour, 'fill-opacity': 0.8, ...ns }),
@@ -199,11 +231,16 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
       );
     }
     if (e.form === 'panel' && e.facts.doorLeaf) {
-      // Board door swing in front of the board (ELE-06).
+      // Board door swing in front of the board (ELE-06), on the side it faces.
       const b = p.body;
       const leaf = e.facts.doorLeaf;
-      const hy = b.y + b.d;
-      g.append(svg('path', { d: `M ${b.x} ${hy} L ${b.x} ${hy + leaf} A ${leaf} ${leaf} 0 0 0 ${b.x + leaf} ${hy}`, fill: 'none', stroke: colour, 'stroke-dasharray': '4 3', 'stroke-width': 1, ...ns, class: 'door-swing' }));
+      const d =
+        p.wall === 'left'
+          ? `M ${b.x + b.w} ${b.y + b.d} L ${b.x + b.w + leaf} ${b.y + b.d} A ${leaf} ${leaf} 0 0 0 ${b.x + b.w} ${b.y + b.d - leaf}`
+          : p.wall === 'right'
+            ? `M ${b.x} ${b.y} L ${b.x - leaf} ${b.y} A ${leaf} ${leaf} 0 0 0 ${b.x} ${b.y + leaf}`
+            : `M ${b.x} ${b.y + b.d} L ${b.x} ${b.y + b.d + leaf} A ${leaf} ${leaf} 0 0 0 ${b.x + leaf} ${b.y + b.d}`;
+      g.append(svg('path', { d, fill: 'none', stroke: colour, 'stroke-dasharray': '4 3', 'stroke-width': 1, ...ns, class: 'door-swing' }));
     }
     // Label inside when it fits, else turned 90 degrees and hung below the service (tight pipework).
     const halo = { stroke: '#fff', 'stroke-width': fs * 0.18, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
@@ -213,12 +250,31 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
         svg('text', { x: p.cx, y: p.cy - fs * 0.1, 'font-size': fs * 0.8, 'font-weight': 600, 'text-anchor': 'middle', fill: '#1d2430', class: 'label', ...halo }, p.id),
         svg('text', { x: p.cx, y: p.cy + fs * 0.8, 'font-size': fs * 0.65, 'text-anchor': 'middle', fill: '#41505f', ...halo }, sizeText(p)),
       );
+    } else if (p.wall !== 'back') {
+      // Side wall: beside the service, on the walkway side.
+      const left = p.wall === 'left';
+      g.append(svg('text', { x: left ? p.outer.x + p.outer.w + fs * 0.3 : p.outer.x - fs * 0.3, y: p.cy, 'font-size': fs * 0.6, 'text-anchor': left ? 'start' : 'end', 'dominant-baseline': 'middle', fill: '#1d2430', class: 'label', ...halo }, svg('tspan', { 'font-weight': 600 }, p.id), ` ${sizeText(p)}`));
     } else {
       const lx = p.cx + fs * 0.25;
       const ly = p.outer.y + p.outer.d + fs * 0.3;
       g.append(svg('text', { x: lx, y: ly, 'font-size': fs * 0.6, transform: `rotate(90 ${lx} ${ly})`, fill: '#1d2430', class: 'label', ...halo }, svg('tspan', { 'font-weight': 600 }, p.id), ` ${sizeText(p)}`));
     }
-    g.append(svg('title', {}, `${p.id}: ${type?.name ?? e.facts.service.type}, ${sizeText(p)}, overall ${mm(p.outer.w)}${round ? ' dia' : ` x ${mm(p.outer.d)}`}`));
+    if (p.locked) {
+      // Padlock: locked where the user put it.
+      const lx = p.outer.x + fs * 0.15;
+      const ly = p.outer.y + fs * 0.15;
+      const u = fs * 0.5;
+      g.append(
+        svg(
+          'g',
+          { class: 'lock-mark', transform: `translate(${lx} ${ly})` },
+          svg('path', { d: `M ${u * 0.25} ${u * 0.5} V ${u * 0.3} A ${u * 0.25} ${u * 0.25} 0 0 1 ${u * 0.75} ${u * 0.3} V ${u * 0.5}`, fill: 'none', stroke: '#37474f', 'stroke-width': u * 0.12 }),
+          svg('rect', { x: 0, y: u * 0.5, width: u, height: u * 0.6, rx: u * 0.08, fill: '#37474f' }),
+        ),
+      );
+    }
+    const wallText = p.wall === 'back' ? '' : `, on the ${p.wall}-hand wall`;
+    g.append(svg('title', {}, `${p.id}: ${type?.name ?? e.facts.service.type}, ${sizeText(p)}, overall ${mm(e.outer.w)}${round ? ' dia' : ` x ${mm(e.outer.d)}`}${wallText}${p.locked ? ' (locked)' : ''}`));
     root.append(g);
   }
 
@@ -247,9 +303,13 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
   // Green gaps to the door line: only the tightest one (the rest add a forest of lines).
   const fronts = dims.filter((d) => d.tier === 'green' && d.key.endsWith(':front'));
   const tightest = fronts.reduce<Dim | null>((m, d) => (!m || d.value < m.value ? d : m), null);
+  // Likewise across a walkway: only the narrowest green one.
+  const across = dims.filter((d) => d.tier === 'green' && d.across);
+  const narrowest = across.reduce<Dim | null>((m, d) => (!m || d.value < m.value ? d : m), null);
   for (const d of dims) {
     if (d.tier === 'green' && between(d)) continue;
     if (fronts.includes(d) && d !== tightest) continue;
+    if (across.includes(d) && d !== narrowest) continue;
     const c = TIER_COLOUR[d.tier];
     const horiz = d.y1 === d.y2;
     const t = fs * 0.35;

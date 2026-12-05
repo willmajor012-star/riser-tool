@@ -2,7 +2,7 @@
  * Engine inputs and results. The engine is pure: project + effective rules +
  * service library in, results out (SPEC 6). No UI code.
  */
-import type { DuctInsulationMethod, PipeJoint, PipeMaterial, Service } from '../project/schema.ts';
+import type { DuctInsulationMethod, PipeJoint, PipeMaterial, Service, ServiceWall } from '../project/schema.ts';
 
 // ---------------------------------------------------------------------------
 // Service type library (rules/service-types.json)
@@ -46,6 +46,34 @@ export interface ServiceLibrary {
   combinations: Record<string, CombinationMap>;
   /** Refrigerant safety classes (A1, A2L, A3...). */
   refrigerants?: { note: string; classes: Record<string, string> };
+  /** Spare capacity (SPEC 6.10): sizes to try for each kind, largest first. */
+  spare?: { note: string; probes: SpareProbe[] };
+}
+
+/** One kind of service to try for spare capacity: `count` of it (2 = a flow and return pair) at each size in turn. */
+export interface SpareProbe {
+  id: string;
+  label: string;
+  type: string;
+  count: number;
+  sizes: Partial<Service>[];
+}
+
+/** Spare capacity for one kind of service, over the whole height or on some floors. */
+export interface SpareResult {
+  probe: string;
+  label: string;
+  levels: string[];
+  /** Whole height (every service present) rather than one floor configuration. */
+  whole: boolean;
+  /** Largest size that fits, as text (e.g. "400 x 300", "DN80"); null = none of the sizes tried. */
+  size: string | null;
+  /** Fits with recommended gaps, or only with practical (squeezed) gaps. */
+  level: 'rec' | 'prac' | null;
+  /** Fits only next to a service from a "not adjacent" combination row. */
+  incompatible: boolean;
+  /** Where it would go. */
+  rects: Rect[];
 }
 
 // ---------------------------------------------------------------------------
@@ -111,7 +139,9 @@ export type CheckName =
   | 'end zone'
   | 'supports'
   | 'ventilation'
-  | 'valves';
+  | 'valves'
+  | 'spare capacity'
+  | 'fit options';
 
 export interface CheckResult {
   /** Unique within a riser. */
@@ -213,6 +243,10 @@ export interface Envelope {
 export interface PlacedService {
   id: string;
   envelope: Envelope;
+  /** Wall it is against; side-wall services are turned (their envelope w runs along y). */
+  wall: ServiceWall;
+  /** Locked by the user (dragged, or a check-mode position): stays put on re-layout. */
+  locked?: boolean;
   /** Centre in plan. */
   cx: number;
   cy: number;
@@ -278,8 +312,10 @@ export interface RiserResult {
   openings: SlabOpening[];
   /** Vertical zones for the section view (take-offs, end zones, access panels). */
   zones: SectionZone[];
-  /** Walk-in riser: clear working zone in front of the services, if any. */
-  walkInZone?: { depth: number; tier: Tier };
+  /** Spare capacity per kind (SPEC 6.10); empty when not worked out (e.g. while dragging). */
+  spare: SpareResult[];
+  /** Walk-in riser: clear working space between and in front of the services, up to the door line. */
+  walkInZone?: Rect & { tier: Tier; bands: Rect[]; narrowest: number };
   results: CheckResult[];
   counts: Record<Tier, number>;
   /** Worst tier of all results. */

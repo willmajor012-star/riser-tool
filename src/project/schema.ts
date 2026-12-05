@@ -35,6 +35,12 @@ export type AccessType = 'auto' | 'front' | 'walk-in';
 export type DuctCheckMode = 'simple' | 'annex-b';
 /** Fire-stopped risers: one multi-service seal per floor, or a separate aperture for each service (FIR-08 to FIR-11). */
 export type SealMode = 'multi' | 'separate';
+/** Auto-layout: one row on the back wall, or (walk-in) a row on each side wall facing a central walkway. */
+export type Arrangement = 'row' | 'sides';
+/** Auto-layout order: as listed, or grouped by discipline (ducts, wet pipes, refrigerant, electrical and data). */
+export type LayoutOrder = 'listed' | 'grouped';
+/** Wall a service is fixed against. Side-wall services face across the riser. */
+export type ServiceWall = 'back' | 'left' | 'right';
 export type DoorSwing = 'out' | 'in' | 'sliding';
 
 /** The riser's access door (on the front, the door line). */
@@ -72,6 +78,10 @@ export interface Riser {
   ladderWidth?: number;
   /** Fire-stopped risers: seal arrangement at each floor. Blank = one multi-service seal. */
   seals?: SealMode;
+  /** Auto-layout arrangement (blank = one row on the back wall). */
+  arrangement?: Arrangement;
+  /** Auto-layout order (blank = as listed). */
+  order?: LayoutOrder;
   services: Service[];
   notes?: string;
 }
@@ -168,8 +178,8 @@ export interface Service {
   /** First and last level the service runs between (level IDs). Blank = all. */
   firstLevel?: string;
   lastLevel?: string;
-  /** Centre of the service in plan (check mode, or a locked position). */
-  position?: { x: number; y: number };
+  /** Centre of the service in plan: a locked position (it stays put on re-layout). Wall: the wall it is against (blank = back). */
+  position?: { x: number; y: number; wall?: ServiceWall };
   /** Existing service (check mode). */
   existing?: boolean;
   notes?: string;

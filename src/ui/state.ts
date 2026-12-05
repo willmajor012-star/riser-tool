@@ -8,7 +8,7 @@ import { compareSnapshots, snapshot, type Move } from '../engine/moves.ts';
 import type { ServiceLibrary } from '../engine/types.ts';
 import { checkProject, newProject, projectFromJson, projectToJson } from '../project/io.ts';
 import { loadLibrary } from '../project/library.ts';
-import type { Project } from '../project/schema.ts';
+import type { Project, ServiceWall } from '../project/schema.ts';
 import { loadBuiltIn } from '../rules/builtin.ts';
 import type { ImportPreview } from '../rules/import.ts';
 import { rulebookFromJson, rulebookToJson } from '../rules/json-io.ts';
@@ -68,8 +68,16 @@ export interface UiState {
   drawing: 'plan' | 'section';
   /** Section: whole height on screen (true) or full column width, scrolling (false). */
   sectionFit: boolean;
+  /** Which wall the section looks at (side walls when services are on them). */
+  sectionLook: ServiceWall;
   /** Service being edited: index in the riser's list, or 'new'. */
   editing: number | 'new' | null;
+  /** Service selected on the plan (sandbox). */
+  selected: string | null;
+  /** Plan: draw where the spare capacity would go. */
+  showSpare: boolean;
+  /** Riser settings panel open (null: open only while the riser has no services). */
+  settingsOpen: boolean | null;
   rulesFilter: string;
   message: Message | null;
   /** Layer 2: the company rulebook saved in this browser (null: the built-in is used). */
@@ -122,7 +130,11 @@ export const state: UiState = {
   view: 'rec',
   drawing: 'plan',
   sectionFit: false,
+  sectionLook: 'back',
   editing: null,
+  selected: null,
+  showSpare: false,
+  settingsOpen: null,
   rulesFilter: '',
   message: startCompany.message ?? start.message,
   company: startCompany.company,
@@ -234,6 +246,7 @@ export function openProject(project: Project, message: Message | null): void {
     s.configIndex = 0;
     s.view = 'rec';
     s.editing = null;
+    s.selected = null;
     s.message = message;
     s.rules.moves = null;
     stampRulebook();

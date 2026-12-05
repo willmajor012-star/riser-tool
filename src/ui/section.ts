@@ -6,8 +6,8 @@
  * end zones, access panels).
  */
 import { levelGeometry, type LevelGeom } from '../engine/levels.ts';
-import type { PlacedService, RiserResult, SectionZone } from '../engine/types.ts';
-import type { Project, Riser } from '../project/schema.ts';
+import type { PlacedService, Rect, RiserResult, SectionZone } from '../engine/types.ts';
+import type { Project, Riser, ServiceWall } from '../project/schema.ts';
 import { DESIGN_AID_NOTE } from './constants.ts';
 import { mm, svg } from './dom.ts';
 import { OPENING_COLOUR, TIER_COLOUR } from './plan.ts';
@@ -37,11 +37,28 @@ function solidSegments(from: number, to: number, holes: [number, number][]): [nu
   return out;
 }
 
-export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fitHeight: boolean): SVGSVGElement {
+/**
+ * Looking at the back wall from the door, the drawing runs along x. Looking at
+ * a side wall from the walkway (cut down the middle of the riser), it runs
+ * along y: for the left wall the door is on the left of the drawing, for the
+ * right wall the back wall is. Returns the [from, to] span of a plan rectangle.
+ */
+function spanOf(look: ServiceWall, depth: number): (r: Rect) => [number, number] {
+  if (look === 'left') return (r) => [depth - (r.y + r.d), depth - r.y];
+  if (look === 'right') return (r) => [r.y, r.y + r.d];
+  return (r) => [r.x, r.x + r.w];
+}
+
+export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fitHeight: boolean, look: ServiceWall = 'back'): SVGSVGElement {
   const geo = levelGeometry(project);
   const ids = riser.levels?.length ? riser.levels : project.levels.map((l) => l.id);
   const levels = ids.map((id) => geo.get(id)).filter((g): g is LevelGeom => !!g).sort((a, b) => a.ffl - b.ffl);
-  const W = res.width;
+  const side = look !== 'back';
+  const W = side ? res.depth : res.width;
+  const span = spanOf(look, res.depth);
+  const sx = (r: Rect) => span(r)[0];
+  const sw = (r: Rect) => span(r)[1] - span(r)[0];
+  const mid = (p: PlacedService) => (span(p.outer)[0] + span(p.outer)[1]) / 2;
   const E = Math.max(W, 1500); // not-a-rule: minimum drawing width, display only
   const fs = E / 30;
   const wall = fs * 1.2;
@@ -90,7 +107,11 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
   );
 
   // Services as columns from the floor of their first level to the soffit of their last.
-  const services = res.services;
+  // Side views show the half of the riser beyond the cut; the farthest are drawn first.
+  const cut = res.width / 2;
+  const services = res.services
+    .filter((p) => (look === 'left' ? p.cx <= cut : look === 'right' ? p.cx > cut : true))
+    .sort((a, b) => (look === 'left' ? a.cx - b.cx : look === 'right' ? b.cx - a.cx : a.cy - b.cy));
   for (const p of services) {
     const on = levels.filter((l) => p.levels.includes(l.id));
     const lo = on[0];
@@ -101,9 +122,9 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
     const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
     const colour = type?.colour ?? '#555';
     const g = svg('g', { class: 'svc', 'data-svc': p.id });
-    if (Math.abs(p.outer.w - p.body.w) > 0.5) g.append(svg('rect', { x: p.outer.x, y: Y(top), width: p.outer.w, height: top - bottom, fill: 'none', stroke: '#5b6676', 'stroke-dasharray': '3 3', 'stroke-width': 1, ...ns }));
-    g.append(svg('rect', { x: p.body.x, y: Y(top), width: p.body.w, height: top - bottom, fill: colour, 'fill-opacity': p.envelope.form === 'pipe' ? 0.55 : 0.25, stroke: colour, 'stroke-width': 1.2, ...ns, class: 'outline' }));
-    const lx = p.cx + fs * 0.25;
+    if (Math.abs(sw(p.outer) - sw(p.body)) > 0.5) g.append(svg('rect', { x: sx(p.outer), y: Y(top), width: sw(p.outer), height: top - bottom, fill: 'none', stroke: '#5b6676', 'stroke-dasharray': '3 3', 'stroke-width': 1, ...ns }));
+    g.append(svg('rect', { x: sx(p.body), y: Y(top), width: sw(p.body), height: top - bottom, fill: colour, 'fill-opacity': p.envelope.form === 'pipe' ? 0.55 : 0.25, stroke: colour, 'stroke-width': 1.2, ...ns, class: 'outline' }));
+    const lx = mid(p) + fs * 0.25;
     const ly = Y(zTop) - fs * 0.4;
     g.append(svg('text', { x: lx, y: ly, 'font-size': fs * 0.6, transform: `rotate(-90 ${lx} ${ly})`, fill: '#1d2430', 'font-weight': 600 }, p.id));
     g.append(svg('title', {}, `${p.id}: ${type?.name ?? ''}, ${on[0]!.id} to ${on[on.length - 1]!.id}`));
@@ -112,7 +133,7 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
 
   // Slabs, with the openings cut out, and the ceiling void line on each level.
   const openingAt = new Map<string, [number, number][]>();
-  for (const o of res.openings) for (const lv of o.levels) openingAt.set(lv, o.rects.map((r) => [r.rect.x, r.rect.x + r.rect.w]));
+  for (const o of res.openings) for (const lv of o.levels) openingAt.set(lv, o.rects.map((r) => span(r.rect)));
   const slabs: { id: string; top: number; depth: number }[] = levels.map((l) => ({ id: l.id, top: l.ffl, depth: l.slab }));
   slabs.push({ id: '', top: last.ffl + last.floorToFloor, depth: last.slabAbove });
   for (const s of slabs) {
@@ -152,18 +173,18 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
         const zc = l.ffl + l.clear / 2;
         const h = fs * 1.2;
         g.append(
-          svg('rect', { x: p.body.x + p.body.w * 0.15, y: Y(zc) - h / 2, width: p.body.w * 0.7, height: h, fill: '#fff', stroke, 'stroke-width': 1, ...ns }),
-          svg('text', { x: p.cx, y: Y(zc) + fs * 0.2, 'font-size': fs * 0.5, 'text-anchor': 'middle' }, 'AP'),
+          svg('rect', { x: sx(p.body) + sw(p.body) * 0.15, y: Y(zc) - h / 2, width: sw(p.body) * 0.7, height: h, fill: '#fff', stroke, 'stroke-width': 1, ...ns }),
+          svg('text', { x: mid(p), y: Y(zc) + fs * 0.2, 'font-size': fs * 0.5, 'text-anchor': 'middle' }, 'AP'),
         );
       } else {
         const b = l.ffl + z.bottom;
         const t = l.ffl + z.top;
-        g.append(svg('rect', { x: p.outer.x, y: Y(t), width: p.outer.w, height: Math.max(0, t - b), fill: z.kind === 'end-zone' ? 'url(#sec-end)' : ZONE_FILL[z.kind], 'fill-opacity': 0.9, stroke, 'stroke-dasharray': z.kind === 'end-zone' ? '4 3' : undefined, 'stroke-width': 1.2, ...ns }));
+        g.append(svg('rect', { x: sx(p.outer), y: Y(t), width: sw(p.outer), height: Math.max(0, t - b), fill: z.kind === 'end-zone' ? 'url(#sec-end)' : ZONE_FILL[z.kind], 'fill-opacity': 0.9, stroke, 'stroke-dasharray': z.kind === 'end-zone' ? '4 3' : undefined, 'stroke-width': 1.2, ...ns }));
         if (z.kind === 'damper') {
           // Damper symbol: a box with a diagonal across the duct.
-          g.append(svg('path', { d: `M ${p.body.x} ${Y(t)} L ${p.body.x + p.body.w} ${Y(b)}`, stroke, 'stroke-width': 1, ...ns }));
+          g.append(svg('path', { d: `M ${sx(p.body)} ${Y(t)} L ${sx(p.body) + sw(p.body)} ${Y(b)}`, stroke, 'stroke-width': 1, ...ns }));
         }
-        if (p.outer.w > z.label.length * fs * 0.3) g.append(svg('text', { x: p.cx, y: Y((b + t) / 2) + fs * 0.2, 'font-size': fs * 0.5, 'text-anchor': 'middle', fill: '#1d2430' }, z.label));
+        if (sw(p.outer) > z.label.length * fs * 0.3) g.append(svg('text', { x: mid(p), y: Y((b + t) / 2) + fs * 0.2, 'font-size': fs * 0.5, 'text-anchor': 'middle', fill: '#1d2430' }, z.label));
       }
       g.append(svg('title', {}, `${p.id} at ${lv}: ${z.label}`));
       root.append(g);
@@ -175,12 +196,19 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
   root.append(
     svg('line', { x1: 0, y1: dimY, x2: W, y2: dimY, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
     svg('path', { d: `M 0 ${dimY - fs * 0.4} V ${dimY + fs * 0.4} M ${W} ${dimY - fs * 0.4} V ${dimY + fs * 0.4}`, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
-    svg('text', { x: W / 2, y: dimY - fs * 0.4, 'font-size': fs * 0.8, 'font-weight': 600, 'text-anchor': 'middle' }, `${mm(W)} internal`),
+    svg('text', { x: W / 2, y: dimY - fs * 0.4, 'font-size': fs * 0.8, 'font-weight': 600, 'text-anchor': 'middle' }, `${mm(W)} internal${side ? ' depth' : ''}`),
   );
+  if (side) {
+    const [l, r] = look === 'left' ? ['Door', 'Back wall'] : ['Back wall', 'Door'];
+    root.append(
+      svg('text', { x: 0, y: dimY + fs * 1.2, 'font-size': fs * 0.6, fill: '#5b6676' }, l),
+      svg('text', { x: W, y: dimY + fs * 1.2, 'font-size': fs * 0.6, fill: '#5b6676', 'text-anchor': 'end' }, r),
+    );
+  }
   const ty = Y(zBottom) + fs * 1.5;
   const lines = [
     `${project.details.name}${project.details.number ? ` (${project.details.number})` : ''} - riser ${riser.id} ${riser.name}`,
-    `Section looking at the back wall, ${first.id} to ${last.id} - ${riser.fireStrategy === 'protected-shaft' ? 'protected shaft' : 'fire-stopped at every floor'} - mm, true to scale`,
+    `Section looking at the ${look} wall${side ? ' (services on that side of the walkway)' : ''}, ${first.id} to ${last.id} - ${riser.fireStrategy === 'protected-shaft' ? 'protected shaft' : 'fire-stopped at every floor'} - mm, true to scale`,
     `Rulebook ${project.rules.rulebook.version} - ${project.details.date}`,
     DESIGN_AID_NOTE,
   ];

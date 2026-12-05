@@ -10,6 +10,7 @@
 import type { Combination } from '../rules/schema.ts';
 import type { EngineContext } from './context.ts';
 import type { Facing } from './geometry.ts';
+import { acrossWalkway } from './geometry.ts';
 import type { CheckResult, CombinationMap, Envelope, PlacedService } from './types.ts';
 
 /** Anything with an envelope: placed or not yet placed. */
@@ -71,11 +72,14 @@ export function combinationResults(items: PlacedService[], facing: Facing[], lev
 
     switch (c.kind) {
       case 'not-adjacent': {
-        const touching = matched.filter(([p, q]) => facing.some((f) => !f.clash && ((f.a === p && f.b === q) || (f.a === q && f.b === p))));
+        // Facing each other across a walk-in walkway is not "next to each other" (decision D61).
+        const touching = matched.filter(([p, q]) => facing.some((f) => !f.clash && !acrossWalkway(f) && ((f.a === p && f.b === q) || (f.a === q && f.b === p))));
+        const seg06 = ctx.rules.isActive('SEG-06') ? ['SEG-06'] : [];
+        const space = seg06.length ? [`SEG-06: ${ctx.rules.get('SEG-06').rule.rule} - here by another service between them, or the walkway (decision D61).`] : [];
         out.push(
           touching.length
-            ? { ...base, key: `cmb:${c.id}`, title: `Not adjacent: ${names(touching)} sit next to each other`, services: svc(touching), tier: 'red', note: 'Fixed: put another service between them or move one.', why: [rowText, `Next to each other: ${names(touching)}.`] }
-            : { ...base, key: `cmb:${c.id}`, title: `Not adjacent: ${c.serviceA} kept apart from ${c.serviceB}`, services: svc(matched), tier: 'green', why: [rowText, `Kept apart: ${names(matched)}.`] },
+            ? { ...base, ruleIds: [...base.ruleIds, ...seg06], key: `cmb:${c.id}`, title: `Not adjacent: ${names(touching)} sit next to each other`, services: svc(touching), tier: 'red', note: 'Fixed: put another service between them or move one.', why: [rowText, `Next to each other: ${names(touching)}.`, ...space] }
+            : { ...base, ruleIds: [...base.ruleIds, ...seg06], key: `cmb:${c.id}`, title: `Not adjacent: ${c.serviceA} kept apart from ${c.serviceB}`, services: svc(matched), tier: 'green', why: [rowText, `Kept apart: ${names(matched)}.`, ...space] },
         );
         break;
       }

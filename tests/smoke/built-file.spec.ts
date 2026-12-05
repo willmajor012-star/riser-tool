@@ -162,6 +162,71 @@ test('benchmark B2: walk-in riser with ducts, pipes, VRF, busbar and trays; sect
   expect(outside).toEqual([]);
 });
 
+test('sandbox: drag a service, it locks and the checks follow; unlock all puts it back', async ({ page }) => {
+  const { errors, outside } = watch(page);
+  await page.goto(pathToFileURL(file).href);
+  await openExample(page, 'B1');
+  const size = page.getByTestId('size-line');
+  const before = (await size.textContent())!;
+  await expect(page.getByTestId('spare-line')).toContainText('Spare capacity');
+
+  // Drag SOIL down and to the left, in front of the row.
+  const box = (await page.locator('svg.plan .svc[data-svc="SOIL"] .hit').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width / 2 - i * 30, box.y + box.height / 2 + i * 6);
+  await page.mouse.up();
+  await expect(page.locator('svg.plan .svc[data-svc="SOIL"].locked')).toHaveCount(1);
+  await expect(page.locator('svg.plan .lock-mark')).toHaveCount(1);
+  await expect(size).not.toHaveText(before);
+  await expect(page.getByTestId('sandbox-bar')).toContainText('SOIL');
+  await expect(page.getByTestId('group-amber')).toBeVisible();
+
+  // Nudge with the arrow keys, then move it to a wall with the buttons.
+  const x0 = Number(await page.getByTestId('pos-x').inputValue());
+  await page.locator('.plan-wrap').press('ArrowRight');
+  await expect(page.getByTestId('pos-x')).toHaveValue(String(x0 + 5));
+
+  await page.getByTestId('unlock-all').click();
+  await expect(page.locator('svg.plan .lock-mark')).toHaveCount(0);
+  await expect(size).toHaveText(before);
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
+test('B2 on both side walls, section looking at a side wall, and options when it does not fit', async ({ page }) => {
+  const { errors, outside } = watch(page);
+  await page.goto(pathToFileURL(file).href);
+  await openExample(page, 'B2');
+  await page.locator('.settings > summary').click();
+  await page.locator('[data-field="arrangement"]').selectOption('sides');
+  await expect(page.getByTestId('size-line')).toContainText('2235 x 4668');
+  await expect(page.getByTestId('group-red')).toHaveCount(0);
+  await expect(page.locator('svg.plan .walkin-zone')).toHaveCount(1);
+  await expect(page.locator('svg.plan')).toContainText('Walk-in walkway');
+
+  await page.getByTestId('show-spare').click();
+  await expect(page.locator('svg.plan .spare-outline').first()).toBeVisible();
+
+  await page.getByTestId('show-section').click();
+  await page.getByTestId('look-left').click();
+  await expect(page.locator('svg.section')).toContainText('Section looking at the left wall');
+  await expect(page.locator('svg.section .svc')).toHaveCount(4);
+  await page.getByTestId('look-back').click();
+  await page.getByTestId('show-plan').click();
+
+  // Back to one row with an architect's limit it can't meet: the options appear.
+  await page.locator('[data-field="arrangement"]').selectOption('row');
+  await page.locator('[data-field="maxWidth"]').fill('8200');
+  await page.locator('[data-field="maxWidth"]').dispatchEvent('change');
+  const offers = page.getByTestId('fit-options');
+  await expect(offers).toContainText('services on both side walls');
+  await expect(offers).toContainText('split into mechanical and electrical risers');
+  await expect(offers).toContainText('squeeze');
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
 test('electrical and refrigerant services can be added; a tested fire-stopping system changes the slab opening', async ({ page }) => {
   const { errors, outside } = watch(page);
   await page.goto(pathToFileURL(file).href);

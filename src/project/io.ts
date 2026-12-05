@@ -53,6 +53,8 @@ export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
     if (r.mode === 'check' && !(r.width && r.depth)) warn(w, 'Check mode needs the existing internal width and depth.');
     for (const id of r.levels ?? []) if (!levelIds.has(id)) warn(w, `Level '${id}' isn't in the levels table.`);
     if (r.seals && !['multi', 'separate'].includes(r.seals)) err(w, "Seals should be 'multi' or 'separate'.");
+    if (r.arrangement && !['row', 'sides'].includes(r.arrangement)) err(w, "Arrangement should be 'row' or 'sides'.");
+    if (r.order && !['listed', 'grouped'].includes(r.order)) err(w, "Order should be 'listed' or 'grouped'.");
     if (r.door?.swing && !['out', 'in', 'sliding'].includes(r.door.swing)) err(w, "Door swing should be 'out', 'in' or 'sliding'.");
     const svcIds = new Set<string>();
     r.services.forEach((s: Service, si) => {
@@ -63,6 +65,7 @@ export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
       if (!types.has(s.type)) err(ws, `Unknown service type '${s.type}'.`);
       for (const f of NUMBER_FIELDS_SERVICE) if (s[f] !== undefined && (typeof s[f] !== 'number' || !(s[f] > 0))) err(ws, `${f} should be a number above 0.`);
       if (s.position && !(typeof s.position.x === 'number' && typeof s.position.y === 'number')) err(ws, 'Position needs x and y in mm.');
+      if (s.position?.wall && !['back', 'left', 'right'].includes(s.position.wall)) err(ws, "Position wall should be 'back', 'left' or 'right'.");
       for (const f of ['firstLevel', 'lastLevel'] as const) if (s[f] && !levelIds.has(s[f])) warn(ws, `${f} '${s[f]}' isn't in the levels table.`);
       for (const id of s.branches?.levels ?? []) if (!levelIds.has(id)) warn(ws, `Branch level '${id}' isn't in the levels table.`);
       (s.systems ?? []).forEach((x, i) => {

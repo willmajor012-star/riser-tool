@@ -136,6 +136,7 @@ function movesPanel(): HTMLElement | null {
       s.tab = 'riser';
       s.riserId = id;
       s.configIndex = 0;
+      s.selected = null;
     });
   return el(
     'div',

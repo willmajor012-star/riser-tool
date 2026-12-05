@@ -11,7 +11,7 @@
  */
 import type { ProjectRun } from '../engine/index.ts';
 import { levelGeometry } from '../engine/levels.ts';
-import type { CheckResult, RiserResult, ServiceLibrary, Tier } from '../engine/types.ts';
+import type { CheckResult, RiserResult, ServiceLibrary, SpareResult, Tier } from '../engine/types.ts';
 import { branchesText, serviceSizeText } from '../project/describe.ts';
 import type { Project, Riser } from '../project/schema.ts';
 import type { SheetFormat, SheetModel, WorkbookModel, XCell } from '../rules/excel.ts';
@@ -68,6 +68,25 @@ function sortedResults(res: RiserResult): CheckResult[] {
   return [...res.results].sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
 }
 
+/** Spare capacity in a few words per kind: "insulated supply duct 1200 x 600; no insulated LTHW pipes". */
+function spareText(items: SpareResult[]): string {
+  return items
+    .map((x) => (x.size ? `${x.label} ${x.size}${x.incompatible ? ' (only next to a "not adjacent" service)' : x.level === 'prac' ? ' (practical gaps)' : ''}` : `no ${x.label}`))
+    .join('; ');
+}
+
+/** Spare capacity on one floor: the floor's own result where it differs from the full height. */
+function spareAt(res: RiserResult | undefined, level: string): string {
+  const all = res?.spare ?? [];
+  const probes = [...new Set(all.map((x) => x.probe))];
+  return spareText(probes.flatMap((id) => {
+    const here = all.find((x) => x.probe === id && !x.whole && x.levels.includes(level)) ?? all.find((x) => x.probe === id && x.whole);
+    return here ? [here] : [];
+  }));
+}
+
+const ARRANGEMENT_TEXT = { row: 'One row, back wall', sides: 'Both side walls, walkway between' } as const;
+
 export function scheduleWorkbook(project: Project, run: ProjectRun, library: ServiceLibrary): WorkbookModel {
   const all = project.levels.map((l) => l.id);
   const geo = levelGeometry(project);
@@ -87,6 +106,7 @@ export function scheduleWorkbook(project: Project, run: ProjectRun, library: Ser
       r.fireStrategy === 'protected-shaft' ? 'Protected shaft' : 'Fire-stopped at every floor',
       r.fireStrategy === 'fire-stopped' ? (r.seals === 'separate' ? 'Separate apertures' : 'Multi-service seal') : '-',
       r.access === 'walk-in' ? 'Walk-in' : r.access === 'front' ? 'Front access' : 'Auto',
+      ARRANGEMENT_TEXT[r.arrangement ?? 'row'],
       round(res?.width),
       round(res?.depth),
       round(res?.sizePractical?.width),
@@ -99,6 +119,7 @@ export function scheduleWorkbook(project: Project, run: ProjectRun, library: Ser
       res?.counts['needs-value'] ?? null,
       amber,
       res?.counts.green ?? null,
+      spareText(res?.spare.filter((x) => x.whole) ?? []),
       r.notes ?? '',
     ];
   });
@@ -129,6 +150,7 @@ export function scheduleWorkbook(project: Project, run: ProjectRun, library: Ser
         round(o?.width),
         round(o?.depth),
         change,
+        spareAt(res, id),
       ]);
     }
   }
@@ -154,6 +176,8 @@ export function scheduleWorkbook(project: Project, run: ProjectRun, library: Ser
         branchesText(s),
         round(p?.cx),
         round(p?.cy),
+        p ? { back: 'Back', left: 'Left', right: 'Right' }[p.wall] : '',
+        p ? (p.locked ? 'Locked' : 'Placed by the tool') : '',
         s.existing ? 'Existing' : '',
         s.notes ?? '',
       ]);
@@ -204,28 +228,28 @@ export function scheduleWorkbook(project: Project, run: ProjectRun, library: Ser
         'Risers',
         project,
         'Riser schedule',
-        ['Riser', 'Name', 'Location', 'Levels', 'Mode', 'Fire strategy', 'Floor seals', 'Access', 'Internal width (mm)', 'Internal depth (mm)', 'Squeezed width (mm)', 'Squeezed depth (mm)', 'Max width (mm)', 'Max depth (mm)', 'Services', 'Status', 'Red', 'Needs a value', 'Amber (squeezes)', 'Green', 'Notes'],
+        ['Riser', 'Name', 'Location', 'Levels', 'Mode', 'Fire strategy', 'Floor seals', 'Access', 'Arrangement', 'Internal width (mm)', 'Internal depth (mm)', 'Squeezed width (mm)', 'Squeezed depth (mm)', 'Max width (mm)', 'Max depth (mm)', 'Services', 'Status', 'Red', 'Needs a value', 'Amber (squeezes)', 'Green', 'Spare capacity (full height, one more of each)', 'Notes'],
         risers,
-        [8, 24, 18, 16, 10, 24, 18, 12, 10, 10, 10, 10, 10, 10, 9, 13, 6, 8, 9, 7, 30],
-        { statusCol: 15, wrap: [1, 2, 20] },
+        [8, 24, 18, 16, 10, 24, 18, 12, 18, 10, 10, 10, 10, 10, 10, 9, 13, 6, 8, 9, 7, 40, 30],
+        { statusCol: 16, wrap: [1, 2, 8, 21, 22] },
       ),
       sheet(
         'Levels',
         project,
         'Riser schedule by level',
-        ['Riser', 'Level', 'FFL (mm)', 'Floor to floor (mm)', 'Clear height (mm)', 'Ceiling void (mm)', 'Services', 'Services on this floor', 'Internal width (mm)', 'Internal depth (mm)', 'Slab opening', 'Opening width (mm)', 'Opening depth (mm)', 'Change from the floor below'],
+        ['Riser', 'Level', 'FFL (mm)', 'Floor to floor (mm)', 'Clear height (mm)', 'Ceiling void (mm)', 'Services', 'Services on this floor', 'Internal width (mm)', 'Internal depth (mm)', 'Slab opening', 'Opening width (mm)', 'Opening depth (mm)', 'Change from the floor below', 'Spare capacity on this floor'],
         levelRows,
-        [8, 8, 9, 10, 10, 10, 8, 40, 10, 10, 24, 10, 10, 22],
-        { wrap: [7] },
+        [8, 8, 9, 10, 10, 10, 8, 40, 10, 10, 24, 10, 10, 22, 40],
+        { wrap: [7, 14] },
       ),
       sheet(
         'Services',
         project,
         'Services',
-        ['Riser', 'Service', 'Type', 'Discipline', 'Size', 'Overall width (mm)', 'Overall depth (mm)', 'Insulation (mm)', 'From level', 'To level', 'Branches', 'Centre x (mm)', 'Centre y (mm)', 'Existing', 'Notes'],
+        ['Riser', 'Service', 'Type', 'Discipline', 'Size', 'Overall width (mm)', 'Overall depth (mm)', 'Insulation (mm)', 'From level', 'To level', 'Branches', 'Centre x (mm)', 'Centre y (mm)', 'Wall', 'Position', 'Existing', 'Notes'],
         serviceRows,
-        [8, 12, 28, 12, 18, 10, 10, 10, 8, 8, 30, 9, 9, 9, 30],
-        { wrap: [2, 10, 14] },
+        [8, 12, 28, 12, 18, 10, 10, 10, 8, 8, 30, 9, 9, 8, 12, 9, 30],
+        { wrap: [2, 10, 16] },
       ),
       sheet(
         'Slab openings',

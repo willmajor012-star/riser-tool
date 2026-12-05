@@ -671,5 +671,118 @@
       "R1234ze": "A2L",
       "R290": "A3"
     }
+  },
+  "spare": {
+    "note": "Spare capacity (SPEC 6.10): for each kind, the sizes tried, largest first. The answer is the largest that still fits beside the services already in the riser, with the gaps the rulebook asks for. These are sizes to try, not clearances: edit freely.",
+    "probes": [
+      {
+        "id": "duct",
+        "label": "insulated supply duct",
+        "type": "supply",
+        "count": 1,
+        "sizes": [
+          {
+            "width": 1200,
+            "depth": 600
+          },
+          {
+            "width": 1000,
+            "depth": 500
+          },
+          {
+            "width": 800,
+            "depth": 500
+          },
+          {
+            "width": 800,
+            "depth": 400
+          },
+          {
+            "width": 600,
+            "depth": 400
+          },
+          {
+            "width": 500,
+            "depth": 300
+          },
+          {
+            "width": 400,
+            "depth": 300
+          },
+          {
+            "width": 300,
+            "depth": 200
+          },
+          {
+            "width": 200,
+            "depth": 150
+          }
+        ]
+      },
+      {
+        "id": "pipes",
+        "label": "insulated LTHW pipes",
+        "type": "lthw",
+        "count": 2,
+        "sizes": [
+          {
+            "dn": 150
+          },
+          {
+            "dn": 125
+          },
+          {
+            "dn": 100
+          },
+          {
+            "dn": 80
+          },
+          {
+            "dn": 65
+          },
+          {
+            "dn": 50
+          },
+          {
+            "dn": 40
+          },
+          {
+            "dn": 32
+          },
+          {
+            "dn": 25
+          },
+          {
+            "dn": 20
+          }
+        ]
+      },
+      {
+        "id": "tray",
+        "label": "power cable tray",
+        "type": "power-tray",
+        "count": 1,
+        "sizes": [
+          {
+            "width": 600
+          },
+          {
+            "width": 450
+          },
+          {
+            "width": 300
+          },
+          {
+            "width": 225
+          },
+          {
+            "width": 150
+          },
+          {
+            "width": 100
+          }
+        ]
+      }
+    ]
   }
 }

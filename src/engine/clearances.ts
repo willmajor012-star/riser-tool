@@ -14,7 +14,7 @@
 import type { DuctCheckMode } from '../project/schema.ts';
 import type { FaceSideOption } from '../rules/schema.ts';
 import type { Face, MepOptions, Toward } from './clearances-mep.ts';
-import { mepPairRules, mepSide } from './clearances-mep.ts';
+import { facesWorkingSpace, mepPairRules, mepSide, OPPOSITE_FACE } from './clearances-mep.ts';
 import type { EngineContext } from './context.ts';
 import { meets } from './rules-access.ts';
 import { half } from './num.ts';
@@ -125,7 +125,7 @@ export function annexChoices(e: Envelope, ctx: EngineContext): AnnexChoice[] {
 
 function ductAnnex(e: Envelope, face: Face, toward: Toward, choice: AnnexChoice, ctx: EngineContext): Requirement[] {
   const R = ctx.rules;
-  // The front is the access side (D18): towards the door nothing is needed.
+  // The front is the access side (D18): towards the door (or a walkway) nothing more is needed.
   if (face === 'front' && toward.kind === 'door') return [];
   const access = face === 'front' || (choice.sides === 'both' && face === choice.lateral);
   const rule = annexRule(e, faceLength(e, access ? 'front' : face), ctx);
@@ -307,29 +307,37 @@ function sideRequirements(e: Envelope, face: Face, toward: Toward, ctx: EngineCo
   return extra;
 }
 
-/** What one service needs on one face, towards a wall, the door line or another service. */
-export function ownRequirements(e: Envelope, face: Face, toward: Envelope | 'wall' | 'door', ctx: EngineContext, opts: ClearanceOptions): Requirement[] {
-  return sideRequirements(e, face, toward === 'wall' || toward === 'door' ? { kind: toward } : { kind: 'service', other: toward }, ctx, opts);
+/** What one service needs on one face, towards a wall, the door line or another service (whose face looking back is `otherFace`). */
+export function ownRequirements(e: Envelope, face: Face, toward: Envelope | 'wall' | 'door', ctx: EngineContext, opts: ClearanceOptions, otherFace: Face = OPPOSITE_FACE[face]): Requirement[] {
+  return sideRequirements(e, face, toward === 'wall' || toward === 'door' ? { kind: toward } : { kind: 'service', other: toward, face: otherFace }, ctx, opts);
 }
 
-/** Gap needed between a service and a riser wall (or the door line, decision D11). */
+/**
+ * Gap needed between a service's own face and the side of the riser it looks
+ * at. Its front looks across the riser (the door line for a back-wall service,
+ * the far side for a side-wall one) and is treated like the door line (D11);
+ * every other face looks at a wall.
+ */
 export function wallRequirements(e: Envelope, face: Face, ctx: EngineContext, opts: ClearanceOptions): Requirement[] {
   return sideRequirements(e, face, face === 'front' ? { kind: 'door' } : { kind: 'wall' }, ctx, opts);
 }
 
 /**
- * Gap needed between two services. `faceA` is the face of A that looks at B.
- * The larger of what each needs (D10), plus pair rules.
+ * Gap needed between two services. `faceA` is A's own face that looks at B,
+ * `faceB` B's own face that looks at A (default: the opposite face, as in one
+ * row). The larger of what each needs (D10), plus pair rules. Two fronts
+ * facing each other share the working space between them (decision D58).
  */
-export function pairRequirements(a: Envelope, faceA: Face, b: Envelope, ctx: EngineContext, opts: ClearanceOptions): Requirement[] {
-  const opposite: Record<Face, Face> = { left: 'right', right: 'left', back: 'front', front: 'back' };
+export function pairRequirements(a: Envelope, faceA: Face, b: Envelope, ctx: EngineContext, opts: ClearanceOptions, faceB: Face = OPPOSITE_FACE[faceA]): Requirement[] {
   return [
-    ...sideRequirements(a, faceA, { kind: 'service', other: b }, ctx, opts),
-    ...sideRequirements(b, opposite[faceA], { kind: 'service', other: a }, ctx, opts),
+    ...sideRequirements(a, faceA, { kind: 'service', other: b, face: faceB }, ctx, opts),
+    ...sideRequirements(b, faceB, { kind: 'service', other: a, face: faceA }, ctx, opts),
     ...pairRules(a, b, ctx),
-    ...mepPairRules(a, faceA, b, ctx, opts),
+    ...mepPairRules(a, faceA, b, ctx, opts, faceB),
   ];
 }
+
+export { facesWorkingSpace };
 
 /** The largest gap the requirements ask for (recommended or practical), ignoring values still needed. */
 export function neededGap(reqs: Requirement[], level: 'rec' | 'prac'): number {

@@ -43,6 +43,20 @@ describe('riser schedule (Excel)', () => {
     expect(row!.Status).toBe('Green');
   });
 
+  it('gives the arrangement, where each service sits and the spare capacity (Phase 4)', () => {
+    const { wb, run } = schedule('B2');
+    const res = run.risers[0]!;
+    const [row] = table(wb.sheets[0]!.rows);
+    expect(row!.Arrangement).toBe('One row, back wall');
+    const duct = res.spare.find((x) => x.probe === 'duct' && x.whole)!;
+    const spare = String(row!['Spare capacity (full height, one more of each)']);
+    expect(spare).toContain(duct.size ? `${duct.label} ${duct.size}` : `no ${duct.label}`);
+    const levels = table(wb.sheets[1]!.rows);
+    expect(levels.every((l) => String(l['Spare capacity on this floor']).length > 0)).toBe(true);
+    const services = table(wb.sheets[2]!.rows);
+    expect(services.every((s) => s.Wall === 'Back' && s.Position === 'Placed by the tool')).toBe(true);
+  });
+
   it('gives the slab opening level by level, with changes from the floor below (B1, fire-stopped)', () => {
     const { wb, run } = schedule('B1');
     const levels = table(wb.sheets[1]!.rows);

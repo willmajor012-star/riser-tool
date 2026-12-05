@@ -16,6 +16,8 @@ import { sealOutline } from './clearances-mep.ts';
 import type { EngineContext } from './context.ts';
 import { fmt } from './envelope-base.ts';
 import type { Facing } from './geometry.ts';
+import { planSize, rearOf } from './geometry.ts';
+import { standInWidth } from './walkin.ts';
 import { levelGeometry } from './levels.ts';
 import { half, twice } from './num.ts';
 import type { CheckResult, PlacedService, Rect, SlabOpening } from './types.ts';
@@ -23,7 +25,7 @@ import type { CheckResult, PlacedService, Rect, SlabOpening } from './types.ts';
 const BEARERS = 'duct_vertical_bearers';
 
 function rectOf(p: PlacedService, grow: number): Rect {
-  const o = sealOutline(p.envelope);
+  const o = planSize(p.wall, sealOutline(p.envelope));
   return { x: p.cx - half(o.w) - grow, y: p.cy - half(o.d) - grow, w: o.w + twice(grow), d: o.d + twice(grow) };
 }
 
@@ -59,13 +61,17 @@ export function fireResults(riser: Riser, placed: PlacedService[], configs: { le
   if (smoke.length) info('fir16', 'FIR-16', `Smoke extract ${smoke.join(', ')}: drawn as steel ductwork; choose "fire-rated board duct" if it is board (adds the board each side)`, smoke);
 
   // Dampers: orientation (FIR-06) and access (FIR-07).
+  const standIn = standInWidth(riser, ctx);
   const dampers = placed.filter(isDamper);
   if (dampers.length) {
     info('fir06', 'FIR-06', `Dampers on ${dampers.map((d) => d.id).join(', ')}: installed in their tested orientation (${shaft ? 'in the shaft wall' : 'in the floor'}), duct supported independently with break-away joints`, dampers.map((d) => d.id));
     if (R.isActive('FIR-07')) {
       for (const cfg of configs) {
         for (const d of dampers.filter((x) => x.levels.some((l) => cfg.levels.includes(l)))) {
-          const blocked = cfg.facing.filter((f) => !f.clash && f.faceA === 'front' && f.a === d).map((f) => f.b.id);
+          const blocked = cfg.facing.flatMap((f) => {
+            const r = rearOf(f, standIn);
+            return r && r.rear === d ? [r.front.id] : [];
+          });
           out.push({
             key: `fir07:${d.id}`,
             check: 'damper access',

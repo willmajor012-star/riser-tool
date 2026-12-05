@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.4 - 5 December 2026 (Phase 4)
+The plan is now a sandbox: drag a service and it locks where you drop it, with every check updating as you drag; move it to the back or a side wall, nudge it with the arrow keys, or unlock it. Walk-in risers can have services on both side walls facing a walkway; the tool shows spare capacity (the largest extra duct, pipes and tray that still fit) and, when the services don't fit the architect's limits, offers the other arrangement, two ways to split the riser and a squeeze list (decisions D58-D68).
+
 ## v0.3 - 5 December 2026 (Phase 3)
 The tool now handles electrical (busbars, trays, ladders, trunking, boards, data containment), VRF refrigerant trays, fire strategy, floor seals and slab openings, walk-in risers and doors, and checks up the building (dampers against the ceiling void, valves, branch kits, access panels, end zones, ventilation), with a to-scale section view, a tested fire-stopping system option and an Excel riser schedule; benchmark B2 is added. Fire-stopped risers now keep the seal spacing (decisions D44-D45), so B1 grows to 1975 x 361, and B3 gains its tenant VRF and is now a protected shaft (D57).
 

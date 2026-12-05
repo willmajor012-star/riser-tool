@@ -28,7 +28,19 @@ function sizeRequirement(ctx: EngineContext, id: string, index: number, text: st
   return r;
 }
 
-export function walkInResults(project: Project, riser: Riser, envs: Envelope[], width: number, levels: string[], ctx: EngineContext): CheckResult[] {
+/**
+ * In a walk-in riser, a gap at least the walk-in passageway's practical width
+ * (ACC-02) is working space you can stand in: a service whose front looks
+ * across it is not "behind" the other one (decision D67). Undefined otherwise.
+ */
+export function standInWidth(riser: Riser, ctx: EngineContext): number | undefined {
+  if (riser.access !== 'walk-in' || !ctx.rules.isActive('ACC-02')) return undefined;
+  const r = ctx.rules.requirement('ACC-02');
+  return r.prac ?? r.rec ?? undefined;
+}
+
+export function walkInResults(project: Project, riser: Riser, envs: Envelope[], width: number, levels: string[], ctx: EngineContext, working: { length: number; along: 'across' | 'walls' } = { length: width, along: 'across' }): CheckResult[] {
+  const workingLength = working.length;
   const R = ctx.rules;
   const out: CheckResult[] = [];
   const walkIn = riser.access === 'walk-in';
@@ -40,8 +52,9 @@ export function walkInResults(project: Project, riser: Riser, envs: Envelope[], 
   if (walkIn) {
     // Width of the working space (ACC-01) and between the side walls at a ladder (ACC-08).
     if (R.isActive('ACC-01')) {
-      const ev = evaluate(width, [sizeRequirement(ctx, 'ACC-01', 0, `Clear working space ${R.get('ACC-01').rule.recommended.text}: width (ACC-01)`)]);
-      out.push({ key: 'acc01', check: 'walk-in space', title: `Walk-in working space: riser ${fmt(width)} wide`, services: [], levels, achieved: width, ...ev, unit: 'mm' });
+      const ev = evaluate(workingLength, [sizeRequirement(ctx, 'ACC-01', 0, `Clear working space ${R.get('ACC-01').rule.recommended.text}: width along the services (ACC-01)`)]);
+      const title = working.along === 'walls' ? `Walk-in working space: ${fmt(workingLength)} long along the services` : workingLength === width ? `Walk-in working space: riser ${fmt(width)} wide` : `Walk-in working space: ${fmt(workingLength)} wide`;
+      out.push({ key: 'acc01', check: 'walk-in space', title, services: [], levels, achieved: workingLength, ...ev, unit: 'mm' });
     }
     // Headroom at every level (ACC-03; ELE-07 where there are boards or tap-offs).
     const ids = ['ACC-03', ...(boards.length ? ['ELE-07'] : [])].filter((id) => R.isActive(id));

@@ -27,6 +27,7 @@ export function addRiser(): void {
     s.riserId = r.id;
     s.tab = 'riser';
     s.configIndex = 0;
+    s.selected = null;
     s.editing = null;
   });
 }
@@ -52,6 +53,7 @@ export function risersTab(): HTMLElement {
         s.riserId = id;
         s.tab = 'riser';
         s.configIndex = 0;
+        s.selected = null;
         s.editing = null;
       },
       { projectChanged: false },

@@ -2,8 +2,10 @@
  * Riser editor (SPEC 8.3): riser settings and services (left), plan (centre),
  * checks (right).
  */
-import type { ServiceType } from '../engine/types.ts';
-import type { Branches, RefrigerantSystem, Riser, Service } from '../project/schema.ts';
+import { neededGap, wallRequirements } from '../engine/clearances.ts';
+import { runRiser } from '../engine/riser.ts';
+import type { CheckResult, LevelPlan, RiserResult, ServiceType } from '../engine/types.ts';
+import type { Branches, RefrigerantSystem, Riser, Service, ServiceWall } from '../project/schema.ts';
 import { serviceSizeText } from '../project/describe.ts';
 import { createOverride } from '../rules/layers.ts';
 import { checksPanel } from './checks.ts';
@@ -107,7 +109,7 @@ function settings(r: Riser): HTMLElement {
   const stopped = r.fireStrategy === 'fire-stopped';
   return el(
     'details',
-    { class: 'panel settings', open: !r.services.length },
+    { class: 'panel settings', open: state.settingsOpen ?? !r.services.length, ontoggle: (e: Event) => (state.settingsOpen = (e.target as HTMLDetailsElement).open) },
     el('summary', {}, el('strong', {}, 'Riser settings'), ` - ${r.mode === 'size' ? 'size it' : 'check it'}, ${r.access === 'auto' ? 'access auto' : r.access === 'front' ? 'front access' : 'walk-in'}, ${stopped ? 'fire-stopped' : 'protected shaft'}`),
     el('div', { class: 'grid2' }, text('ID', 'id'), text('Name', 'name')),
     text('Location', 'location'),
@@ -118,6 +120,12 @@ function settings(r: Riser): HTMLElement {
       field('Access', select(r.access, [['auto', 'Auto'], ['front', 'Front access'], ['walk-in', 'Walk-in']], (v) => set('access', v as Riser['access']), { 'data-field': 'access' })),
       field('Fire strategy', select(r.fireStrategy, [['fire-stopped', 'Fire-stopped'], ['protected-shaft', 'Protected shaft']], (v) => set('fireStrategy', v as Riser['fireStrategy']), { 'data-field': 'fireStrategy' }), stopped ? 'Each floor sealed round the services: sets the seal spacing and slab openings.' : 'Shaft open at every floor; dampers where ducts leave the shaft.'),
       field('Duct clearances', select(r.ductCheck, [['simple', 'Simple (MoD / BSRIA)'], ['annex-b', 'Detailed (BS 8313 Annex B)']], (v) => set('ductCheck', v as Riser['ductCheck']), { 'data-field': 'ductCheck' })),
+    ),
+    el(
+      'div',
+      { class: 'grid2' },
+      field('Arrangement', select(r.arrangement ?? 'row', [['row', 'One row on the back wall'], ['sides', 'Both side walls, walkway between (walk-in)']], (v) => set('arrangement', v === 'row' ? undefined : (v as Riser['arrangement'])), { 'data-field': 'arrangement' }), r.arrangement === 'sides' && r.access !== 'walk-in' ? 'Side walls need the riser type set to walk-in.' : 'How the tool lays out services you have not placed.'),
+      field('Order', select(r.order ?? 'listed', [['listed', 'As listed'], ['grouped', 'Grouped: wet, ducts, refrigerant, electrical, data']], (v) => set('order', v === 'listed' ? undefined : (v as Riser['order'])), { 'data-field': 'order' }), 'Grouped keeps electrical away from wet services.'),
     ),
     stopped ? field('Floor seals', select(r.seals ?? 'multi', [['multi', 'One multi-service seal per floor'], ['separate', 'A separate aperture for each service']], (v) => set('seals', v === 'multi' ? undefined : (v as Riser['seals'])), { 'data-field': 'seals' })) : null,
     r.mode === 'size'
@@ -430,6 +438,7 @@ function servicesList(r: Riser): HTMLElement {
       el('td', {}, t?.short ?? s.type),
       el('td', {}, sizeText(s)),
       el('td', { class: 'muted' }, span, s.existing ? ' existing' : ''),
+      el('td', {}, s.position ? el('button', { class: 'icon lock', title: `Locked${s.position.wall && s.position.wall !== 'back' ? ` on the ${s.position.wall}-hand wall` : ''} at x ${mm(s.position.x)}, y ${mm(s.position.y)} - click to unlock`, 'aria-label': `Unlock ${s.id}`, 'data-testid': `unlock-${s.id}`, onclick: () => update(() => void delete s.position) }, '🔒') : null),
       el(
         'td',
         { class: 'actions' },
@@ -444,8 +453,9 @@ function servicesList(r: Riser): HTMLElement {
     'section',
     { class: 'panel' },
     el('h3', {}, `Services (${r.services.length})`),
-    r.mode === 'size' ? el('p', { class: 'help' }, 'Listed in the order you want them along the back wall. The tool only changes the order to keep "not adjacent" services apart.') : el('p', { class: 'help' }, 'Services with a centre position stay put; the rest are placed for you along the back wall.'),
+    el('p', { class: 'help' }, `${r.mode === 'size' ? 'The tool lays them out in this order' : 'The tool places them for you'}, keeping "not adjacent" services apart. Drag one on the plan to move it: it is then locked there (🔒) and the rest fit round it.`),
     r.services.length ? el('table', { class: 'grid services', 'data-testid': 'services-table' }, el('tbody', {}, ...rows)) : null,
+    r.services.some((s) => s.position) ? el('button', { onclick: () => unlockAll(r), 'data-testid': 'unlock-all' }, 'Unlock all (re-layout)') : null,
     state.editing === null ? el('button', { onclick: () => view((s) => (s.editing = 'new')), 'data-testid': 'add-service' }, '+ Add service') : null,
   );
 }
@@ -453,6 +463,194 @@ function servicesList(r: Riser): HTMLElement {
 // ---------------------------------------------------------------------------
 // The screen
 // ---------------------------------------------------------------------------
+
+function unlockAll(r: Riser): void {
+  update((st) => {
+    for (const s of r.services) delete s.position;
+    st.message = { kind: 'info', text: `${r.id}: every service unlocked and laid out again.` };
+  });
+}
+
+/** Drag snaps to this many mm; arrow keys nudge by it (Shift: by NUDGE_BIG). Screen behaviour, not a rule value. */
+const SNAP = 5;
+const NUDGE_BIG = 50;
+/** Pointer travel (screen pixels) before a press becomes a drag rather than a click. */
+const DRAG_START = 4;
+const snap = (v: number) => Math.round(v / SNAP) * SNAP;
+
+function clearanceOpts(r: Riser) {
+  return { ductCheck: r.ductCheck, walkIn: r.access === 'walk-in', fireStopped: r.fireStrategy === 'fire-stopped', seals: r.seals };
+}
+
+/** Lock a service at a centre position (and wall). */
+function lockAt(r: Riser, id: string, x: number, y: number, wall: ServiceWall): void {
+  update((st) => {
+    const s = r.services.find((v) => v.id === id);
+    if (!s) return;
+    s.position = { x: Math.round(x), y: Math.round(y), ...(wall !== 'back' ? { wall } : {}) };
+    st.selected = id;
+  });
+}
+
+/** Put a service against another wall, at the gap it needs from that wall, keeping its place along the riser. */
+function moveToWall(r: Riser, res: RiserResult, id: string, wall: ServiceWall): void {
+  const p = res.services.find((v) => v.id === id);
+  const run = getRun().run;
+  if (!p || !run) return;
+  const e = p.envelope;
+  const off = neededGap(wallRequirements(e, 'back', run.ctx, clearanceOpts(r)), 'rec') + e.outer.d / 2;
+  const along = e.outer.w / 2;
+  if (wall === 'back') lockAt(r, id, Math.max(along, p.cx), off, wall);
+  else lockAt(r, id, wall === 'left' ? off : res.width - off, Math.max(along, p.cy), wall);
+}
+
+/** The bar above the plan: what is selected, its wall and position, unlock. */
+function sandboxBar(r: Riser, res: RiserResult): HTMLElement {
+  const s = r.services.find((v) => v.id === state.selected);
+  const p = res.services.find((v) => v.id === state.selected);
+  if (!s || !p) {
+    return el(
+      'div',
+      { class: 'sandbox-bar', 'data-testid': 'sandbox-bar' },
+      el('span', { class: 'muted' }, 'Drag a service to move it - the checks update as you go. Click one to choose its wall or type its position; arrow keys nudge it.'),
+      r.services.some((v) => v.position) ? el('button', { onclick: () => unlockAll(r) }, 'Unlock all (re-layout)') : null,
+    );
+  }
+  const wallBtn = (w: ServiceWall, label: string) => el('button', { class: p.wall === w ? 'on' : '', onclick: () => moveToWall(r, res, p.id, w), 'data-testid': `wall-${w}` }, label);
+  const num = (k: 'x' | 'y') =>
+    el('input', {
+      type: 'number',
+      value: Math.round(k === 'x' ? p.cx : p.cy),
+      step: SNAP,
+      'aria-label': `Centre ${k}`,
+      'data-testid': `pos-${k}`,
+      onchange: (ev: Event) => {
+        const v = Number((ev.target as HTMLInputElement).value);
+        if (Number.isFinite(v)) lockAt(r, p.id, k === 'x' ? v : p.cx, k === 'y' ? v : p.cy, p.wall);
+      },
+    });
+  return el(
+    'div',
+    { class: 'sandbox-bar on', 'data-testid': 'sandbox-bar' },
+    el('strong', {}, p.id),
+    el('div', { class: 'toggle', role: 'group', 'aria-label': 'Wall' }, wallBtn('back', 'Back wall'), wallBtn('left', 'Left wall'), wallBtn('right', 'Right wall')),
+    el('label', { class: 'pos' }, 'Centre x ', num('x'), ' y ', num('y'), ' mm'),
+    s.position ? el('button', { onclick: () => update((st) => ((st.selected = p.id), void delete s.position)), 'data-testid': 'unlock-selected' }, '🔒 Unlock') : el('span', { class: 'muted' }, 'Placed by the tool'),
+    el('button', { class: 'icon', title: 'Close', 'aria-label': 'Deselect', onclick: () => view((st) => (st.selected = null)) }, '✕'),
+  );
+}
+
+/**
+ * Drag services on the plan (SPEC 6.3). While dragging, the riser is re-run with
+ * the service at the pointer (spare capacity skipped for speed) and the plan,
+ * size line and checks are redrawn; on release the position is locked.
+ */
+function attachSandbox(wrap: HTMLElement, r: Riser, res: RiserResult, cfg: LevelPlan | undefined, redraw: (tmp: Riser, tmpRes: RiserResult, frame: string, selected: string) => void): void {
+  wrap.tabIndex = 0;
+  const currentSvg = () => wrap.querySelector('svg.plan') as SVGSVGElement | null;
+  const toMm = (x: number, y: number) => {
+    const m = currentSvg()?.getScreenCTM()?.inverse();
+    return m ? new DOMPoint(x, y).matrixTransform(m) : new DOMPoint(0, 0);
+  };
+  wrap.addEventListener('pointerdown', (ev: PointerEvent) => {
+    if (ev.button !== 0) return;
+    const g = (ev.target as Element).closest('.svc');
+    const svgEl = currentSvg();
+    if (!g || !svgEl) {
+      if (state.selected) view((st) => (st.selected = null));
+      return;
+    }
+    const id = g.getAttribute('data-svc')!;
+    const p = res.services.find((v) => v.id === id);
+    const run = getRun().run;
+    if (!p || !run) return;
+    ev.preventDefault();
+    wrap.focus();
+    const frame = svgEl.getAttribute('viewBox')!;
+    const [fx, fy, fw, fh] = frame.split(' ').map(Number) as [number, number, number, number];
+    const start = toMm(ev.clientX, ev.clientY);
+    const hw = p.outer.w / 2;
+    const hd = p.outer.d / 2;
+    const check = res.mode === 'check';
+    const clamp = (x: number, y: number) => ({
+      x: Math.min(Math.max(snap(x), hw), check ? res.width - hw : fx + fw - hw),
+      y: Math.min(Math.max(snap(y), hd), check ? res.depth - hd : fy + fh - hd),
+    });
+    let moved = false;
+    let pending = false;
+    let last = { x: p.cx, y: p.cy };
+    wrap.setPointerCapture(ev.pointerId);
+    const live = () => {
+      pending = false;
+      const tmp: Riser = { ...r, services: r.services.map((s) => (s.id === id ? { ...s, position: { x: last.x, y: last.y, wall: p.wall } } : s)) };
+      redraw(tmp, runRiser(state.project, tmp, run.ctx, { spare: false }), frame, id);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!moved && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < DRAG_START) return;
+      moved = true;
+      wrap.classList.add('dragging');
+      const now = toMm(e.clientX, e.clientY);
+      last = clamp(p.cx + now.x - start.x, p.cy + now.y - start.y);
+      if (!pending) {
+        pending = true;
+        requestAnimationFrame(live);
+      }
+    };
+    const done = (commit: boolean) => {
+      wrap.removeEventListener('pointermove', onMove);
+      wrap.removeEventListener('pointerup', onUp);
+      wrap.removeEventListener('pointercancel', onCancel);
+      wrap.removeEventListener('keydown', onKey);
+      wrap.classList.remove('dragging');
+      if (moved && commit) lockAt(r, id, last.x, last.y, p.wall);
+      else if (moved) view(() => {});
+      else view((st) => (st.selected = st.selected === id ? null : id));
+    };
+    const onUp = () => done(true);
+    const onCancel = () => done(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && done(false);
+    wrap.addEventListener('pointermove', onMove);
+    wrap.addEventListener('pointerup', onUp);
+    wrap.addEventListener('pointercancel', onCancel);
+    wrap.addEventListener('keydown', onKey);
+  });
+  // Arrow keys nudge the selected service (and lock it).
+  wrap.addEventListener('keydown', (e: KeyboardEvent) => {
+    const dir: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const d = dir[e.key];
+    const p = res.services.find((v) => v.id === state.selected);
+    if (!d || !p || !cfg?.serviceIds.includes(p.id)) return;
+    e.preventDefault();
+    const step = e.shiftKey ? NUDGE_BIG : SNAP;
+    lockAt(r, p.id, p.cx + d[0] * step, p.cy + d[1] * step, p.wall);
+  });
+}
+
+/** Spare capacity under the plan: the whole height, and these floors where more fits. */
+function spareLine(res: RiserResult, cfg: LevelPlan | undefined): HTMLElement | null {
+  const items = res.results.filter((x) => x.check === 'spare capacity');
+  if (!items.length) return null;
+  const strip = (t: string) => t.replace(/^Spare capacity[^:]*: /, '');
+  const whole = items.filter((x) => !x.key.split(':')[2]);
+  const here = items.filter((x) => x.key.split(':')[2] && cfg && x.levels.some((l) => cfg.levels.includes(l)));
+  return el(
+    'div',
+    { class: 'spare-line', 'data-testid': 'spare-line' },
+    el('strong', {}, 'Spare capacity'),
+    `${res.configurations.length > 1 ? ' (full height)' : ''}: `,
+    whole.map((x) => strip(x.title)).join(' · '),
+    here.length ? el('div', {}, el('strong', {}, 'On these floors: '), here.map((x) => strip(x.title)).join(' · ')) : null,
+    ' ',
+    el('button', { class: `link${state.showSpare ? ' on' : ''}`, onclick: () => view((s) => (s.showSpare = !s.showSpare)), 'data-testid': 'show-spare' }, state.showSpare ? 'Hide on plan' : 'Show on plan'),
+  );
+}
+
+/** Options when the services don't fit the architect's limit (SPEC 6.3). */
+function fitOptions(results: CheckResult[]): HTMLElement | null {
+  const items = results.filter((x) => x.check === 'fit options');
+  if (!items.length) return null;
+  return el('div', { class: 'fit-options', 'data-testid': 'fit-options' }, el('strong', {}, "Doesn't fit the limit at recommended clearances - options:"), el('ul', {}, ...items.map((x) => el('li', {}, x.title.replace(/^Option: /, '')))));
+}
 
 export function riserTab(): HTMLElement {
   const risers = state.project.risers;
@@ -462,7 +660,7 @@ export function riserTab(): HTMLElement {
   const res = run?.risers.find((x) => x.riserId === r.id);
   const allLevels = state.project.levels.map((l) => l.id);
 
-  const picker = select(r.id, risers.map((x): Opt => [x.id, `${x.id} - ${x.name}`]), (v) => view((s) => ((s.riserId = v), (s.configIndex = 0), (s.editing = null))), { 'aria-label': 'Riser' });
+  const picker = select(r.id, risers.map((x): Opt => [x.id, `${x.id} - ${x.name}`]), (v) => view((s) => ((s.riserId = v), (s.configIndex = 0), (s.editing = null), (s.selected = null))), { 'aria-label': 'Riser' });
   const left = el('div', { class: 'col-left' }, el('div', { class: 'riser-pick' }, picker, res ? tierChip(res.status) : null), settings(r), state.editing !== null ? serviceForm(r, state.editing) : null, servicesList(r));
 
   let centre: HTMLElement;
@@ -478,8 +676,16 @@ export function riserTab(): HTMLElement {
     const inCfg = (levels: string[]) => section || !cfg || !levels.length || levels.some((l) => cfg.levels.includes(l));
     const results = res.results.filter((x) => inCfg(x.levels));
     const squeezed = !section && res.mode === 'size' && state.view === 'prac';
-    const drawing = section ? sectionSvg(state.project, r, res, state.sectionFit) : planSvg(state.project, r, res, cfg, squeezed, results);
-    const highlight = (ids: string[]) => drawing.querySelectorAll('.svc').forEach((g) => g.classList.toggle('hl', ids.includes(g.getAttribute('data-svc') ?? '')));
+    const spareShown = state.showSpare && !squeezed ? (() => {
+      const here = res.spare.filter((x) => !x.whole && cfg && x.levels.some((l) => cfg.levels.includes(l)));
+      return [...here, ...res.spare.filter((x) => x.whole && !here.some((h) => h.probe === x.probe))].filter((x) => x.size);
+    })() : [];
+    // Looking at a side wall only makes sense when services are on the side walls.
+    const onSides = res.services.some((p) => p.wall !== 'back');
+    const look = onSides ? state.sectionLook : 'back';
+    const drawing = section ? sectionSvg(state.project, r, res, state.sectionFit, look) : planSvg(state.project, r, res, cfg, squeezed, results, { selected: state.selected, spare: spareShown });
+    const highlight = (ids: string[]) => wrapEl.querySelectorAll('.svc').forEach((g) => g.classList.toggle('hl', ids.includes(g.getAttribute('data-svc') ?? '')));
+    const wrapEl = el('div', { class: `plan-wrap${section ? ' section-wrap' : ''}${!section && !squeezed ? ' sandbox' : ''}` }, drawing);
 
     const sizeLine =
       res.mode === 'size'
@@ -497,7 +703,18 @@ export function riserTab(): HTMLElement {
       { class: 'plan-toolbar' },
       el('div', { class: 'toggle', role: 'group', 'aria-label': 'Drawing' }, toggle('Plan', !section, () => view((s) => (s.drawing = 'plan')), 'show-plan'), toggle('Section', section, () => view((s) => (s.drawing = 'section')), 'show-section')),
       section
-        ? el('div', { class: 'toggle', role: 'group', 'aria-label': 'Section size' }, toggle('Full width', !state.sectionFit, () => view((s) => (s.sectionFit = false))), toggle('Whole height', state.sectionFit, () => view((s) => (s.sectionFit = true)), 'section-fit'))
+        ? el(
+            'div',
+            { class: 'plan-toolbar' },
+            onSides
+              ? el(
+                  'div',
+                  { class: 'toggle', role: 'group', 'aria-label': 'Looking at' },
+                  ...(['back', 'left', 'right'] as const).map((w) => toggle(`${w[0]!.toUpperCase()}${w.slice(1)} wall`, look === w, () => view((s) => (s.sectionLook = w)), `look-${w}`)),
+                )
+              : null,
+            el('div', { class: 'toggle', role: 'group', 'aria-label': 'Section size' }, toggle('Full width', !state.sectionFit, () => view((s) => (s.sectionFit = false))), toggle('Whole height', state.sectionFit, () => view((s) => (s.sectionFit = true)), 'section-fit')),
+          )
         : configs.length > 1
           ? field(
               'Levels',
@@ -540,16 +757,32 @@ export function riserTab(): HTMLElement {
           legendItem(el('span', { class: 'lg-zone' }), 'front access zone'),
           res.walkInZone ? legendItem(el('span', { class: 'lg-walkin' }), 'walk-in working space') : null,
           openings.length && !squeezed ? legendItem(el('span', { class: 'lg-open' }), 'slab opening') : null,
+          r.services.some((v) => v.position) ? legendItem(el('span', {}, '🔒'), 'locked where you put it') : null,
+          spareShown.length ? legendItem(el('span', { class: 'lg-spare' }), 'spare capacity') : null,
         );
+    const sizeEl = el('p', { class: 'size-line', 'data-testid': 'size-line' }, sizeLine, openingLine ? el('br') : null, openingLine ? el('span', { class: 'muted', 'data-testid': 'opening-line' }, openingLine) : null);
+    const checksBox = el('div', {}, checksPanel(results, allLevels, highlight));
+    if (!section && !squeezed) {
+      attachSandbox(wrapEl, r, res, cfg, (tmp, tmpRes, frame, selected) => {
+        const tcfg = tmpRes.configurations.find((c) => cfg && c.levels.some((l) => cfg.levels.includes(l))) ?? tmpRes.configurations[0];
+        const tResults = tmpRes.results.filter((x) => !tcfg || !x.levels.length || x.levels.some((l) => tcfg.levels.includes(l)));
+        wrapEl.replaceChildren(planSvg(state.project, tmp, tmpRes, tcfg, false, tResults, { frame, selected }));
+        checksBox.replaceChildren(checksPanel(tResults, allLevels, highlight));
+        sizeEl.replaceChildren(tmpRes.mode === 'size' ? `Moving ${selected}: internal size needed ${mm(tmpRes.width)} x ${mm(tmpRes.depth)} mm at recommended clearances.` : `Moving ${selected} in the ${mm(tmpRes.width)} x ${mm(tmpRes.depth)} mm riser.`);
+      });
+    }
     centre = el(
       'div',
       { class: 'col-centre' },
-      el('p', { class: 'size-line', 'data-testid': 'size-line' }, sizeLine, openingLine ? el('br') : null, openingLine ? el('span', { class: 'muted', 'data-testid': 'opening-line' }, openingLine) : null),
+      sizeEl,
+      fitOptions(res.results),
       toolbar,
-      el('div', { class: `plan-wrap${section ? ' section-wrap' : ''}` }, drawing),
+      !section && !squeezed ? sandboxBar(r, res) : !section && squeezed ? el('div', { class: 'sandbox-bar' }, el('span', { class: 'muted' }, 'Switch to Recommended to move services.')) : null,
+      wrapEl,
       legend,
+      section ? null : spareLine(res, cfg),
     );
-    right = el('div', { class: 'col-right' }, el('h3', {}, 'Checks', !section && cfg && configs.length > 1 ? el('span', { class: 'muted' }, ` - ${levelRange(cfg.levels, allLevels)}`) : null), checksPanel(results, allLevels, highlight));
+    right = el('div', { class: 'col-right' }, el('h3', {}, 'Checks', !section && cfg && configs.length > 1 ? el('span', { class: 'muted' }, ` - ${levelRange(cfg.levels, allLevels)}`) : null), checksBox);
   }
   return el('div', { class: 'editor' }, left, centre, right);
 }

@@ -119,7 +119,22 @@ table.services td.actions button { margin-right: 1px; padding: 1px 5px; }
 .toggle button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 .plan-wrap { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 svg.plan { width: 100%; height: auto; max-height: 75vh; display: block; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
-svg.plan .svc.hl .outline, svg.plan .svc.hl circle, svg.plan .svc.hl rect { stroke: #000; stroke-width: 3; }
+svg.plan .svc.hl .outline, svg.plan .svc.hl circle, svg.plan .svc.hl rect:not(.hit) { stroke: #000; stroke-width: 3; }
+.plan-wrap.sandbox:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.plan-wrap.sandbox svg.plan .svc { cursor: grab; }
+.plan-wrap.sandbox.dragging, .plan-wrap.sandbox.dragging svg.plan .svc { cursor: grabbing; }
+.plan-wrap.sandbox { touch-action: none; user-select: none; }
+svg.plan .svc.selected .outline, svg.plan .svc.selected > rect:not(.hit), svg.plan .svc.selected > circle { stroke: var(--accent, #1565c0); stroke-width: 3; stroke-dasharray: none; }
+.sandbox-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; min-height: 30px; }
+.sandbox-bar.on { background: #eef4fb; border: 1px solid #c9d9ee; border-radius: 6px; padding: 4px 8px; }
+.sandbox-bar .pos input { width: 80px; }
+.spare-line { font-size: 13px; background: #f6f8fa; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.spare-line div { margin-top: 3px; }
+.fit-options { font-size: 13px; background: #fff8e1; border: 1px solid #f0d58c; border-radius: 6px; padding: 6px 10px; }
+.fit-options ul { margin: 4px 0 0; padding-left: 18px; }
+button.link { background: none; border: none; color: var(--accent, #1565c0); text-decoration: underline; padding: 0 2px; cursor: pointer; }
+button.icon.lock { border: none; background: none; padding: 0 2px; }
+.lg-spare { display: inline-block; width: 14px; height: 14px; border: 1.2px dashed #546e7a; background: #fafafa; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
 .legend-item { display: inline-flex; align-items: center; gap: 5px; }
 .lg-line { display: inline-block; width: 18px; height: 3px; }

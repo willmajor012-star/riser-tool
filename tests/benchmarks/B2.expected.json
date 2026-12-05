@@ -34,7 +34,7 @@
         "needs-value": 0,
         "amber": 0,
         "green": 66,
-        "info": 59
+        "info": 62
       },
       "results": [
         {
@@ -219,7 +219,8 @@
           "practical": null,
           "rules": [
             "GEN-02",
-            "GEN-04"
+            "GEN-04",
+            "SEG-06"
           ],
           "levels": 12
         },
@@ -704,7 +705,8 @@
           "practical": null,
           "rules": [
             "CMB-01",
-            "SEG-01"
+            "SEG-01",
+            "SEG-06"
           ],
           "levels": 12
         },
@@ -716,7 +718,8 @@
           "practical": null,
           "rules": [
             "CMB-03",
-            "SEG-01"
+            "SEG-01",
+            "SEG-06"
           ],
           "levels": 12
         },
@@ -1507,6 +1510,39 @@
           "practical": null,
           "rules": [
             "VEN-03"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "spare:duct",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "spare:pipes",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "spare:tray",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-02"
           ],
           "levels": 12
         }

@@ -21,7 +21,13 @@ import type { Envelope, Requirement, Size, ValueSource } from './types.ts';
 import { ELECTRICAL_FORMS } from './types.ts';
 
 export type Face = 'back' | 'front' | 'left' | 'right';
-export type Toward = { kind: 'wall' } | { kind: 'door' } | { kind: 'service'; other: Envelope };
+/** What a face looks at. For a service, `face` is the other service's own face looking back (default: the opposite face). */
+export type Toward = { kind: 'wall' } | { kind: 'door' } | { kind: 'service'; other: Envelope; face?: Face };
+
+/** A front face looking at the door line, an empty side of the riser, or another front across the riser: the working space. */
+export const facesWorkingSpace = (face: Face, toward: Toward) => face === 'front' && (toward.kind === 'door' || (toward.kind === 'service' && toward.face === 'front'));
+
+export const OPPOSITE_FACE: Record<Face, Face> = { left: 'right', right: 'left', back: 'front', front: 'back' };
 
 export interface MepOptions {
   walkIn?: boolean;
@@ -153,7 +159,7 @@ function walkInFront(e: Envelope, ctx: EngineContext): Requirement[] {
  */
 export function mepSide(e: Envelope, face: Face, toward: Toward, ctx: EngineContext, opts: MepOptions): Requirement[] {
   const extra: Requirement[] = [];
-  if (opts.walkIn && face === 'front' && toward.kind === 'door') extra.push(...walkInFront(e, ctx));
+  if (opts.walkIn && facesWorkingSpace(face, toward)) extra.push(...walkInFront(e, ctx));
   // Dampers keep FIR-04 from the walls; in a fire-stopped riser every service keeps the seal edge distance
   // (FIR-08) from the walls too, because the floor opening can't extend under them (decision D44).
   if (toward.kind !== 'service') {
@@ -179,10 +185,9 @@ export function sealOutline(e: Envelope): Size {
 const isDamper = (e: Envelope) => e.form === 'duct' && !!e.facts.damper;
 
 /** Rules that apply to the pair as a pair (on top of what each needs on its own). */
-export function mepPairRules(a: Envelope, faceA: Face, b: Envelope, ctx: EngineContext, opts: MepOptions): Requirement[] {
+export function mepPairRules(a: Envelope, faceA: Face, b: Envelope, ctx: EngineContext, opts: MepOptions, faceB: Face = OPPOSITE_FACE[faceA]): Requirement[] {
   const R = ctx.rules;
   const out: Requirement[] = [];
-  const faceB: Face = faceA === 'right' ? 'left' : faceA === 'left' ? 'right' : faceA === 'front' ? 'back' : 'front';
   const names = `${a.serviceId} / ${b.serviceId}`;
 
   // Data next to power (ELE-13): the divider is on the data containment.
