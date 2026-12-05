@@ -14,36 +14,60 @@ export interface RuleUsage {
 
 export const ENGINE_RULE_USAGE: RuleUsage[] = [
   /** PIP-04 is cited for steel pipe ODs and flange ODs: the rulebook links the Pipe data steel table to it. */
-  { check: 'envelope', ruleIds: ['GEN-05', 'PIP-04', 'DUC-17', 'DUC-18', 'DUC-19', 'DUC-21', 'DUC-25', 'PIP-11', 'PIP-12', 'PIP-14'] },
+  {
+    check: 'envelope',
+    ruleIds: ['GEN-05', 'PIP-04', 'DUC-17', 'DUC-18', 'DUC-19', 'DUC-20', 'DUC-21', 'DUC-25', 'PIP-11', 'PIP-12', 'PIP-14', 'FIR-16', 'CAP-03', 'ELE-04', 'REF-01', 'REF-03', 'REF-06', 'REF-07', 'REF-08'],
+  },
   {
     check: 'wall gap',
-    ruleIds: ['DUC-01', 'DUC-03', 'DUC-05', 'DUC-07', 'DUC-10', 'DUC-11', 'DUC-12', 'DUC-13', 'DUC-14', 'DUC-15', 'DUC-16', 'PIP-02', 'PIP-03', 'PIP-04', 'PIP-05', 'PIP-06', 'PIP-07', 'PIP-13'],
+    ruleIds: [
+      'DUC-01', 'DUC-03', 'DUC-05', 'DUC-07', 'DUC-10', 'DUC-11', 'DUC-12', 'DUC-13', 'DUC-14', 'DUC-15', 'DUC-16',
+      'PIP-02', 'PIP-03', 'PIP-04', 'PIP-05', 'PIP-06', 'PIP-07', 'PIP-13',
+      'ELE-03', 'ELE-04', 'ELE-05', 'ELE-06', 'ELE-11', 'ACC-01', 'ACC-02', 'ACC-05', 'FIR-04', 'FIR-08',
+    ],
   },
   {
     check: 'service gap',
-    ruleIds: ['GEN-05', 'DUC-02', 'DUC-04', 'DUC-06', 'DUC-08', 'DUC-10', 'DUC-11', 'DUC-12', 'DUC-13', 'DUC-14', 'DUC-15', 'DUC-16', 'PIP-01', 'PIP-03', 'PIP-04', 'PIP-05', 'PIP-06', 'PIP-07', 'PIP-13'],
+    ruleIds: [
+      'GEN-05', 'DUC-02', 'DUC-04', 'DUC-06', 'DUC-08', 'DUC-10', 'DUC-11', 'DUC-12', 'DUC-13', 'DUC-14', 'DUC-15', 'DUC-16',
+      'PIP-01', 'PIP-03', 'PIP-04', 'PIP-05', 'PIP-06', 'PIP-07', 'PIP-13',
+      'ELE-01', 'ELE-03', 'ELE-11', 'ELE-13', 'REF-12', 'REF-14', 'FIR-03', 'FIR-04', 'FIR-05', 'FIR-08', 'FIR-09', 'FIR-10', 'FIR-11',
+    ],
   },
   { check: 'level configurations', ruleIds: ['GEN-03'] },
   { check: 'front access zone', ruleIds: ['ACC-04', 'PIP-08', 'DUC-09'] },
   { check: 'access reach', ruleIds: ['ACC-10'] },
   { check: 'access to each service', ruleIds: ['GEN-01'] },
   { check: 'double banking', ruleIds: ['GEN-04'] },
-  /** Combination results also cite the rules each row links to (shown as information, not checked here). */
+  /** Combination results also cite the rules each row links to. */
   { check: 'combination', ruleIds: ['SEG-01', 'SEG-02', 'SEG-03', 'SEG-04', 'SEG-05', 'ELE-01', 'ELE-02', 'ELE-08', 'ELE-13', 'REF-12', 'REF-13', 'FIR-15', 'DUC-24', 'PIP-10'] },
   { check: 'future allowance', ruleIds: ['GEN-02'] },
   { check: 'riser size', ruleIds: ['GEN-02', 'GEN-04'] },
   { check: 'fit', ruleIds: ['GEN-05'] },
   { check: 'drainage access', ruleIds: ['PIP-10'] },
+  { check: 'walk-in space', ruleIds: ['ACC-01', 'ACC-08', 'ACC-09', 'ACC-11', 'FIR-17'] },
+  { check: 'headroom', ruleIds: ['ACC-03', 'ELE-07'] },
+  { check: 'door', ruleIds: ['ACC-06', 'ACC-07', 'ELE-12'] },
+  { check: 'fire strategy', ruleIds: ['FIR-01', 'FIR-02', 'FIR-06', 'FIR-12', 'FIR-13', 'FIR-14', 'FIR-15', 'FIR-16'] },
+  { check: 'damper access', ruleIds: ['FIR-07'] },
+  { check: 'slab opening', ruleIds: ['SLB-01', 'SLB-02', 'SLB-03', 'SLB-04', 'FIR-01', 'FIR-04', 'FIR-08'] },
+  { check: 'take-off zone', ruleIds: ['FIR-04', 'REF-10', 'REF-11', 'ELE-09', 'ELE-14', 'ELE-15'] },
+  { check: 'access panels', ruleIds: ['DUC-23', 'DUC-24'] },
+  { check: 'supports', ruleIds: ['DUC-22', 'ELE-10'] },
+  { check: 'end zone', ruleIds: ['PIP-09'] },
+  { check: 'valves', ruleIds: ['VAL-01', 'VAL-02', 'VAL-03', 'VAL-04', 'VAL-05'] },
+  { check: 'refrigerant tray', ruleIds: ['REF-01', 'REF-02', 'REF-04', 'REF-05', 'REF-06', 'REF-07', 'REF-08', 'REF-09', 'REF-13'] },
+  { check: 'ventilation', ruleIds: ['VEN-01', 'VEN-02', 'VEN-03', 'VEN-04'] },
 ];
 
-/** Rulebook topics whose engine checks are complete (apart from the deferred rules below). */
-export const ENGINE_COVERED_TOPICS: string[] = ['General', 'Ductwork', 'Pipework'];
+/**
+ * Rulebook topics whose engine checks are complete (apart from the deferred
+ * rules below). Outline sizing and capacity conversion (except CAP-03, busbar
+ * sizes) come in Phase 4.
+ */
+export const ENGINE_COVERED_TOPICS: string[] = ['General', 'Ductwork', 'Pipework', 'Valves and fittings', 'Electrical', 'Refrigerant', 'Fire', 'Slab openings', 'Access and walk-in', 'Ventilation', 'Segregation'];
 
 /** Rules in covered topics that a later phase will check. */
 export const ENGINE_DEFERRED: { ruleId: string; phase: number; why: string }[] = [
-  { ruleId: 'DUC-20', phase: 3, why: 'Flat oval ducts are added with the Phase 3 service types.' }, // not-a-rule: phase number
-  { ruleId: 'DUC-22', phase: 3, why: 'Bearer zones belong to slab openings (SLB-04).' }, // not-a-rule: phase number
-  { ruleId: 'DUC-23', phase: 3, why: 'Access panel positions go with dampers and the section view.' }, // not-a-rule: phase number
-  { ruleId: 'DUC-24', phase: 3, why: 'Kitchen extract access panels go with the section view.' }, // not-a-rule: phase number
-  { ruleId: 'PIP-09', phase: 3, why: 'Top and bottom end zones are vertical: section view.' }, // not-a-rule: phase number
+  { ruleId: 'SEG-06', phase: 4, why: 'Extra space between incompatible services goes with the Phase 4 layout options; until then they are kept apart by order (decision D21).' }, // not-a-rule: phase number
 ];

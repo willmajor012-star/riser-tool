@@ -8,43 +8,19 @@
  */
 import type { Service } from '../project/schema.ts';
 import type { EngineContext } from './context.ts';
+import { Builder, classesFor, fmt } from './envelope-base.ts';
+import { electricalEnvelope, vrfEnvelope } from './envelope-mep.ts';
 import { meets } from './rules-access.ts';
 import { twice } from './num.ts';
-import type { Envelope, ServiceFacts, ServiceType, ValueSource } from './types.ts';
+import type { Envelope, ServiceFacts, ServiceType } from './types.ts';
 
 const DUCT_JOINTS = 'duct_joints_hotchkiss';
 const CIRCULAR_JOINTS = 'duct_circular_joints';
 const STEEL_PIPE = 'steel_pipe';
 const COPPER_OD = 'copper_od_mm';
 
-function fmt(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
-
-function classesFor(type: ServiceType, material: string | undefined, ctx: EngineContext): string[] {
-  const out = [...type.classes];
-  const m = material ? ctx.library.materialClasses[material] : undefined;
-  if (m && out.includes(m.whenClass)) out.push(...m.add);
-  return out;
-}
-
-class Builder {
-  why: string[] = [];
-  sources: ValueSource[] = [];
-  ruleIds = new Set<string>(['GEN-05']);
-  missing: { ruleId: string; what: string }[] = [];
-  errors: string[] = [];
-  use(ruleId: string, ...src: (ValueSource | undefined)[]): void {
-    this.ruleIds.add(ruleId);
-    for (const s of src) if (s) this.sources.push(s);
-  }
-  input(s: Service, field: string, value: number): void {
-    this.sources.push({ kind: 'input', serviceId: s.id, field, value });
-  }
-}
-
 /** Insulation thickness for a service: given, none, or the rulebook default for its type. */
-function insulationThickness(s: Service, type: ServiceType, ctx: EngineContext, b: Builder, od?: number, nominal?: number): number {
+export function insulationThickness(s: Service, type: ServiceType, ctx: EngineContext, b: Builder, od?: number, nominal?: number): number {
   const mode = s.insulation?.mode ?? 'default';
   if (mode === 'none') {
     b.why.push('Insulation: none.');
@@ -60,8 +36,8 @@ function insulationThickness(s: Service, type: ServiceType, ctx: EngineContext, 
     b.why.push(`Insulation: ${fmt(t)} (entered for this service).`);
     return t;
   }
-  if (!type.insulated) {
-    b.why.push(`Insulation: none (${type.name} is uninsulated unless you enter a thickness).`);
+  if (!type.insulated && mode !== 'insulated') {
+    b.why.push(`Insulation: none (${type.name} is uninsulated unless you choose insulated or enter a thickness).`);
     return 0;
   }
   const src = type.insulation;
@@ -148,14 +124,37 @@ function ductEnvelope(s: Service, type: ServiceType, ctx: EngineContext): Envelo
       b.input(s, 'width', W);
       b.input(s, 'depth', D);
     }
-    b.why.push(`Rectangular duct ${fmt(W)} wide x ${fmt(D)} deep.`);
+    b.why.push(`${shape === 'flat-oval' ? 'Flat oval' : 'Rectangular'} duct ${fmt(W)} wide x ${fmt(D)} deep.`);
   }
+  const damper = !!s.branches?.damper && (s.branches.at ?? 'every') !== 'none';
+  if (s.board) return boardDuct(s, type, ctx, b, W, D, damper);
   const ins = insulationThickness(s, type, ctx, b);
   const method = ins > 0 ? (s.insulation?.method ?? type.insulationMethod ?? 'after-clad') : undefined;
 
   let projection = 0;
   let slip = false;
-  if (shape === 'circular') {
+  let insOverJoint = ins;
+  if (shape === 'flat-oval' && W > 0) {
+    const major = Math.max(W, D);
+    const c = R.condition('DUC-20', /flat oval/i);
+    if (c && meets(c, major)) {
+      const req = R.requirement('DUC-20');
+      b.use('DUC-20', c.source, ...req.sources);
+      projection = req.rec ?? 0;
+      let line = `Joints: flat oval ${fmt(major)} wide ${c.op} ${fmt(c.value)}, so flanged: ${fmt(projection)} each side (DUC-20)`;
+      const add = R.param('DUC-20', 'insulated_add');
+      if (ins > 0 && add) {
+        b.use('DUC-20', add.source);
+        insOverJoint = add.value;
+        line += `; insulated, so a further ${fmt(add.value)} each side (DUC-20)`;
+      }
+      b.why.push(`${line}.`);
+    } else {
+      slip = true;
+      if (c) b.use('DUC-20', c.source);
+      b.why.push(`Joints: flat oval up to ${c ? fmt(c.value) : 'the DUC-20 size'} wide: no flange allowance (DUC-20 applies over that).`);
+    }
+  } else if (shape === 'circular') {
     b.use('DUC-19');
     const row = R.findRow(CIRCULAR_JOINTS, 'diameter_mm', W);
     if (row < 0) {
@@ -221,10 +220,24 @@ function ductEnvelope(s: Service, type: ServiceType, ctx: EngineContext): Envelo
 
   const body = { w: W, d: D };
   const insulated = ins > 0 ? { w: W + twice(ins), d: D + twice(ins) } : undefined;
-  const outer = { w: W + twice(projection + ins), d: D + twice(projection + ins) };
-  b.why.push(`Overall envelope ${fmt(outer.w)} x ${fmt(outer.d)} = duct + 2 x (${fmt(projection)} joints + ${fmt(ins)} insulation) (GEN-05).`);
-  const facts: ServiceFacts = { service: s, type, classes: classesFor(type, undefined, ctx), insulation: ins, ductW: Math.max(W, D), slipJoint: slip, insulationMethod: method };
-  return { serviceId: s.id, form: 'duct', round: shape === 'circular', body, insulated, outer, facts, why: b.why, sources: b.sources, ruleIds: [...b.ruleIds], missing: b.missing, errors: b.errors };
+  const allow = projection ? Math.max(ins, projection + insOverJoint) : ins;
+  const outer = { w: W + twice(allow), d: D + twice(allow) };
+  b.why.push(`Overall envelope ${fmt(outer.w)} x ${fmt(outer.d)} = duct + 2 x (${fmt(projection)} joints + ${fmt(projection ? insOverJoint : ins)} insulation) (GEN-05).`);
+  const facts: ServiceFacts = { service: s, type, classes: classesFor(type, undefined, ctx), insulation: ins, ductW: Math.max(W, D), slipJoint: slip, insulationMethod: method, damper };
+  return { serviceId: s.id, form: 'duct', round: shape === 'circular', oval: shape === 'flat-oval', body, insulated, outer, facts, why: b.why, sources: b.sources, ruleIds: [...b.ruleIds], missing: b.missing, errors: b.errors };
+}
+
+/** Self-supporting fire-rated board duct (FIR-16): board each side of the airway, then the normal duct clearances. */
+function boardDuct(s: Service, type: ServiceType, ctx: EngineContext, b: Builder, W: number, D: number, damper: boolean): Envelope {
+  const req = ctx.rules.requirement('FIR-16');
+  b.use('FIR-16', ...req.sources.filter((x) => x.kind === 'rule' && x.field === 'recommended'));
+  if (req.rec === null || req.needsValue) b.missing.push({ ruleId: 'FIR-16', what: 'fire-rated board thickness' });
+  const t = req.rec ?? 0;
+  const size = { w: W + twice(t), d: D + twice(t) };
+  b.why.push(`Fire-rated board duct: ${fmt(t)} board each side of the ${fmt(W)} x ${fmt(D)} airway (FIR-16${req.prac !== null && req.prac !== t ? `; ${fmt(req.prac)} board for shorter fire ratings` : ''}). No separate insulation or flanges.`);
+  b.why.push(`Overall envelope ${fmt(size.w)} x ${fmt(size.d)} (GEN-05).`);
+  const facts: ServiceFacts = { service: s, type, classes: classesFor(type, undefined, ctx), insulation: 0, ductW: Math.max(size.w, size.d), slipJoint: true, damper };
+  return { serviceId: s.id, form: 'duct', round: false, body: size, outer: size, facts, why: b.why, sources: b.sources, ruleIds: [...b.ruleIds], missing: b.missing, errors: b.errors };
 }
 
 function pipeEnvelope(s: Service, type: ServiceType, ctx: EngineContext): Envelope {
@@ -323,5 +336,14 @@ export function envelopeOf(s: Service, ctx: EngineContext): Envelope {
       errors: [`Unknown service type '${s.type}'.`],
     };
   }
-  return type.form === 'duct' ? ductEnvelope(s, type, ctx) : pipeEnvelope(s, type, ctx);
+  switch (type.form) {
+    case 'duct':
+      return ductEnvelope(s, type, ctx);
+    case 'pipe':
+      return pipeEnvelope(s, type, ctx);
+    case 'vrf':
+      return vrfEnvelope(s, type, ctx);
+    default:
+      return electricalEnvelope(s, type, ctx);
+  }
 }

@@ -40,7 +40,7 @@ function run(name: string) {
   return run.risers.map(summary);
 }
 
-for (const name of ['B1', 'B3']) {
+for (const name of ['B1', 'B2', 'B3']) {
   describe(`benchmark ${name}`, () => {
     it('matches its expected results', () => {
       const actual = run(name);
@@ -57,23 +57,45 @@ for (const name of ['B1', 'B3']) {
 }
 
 describe('benchmark key results', () => {
-  it('B1: wet riser sized in one row, hot and chilled kept apart, cold water insulated, soil couplings allowed for', () => {
+  it('B1: wet riser sized in one row, hot and chilled kept apart, fire-stopped seal spacing at every floor', () => {
     const [r] = run('B1');
-    expect(r!.size).toEqual({ width: 1596, depth: 270 });
+    expect(r!.size).toEqual({ width: 1975, depth: 361 });
     expect(r!.order).toEqual(['LTHW-F', 'LTHW-R', 'DCWS', 'CHW-F', 'CHW-R', 'SOIL', 'SPR']);
     expect(r!.counts.red).toBe(0);
     expect(r!.counts['needs-value']).toBe(0);
     const cited = new Set(r!.results.flatMap((c) => c.rules));
-    for (const id of ['PIP-12', 'PIP-13', 'PIP-14']) expect(cited).toContain(id);
+    for (const id of ['PIP-12', 'PIP-13', 'PIP-14', 'FIR-08', 'FIR-09', 'SLB-01']) expect(cited).toContain(id);
+    const [b1] = runProject(loadProject('tests/benchmarks/B1.riser.json'), builtIn, library).risers;
+    expect(b1!.openings.map((o) => [o.mode, Math.round(o.width), Math.round(o.depth), o.levels.length])).toEqual([['multi', 1717, 360, 7]]);
   });
 
-  it('B3: existing riser - new CHW fits squeezed, deep services need walk-in access', () => {
+  it('B2: mixed walk-in riser - ducts, pipes, three VRF trays, busbar and trays in one row, walkway in front', () => {
+    const [r] = run('B2');
+    expect(r!.size).toEqual({ width: 8611, depth: 1970 });
+    expect(r!.squeezed).toEqual({ width: 8007, depth: 1520 });
+    expect(r!.counts.red).toBe(0);
+    expect(r!.counts['needs-value']).toBe(0);
+    const tier = (key: string) => r!.results.find((c) => c.key === key)?.tier;
+    expect(tier('cmb:CMB-01')).toBe('green');
+    expect(tier('cmb:CMB-03')).toBe('green');
+    expect(tier('gap:PT-2:DT')).toBe('green');
+    expect(tier('fir07:SA')).toBe('green');
+    expect(tier('tray:VRF-1')).toBe('green');
+    expect(tier('door-swing')).toBe('green');
+    const cited = new Set(r!.results.flatMap((c) => c.rules));
+    for (const id of ['ACC-01', 'ACC-02', 'ACC-03', 'ACC-05', 'ELE-04', 'ELE-05', 'ELE-11', 'ELE-13', 'REF-06', 'REF-10', 'FIR-04', 'FIR-05', 'DUC-23', 'SLB-04', 'VEN-02', 'CAP-03']) expect(cited).toContain(id);
+  });
+
+  it('B3: existing riser - new CHW and tenant VRF fit squeezed, no spare wall left, deep services need walk-in access', () => {
     const [r] = run('B3');
     const tier = (key: string) => r!.results.find((c) => c.key === key)?.tier;
+    expect(tier('fit')).toBe('green');
     expect(tier('acc10')).toBe('red');
     expect(tier('gap:CHW-F:CHW-R')).toBe('amber');
     expect(tier('gap:CHW2-F:CHW2-R')).toBe('amber');
     expect(tier('cmb:CMB-01')).toBe('green');
-    expect(tier('future')).toBe('green');
+    expect(tier('tray:VRF')).toBe('amber');
+    expect(tier('ref13:VRF')).toBe('info');
+    expect(tier('future')).toBe('red');
   });
 });

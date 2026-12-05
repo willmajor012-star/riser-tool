@@ -208,7 +208,7 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | ELE-01 | 25 | 25 | number 25 | value |  | D7: same 25 as REF-12 and CMB-04 |
 | ELE-02 | Flag | Flag | wording only | check |  |  |
 | ELE-03 | 150 | 150 | number 150 | value |  |  |
-| ELE-04 | Table 39 | Table 39 | reference | table | tables: tray_standoff_tn1092_t39 |  |
+| ELE-04 | Table 39 | Table 39 | reference | table | tables: tray_standoff_tn1092_t39, tray_flange_tn1092_t38 |  |
 | ELE-05 | 700 | 700 | number 700 | value |  |  |
 | ELE-06 | 500 | 500 | number 500 | value | mentions: ELE-05 |  |
 | ELE-07 | 2000 | 2000 | number 2000 | value | mentions: ELE-05 | On your to-check list |
@@ -368,7 +368,7 @@ All tables now share one format: title and column headings exactly as on the Exc
 | duct_circular_joints | Duct data | 5 | diameter_mm: range, joint: text, projection: text | DUC-19 | Same rows |
 | duct_vertical_bearers | Duct data | 4 | span_mm: range, bearer: text | DUC-22, SLB-04 | Same rows |
 | duct_access_panels | Duct data | 4 | model: text, opening: size, door: size, frame: size | DUC-23 | Same rows |
-| tray_flange_tn1092_t38 | Electrical data | 10 | width_mm: number, flange_mm: number | REF-08 | Same rows |
+| tray_flange_tn1092_t38 | Electrical data | 10 | width_mm: number, flange_mm: number | ELE-04, REF-08 | Same rows |
 | tray_standoff_tn1092_t39 | Electrical data | 9 | bracket_length_a: number, b: number, standoff_c: number | ELE-04 | Same rows |
 | conduit_spacing_tn1092_t56 | Electrical data | 4 | dia: number, spacing_to_16_20_25_32: list, to_wall_b: number, projection_c: number | **none** (D9) | Same rows |
 | cable_hangers_tn1092_t49 | Electrical data | 3 | cable: range, depth_c: number, pitch_e: number | **none** (D9) | Same rows |

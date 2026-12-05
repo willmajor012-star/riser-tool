@@ -26,7 +26,7 @@ export function projectTab(): HTMLElement {
     el('h2', {}, 'Project'),
     el('div', { class: 'grid2' }, field('Project name', 'name'), field('Project number', 'number'), field('Client', 'client'), field('Author', 'author'), field('Date', 'date', 'date')),
     el('label', { class: 'field' }, el('span', {}, 'Notes'), el('textarea', { rows: 3, value: d.notes, onchange: (e: Event) => update(() => (d.notes = (e.target as HTMLTextAreaElement).value)) })),
-    el('p', { class: 'help' }, `Rulebook: ${p.rules.rulebook.name}, version ${p.rules.rulebook.version}. Project overrides: ${p.rules.overrides.length} (the overrides editor arrives in Phase 2).`),
+    el('p', { class: 'help' }, `Rulebook: ${p.rules.rulebook.name}, version ${p.rules.rulebook.version}. Project overrides: ${p.rules.overrides.length} (see the Rulebook tab).`),
   );
 
   const cell = (l: Level, key: keyof Level, type: 'text' | 'number') =>
@@ -73,7 +73,7 @@ export function projectTab(): HTMLElement {
     'section',
     { class: 'panel' },
     el('h2', {}, 'Levels'),
-    el('p', { class: 'help' }, 'Bottom level first. Services run between a first and last level; each different set of services gets its own plan. Heights are kept for the section view (Phase 3). All dimensions in mm.'),
+    el('p', { class: 'help' }, 'Bottom level first. Services run between a first and last level; each different set of services gets its own plan. Heights draw the section and check headroom; the ceiling void sets the space for dampers at the branches. All dimensions in mm.'),
     el(
       'table',
       { class: 'grid', 'data-testid': 'levels-table' },

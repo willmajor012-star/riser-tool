@@ -86,7 +86,7 @@ export function combinationResults(items: PlacedService[], facing: Facing[], lev
         out.push({ ...base, key: `cmb:${c.id}`, title: `${c.serviceA} / ${c.serviceB}: ${c.rule}`, services: svc(matched), tier: 'info', why: [rowText, 'The tool never routes one service inside another, so this is shown as a reminder.'] });
         break;
       case 'min-separation':
-        out.push({ ...base, key: `cmb:${c.id}`, title: `${c.serviceA} / ${c.serviceB}: separation checked from Phase 3`, services: svc(matched), tier: 'info', why: [rowText] });
+        out.push({ ...base, key: `cmb:${c.id}`, title: `${c.serviceA} / ${c.serviceB}: kept apart${c.minSeparation.text !== '-' ? ` (${c.minSeparation.text})` : ''} - checked with the service gaps: ${names(matched)}`, services: svc(matched), tier: 'info', why: [rowText, 'The separation is part of the gap needed between these services (ELE-01, ELE-13, REF-12, REF-14), so it shows on each service gap.'] });
         break;
       default:
         out.push({ ...base, key: `cmb:${c.id}`, title: `${c.serviceA} / ${c.serviceB}: ${c.rule}`, services: svc(matched), tier: 'info', why: [rowText] });

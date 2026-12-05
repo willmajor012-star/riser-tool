@@ -2,8 +2,9 @@
 
 Every judgement call the tool relies on, in one place. D1 to D9 came out of the rules
 migration (Phase 0, see `rules-migration-report.md` section 2). D10 onwards were made
-while building the Phase 1 engine. Any of them can be reversed: say which and I'll
-change it, with a test.
+while building the engine (Phase 1), the rules system (Phase 2) and the electrical,
+refrigerant, fire, slab and section checks (Phase 3). Any of them can be reversed: say
+which and I'll change it, with a test.
 
 Status: **decided** = agreed or delegated by Will. Nothing is open.
 
@@ -59,6 +60,30 @@ Status: **decided** = agreed or delegated by Will. Nothing is open.
 | D36 | Combinations are shown in the tool but edited in the Excel rulebook (Combinations tab) and imported. |
 | D37 | One project override per rule field: a new override on the same field replaces the old one. |
 | D38 | A project remembers which rulebook (name and version) it was last checked against; opening it under a different one shows a note. Examples are always checked against the rulebook in use. |
+
+## Phase 3 decisions (made by Claude)
+
+| # | Decision |
+|---|---|
+| D39 | New service types: rising busbar, power tray, power ladder, trunking, distribution board, data tray, comms trunking and VRF refrigerant tray. Busbar size comes from the busbar table by rating (the next rating up), mounted flat (wide face to the wall) unless set to edgewise; entering a width and depth overrides the table. Tray = width x flange height from the Electrical data table (TN 10/92 Table 38), or the cable depth if cables stand proud. Ladder, trunking and boards = width x depth as entered. |
+| D40 | ELE-04 now links to the tray flange table (Table 38) as well as the stand-off table (Table 39), so the tray envelope can read it. No value changed; the built-in rulebook version is 2026-12-05.2. |
+| D41 | VRF tray: every pipe insulated separately (REF-01) at REF-03's thickness (13 for liquid lines up to 12.7 OD, 25 otherwise); pipes laid in one layer; width = pipes + 50 between them (REF-07) + 25 each edge (REF-08), rounded up to the next standard tray width in Table 38. If you enter a narrower tray, the pipes go to practical gaps, then to two layers (REF-09, amber). |
+| D42 | Each refrigerant's safety class (A1, A2L, A3) is held with the service types (ISO 817 / ASHRAE 34): R32, R454B, R1234yf and R1234ze are A2L, R290 is A3. A2L and A3 systems are flagged (REF-13) and take the riser out of the ventilation exemption (VEN-01). |
+| D43 | The VRF transmission (comms) cable runs on the refrigerant tray, so REF-14 (50 from power cables) applies between a VRF tray and power containment, alongside REF-12 (25 from electrical). |
+| D44 | In a fire-stopped riser every service keeps the seal edge distance from the riser walls (FIR-08, 100; FIR-04, 75, for a duct with a damper in the floor), because the floor opening can't run under the walls. With D45 this is why B1 grows from 1596 x 270 to 1975 x 361. |
+| D45 | Floor seals, fire-stopped risers: one multi-service seal per floor unless you choose separate apertures. Multi-service: FIR-09 (100) between services, FIR-10 (100) where a plastic pipe needs its own collar. Separate: FIR-11 (200) between apertures plus each one's edge distance. Measured from the duct body (duct insulation stops at the seal), from pipe insulation, and from the overall size of trays, busbars and VRF. These four are Fixed (D4); a tested system's own figures go in as project overrides (D53). |
+| D46 | Slab opening at each floor = the services passing up through it (on that level and the one below), each where it passes the seal plus its edge distance (D44), drawn as one rectangle for a multi-service seal or one per service for separate apertures. A protected shaft is open at every floor, so its opening is the shaft. Openings are listed level by level with any change from the floor below; duct bearers come from the bearer table by the shorter side of the opening (SLB-04), and beyond it go to the structural engineer (SLB-03). |
+| D47 | Dampers: in a protected shaft the damper sits where the branch leaves the shaft wall; fire-stopped, it sits in the floor. Either way it keeps FIR-04 from the walls, FIR-03 from another damper and FIR-05 from other penetrations. In the section the damper zone is FIR-04 + the branch duct height (default: the duct's smaller side) below the soffit, checked against the ceiling void. A damper with another service between it and the door is red (FIR-07: no access). |
+| D48 | Walk-in risers: the working space is checked in front of every service to the door line: ACC-02 (750) and ACC-05 (1100, kneeling zone) with practical values, and ACC-01's 750 depth. Busbars and boards also need ELE-05 (700), measured from the front of the busbar's 300 tap-off zone; boards need their door leaf + 500 (ELE-06). The riser's width is checked against ACC-01's 600 and its clear height (floor to floor less the slab above) against ACC-03, plus ELE-07 where there are boards or busbars. |
+| D49 | Door: size checked against ACC-06 when entered. A door that opens inwards, or a sliding door, is red (ACC-07); a door opening inwards where there are busbars or boards is red (ELE-12). Not entered: shown as a reminder. |
+| D50 | Data next to power (ELE-13, decided by your divider choice per D5): no divider 200, steel divider 50, aluminium divider 100 (an editable parameter). Busbars keep ELE-11's 100 from the wall (300 if edgewise, a parameter); trays keep the bracket stand-off from Table 39 (ELE-04); cables keep ELE-01 (25) from other services. |
+| D51 | Checks up the building, per level: valve sets at branches (VAL-01, or VAL-02 above the DN in VAL-01's wording), branch kit zone (REF-10; 1000 for a header), access panels on ducts (DUC-23: the largest panel that fits the face; man-sized top and bottom of ducts over 900 and every 10 floors), kitchen extract panels (DUC-24), duct supports (DUC-22) and end zones for vents and drains at the bottom and top of wet pipes (PIP-09). |
+| D52 | Ventilation (VEN-01 to VEN-04): exempt only when every service is on the exempt list (no A2L or A3 refrigerant, no gas) and the riser is under 0.05 m2; otherwise the free area at top and bottom follows VEN-02's bands. Protected shafts get VEN-03 (closing devices), gas gets VEN-04. |
+| D53 | "Tested fire-stopping system" (Riser settings, fire-stopped risers): enter the system's name and reference and any of its spacings; they are saved as project overrides of FIR-08 to FIR-11 with the system as the reference, so they apply to every fire-stopped riser in the project and appear in the Rulebook tab's overrides. |
+| D54 | Flat oval ducts are drawn with round ends; over 1000 wide they are flanged (DUC-20: 40 each side, plus 50 if insulated), otherwise slip-jointed with no flange allowance. Smoke extract in fire-rated board adds the board each side (FIR-16, 40) and no insulation. |
+| D55 | The section is an elevation looking at the back wall from the door, true to scale, each service at its plan position; "Full width" scrolls, "Whole height" fits the building on screen. Services behind one another overlap in the section. |
+| D56 | The Excel schedule has five tabs: Risers, Levels (internal size and slab opening level by level), Services, Slab openings and Checks. Spare capacity is added in Phase 4 with the spare-capacity check. |
+| D57 | Benchmark inputs Claude chose for B2 and the B3 VRF (see `tests/benchmarks/README.md`). B3 is now a protected shaft: it was fire-stopped by default, which under D44/D45 would make every existing base-build gap red and hide what the benchmark is for (fit, squeezes and spare capacity). |
 
 ## The four rules added in Phase 1 (researched, D26)
 

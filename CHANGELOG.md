@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.3 - 5 December 2026 (Phase 3)
+The tool now handles electrical (busbars, trays, ladders, trunking, boards, data containment), VRF refrigerant trays, fire strategy, floor seals and slab openings, walk-in risers and doors, and checks up the building (dampers against the ceiling void, valves, branch kits, access panels, end zones, ventilation), with a to-scale section view, a tested fire-stopping system option and an Excel riser schedule; benchmark B2 is added. Fire-stopped risers now keep the seal spacing (decisions D44-D45), so B1 grows to 1975 x 361, and B3 gains its tenant VRF and is now a protected shaft (D57).
+
 ## v0.2 - 5 December 2026 (Phase 2)
 The Rulebook tab is now a full rules editor: edit any rule or table, add rules, turn rules off, reset one or all, override a rule for one project with a reason, see where each rule is used and which checks change colour after a change, and keep a change log; your edits form a company rulebook saved in the browser, exported and imported as Excel (the Sheet's layout and formatting) or JSON, with every import checked and previewed before it is applied. The four rules added in v0.1 now have researched values with sources (D26) and REF-10 and ACC-08 are squeezable per D4, so nothing needs a value and benchmark B1 grows to 1596 x 270.
 

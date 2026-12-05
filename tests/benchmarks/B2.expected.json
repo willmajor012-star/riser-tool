@@ -1,0 +1,1516 @@
+{
+  "status": "provisional - awaiting Will's review",
+  "note": "Engine output saved for comparison. Change status to \"locked\" once reviewed.",
+  "risers": [
+    {
+      "riser": "R3",
+      "mode": "size",
+      "size": {
+        "width": 8611,
+        "depth": 1970
+      },
+      "squeezed": {
+        "width": 8007,
+        "depth": 1520
+      },
+      "order": [
+        "EA",
+        "LTHW-F",
+        "LTHW-R",
+        "SA",
+        "CHW-F",
+        "CHW-R",
+        "VRF-1",
+        "VRF-2",
+        "VRF-3",
+        "BB",
+        "PT-1",
+        "PT-2",
+        "DT"
+      ],
+      "status": "green",
+      "counts": {
+        "red": 0,
+        "needs-value": 0,
+        "amber": 0,
+        "green": 66,
+        "info": 59
+      },
+      "results": [
+        {
+          "key": "env:SA",
+          "tier": "info",
+          "achieved": 1170,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "DUC-21",
+            "DUC-17"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:EA",
+          "tier": "info",
+          "achieved": 1170,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "DUC-21",
+            "DUC-17"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:LTHW-F",
+          "tier": "info",
+          "achieved": 234,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:LTHW-R",
+          "tier": "info",
+          "achieved": 234,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:CHW-F",
+          "tier": "info",
+          "achieved": 214,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:CHW-R",
+          "tier": "info",
+          "achieved": 214,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:VRF-1",
+          "tier": "info",
+          "achieved": 450,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "REF-03",
+            "REF-01",
+            "REF-07",
+            "REF-08",
+            "REF-06"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:VRF-2",
+          "tier": "info",
+          "achieved": 450,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "REF-03",
+            "REF-01",
+            "REF-07",
+            "REF-08",
+            "REF-06"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:VRF-3",
+          "tier": "info",
+          "achieved": 450,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "REF-03",
+            "REF-01",
+            "REF-07",
+            "REF-08",
+            "REF-06"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:BB",
+          "tier": "info",
+          "achieved": 150,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "CAP-03"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:PT-1",
+          "tier": "info",
+          "achieved": 300,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:PT-2",
+          "tier": "info",
+          "achieved": 300,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "env:DT",
+          "tier": "info",
+          "achieved": 300,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "size",
+          "tier": "info",
+          "achieved": 8611,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-02",
+            "GEN-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:EA:LTHW-F",
+          "tier": "green",
+          "achieved": 400,
+          "recommended": 400,
+          "practical": 300,
+          "rules": [
+            "DUC-02",
+            "PIP-01",
+            "FIR-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:LTHW-F:LTHW-R",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:LTHW-R:SA",
+          "tier": "green",
+          "achieved": 400,
+          "recommended": 400,
+          "practical": 300,
+          "rules": [
+            "PIP-01",
+            "DUC-02",
+            "FIR-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:SA:CHW-F",
+          "tier": "green",
+          "achieved": 400,
+          "recommended": 400,
+          "practical": 300,
+          "rules": [
+            "DUC-02",
+            "PIP-01",
+            "FIR-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:CHW-F:CHW-R",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:CHW-R:VRF-1",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:VRF-1:VRF-2",
+          "tier": "green",
+          "achieved": 25,
+          "recommended": 25,
+          "practical": 0,
+          "rules": [
+            "PIP-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:VRF-2:VRF-3",
+          "tier": "green",
+          "achieved": 25,
+          "recommended": 25,
+          "practical": 0,
+          "rules": [
+            "PIP-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:VRF-3:BB",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 50,
+          "rules": [
+            "REF-12",
+            "ELE-01",
+            "REF-14"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gap:BB:PT-1",
+          "tier": "info",
+          "achieved": 0,
+          "recommended": null,
+          "practical": null,
+          "rules": [],
+          "levels": 12
+        },
+        {
+          "key": "gap:PT-1:PT-2",
+          "tier": "info",
+          "achieved": 0,
+          "recommended": null,
+          "practical": null,
+          "rules": [],
+          "levels": 12
+        },
+        {
+          "key": "gap:PT-2:DT",
+          "tier": "green",
+          "achieved": 200,
+          "recommended": 200,
+          "practical": 200,
+          "rules": [
+            "ELE-13"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:EA:left",
+          "tier": "green",
+          "achieved": 200,
+          "recommended": 200,
+          "practical": 100,
+          "rules": [
+            "DUC-01",
+            "FIR-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:EA:back",
+          "tier": "green",
+          "achieved": 200,
+          "recommended": 200,
+          "practical": 100,
+          "rules": [
+            "DUC-01",
+            "FIR-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:EA:front",
+          "tier": "green",
+          "achieved": 1100,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "DUC-01",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:LTHW-F:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:LTHW-F:front",
+          "tier": "green",
+          "achieved": 1686,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "PIP-02",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:LTHW-R:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:LTHW-R:front",
+          "tier": "green",
+          "achieved": 1686,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "PIP-02",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:SA:back",
+          "tier": "green",
+          "achieved": 200,
+          "recommended": 200,
+          "practical": 100,
+          "rules": [
+            "DUC-01",
+            "FIR-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:SA:front",
+          "tier": "green",
+          "achieved": 1100,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "DUC-01",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:CHW-F:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:CHW-F:front",
+          "tier": "green",
+          "achieved": 1706,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "PIP-02",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:CHW-R:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:CHW-R:front",
+          "tier": "green",
+          "achieved": 1706,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "PIP-02",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:VRF-1:back",
+          "tier": "green",
+          "achieved": 125,
+          "recommended": 125,
+          "practical": 125,
+          "rules": [
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:VRF-1:front",
+          "tier": "green",
+          "achieved": 1766,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "PIP-02",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:VRF-2:back",
+          "tier": "green",
+          "achieved": 125,
+          "recommended": 125,
+          "practical": 125,
+          "rules": [
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:VRF-2:front",
+          "tier": "green",
+          "achieved": 1766,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "PIP-02",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:VRF-3:back",
+          "tier": "green",
+          "achieved": 125,
+          "recommended": 125,
+          "practical": 125,
+          "rules": [
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:VRF-3:front",
+          "tier": "green",
+          "achieved": 1773,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "PIP-02",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:BB:back",
+          "tier": "green",
+          "achieved": 100,
+          "recommended": 100,
+          "practical": 0,
+          "rules": [
+            "ELE-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:BB:front",
+          "tier": "green",
+          "achieved": 1725,
+          "recommended": 1400,
+          "practical": 1050,
+          "rules": [
+            "ELE-11",
+            "ACC-02",
+            "ACC-05",
+            "ACC-01",
+            "ELE-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:PT-1:back",
+          "tier": "green",
+          "achieved": 125,
+          "recommended": 125,
+          "practical": 125,
+          "rules": [
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:PT-1:front",
+          "tier": "green",
+          "achieved": 1825,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:PT-2:back",
+          "tier": "green",
+          "achieved": 125,
+          "recommended": 125,
+          "practical": 125,
+          "rules": [
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:PT-2:front",
+          "tier": "green",
+          "achieved": 1825,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:DT:back",
+          "tier": "green",
+          "achieved": 125,
+          "recommended": 125,
+          "practical": 125,
+          "rules": [
+            "ELE-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "wall:DT:front",
+          "tier": "green",
+          "achieved": 1825,
+          "recommended": 1100,
+          "practical": 750,
+          "rules": [
+            "ACC-02",
+            "ACC-05",
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "cmb:CMB-01",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "CMB-01",
+            "SEG-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "cmb:CMB-03",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "CMB-03",
+            "SEG-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "cmb:CMB-04",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "CMB-04",
+            "ELE-01",
+            "REF-12"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "cmb:CMB-05",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "CMB-05",
+            "ELE-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "cmb:CMB-15",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "CMB-15",
+            "ELE-13"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "cmb:CMB-19",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "CMB-19",
+            "ELE-08"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gen04",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "gen01",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "future",
+          "tier": "green",
+          "achieved": 15,
+          "recommended": 15,
+          "practical": 10,
+          "rules": [
+            "GEN-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "acc01",
+          "tier": "green",
+          "achieved": 8611,
+          "recommended": 600,
+          "practical": 600,
+          "rules": [
+            "ACC-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "head:4200",
+          "tier": "green",
+          "achieved": 4200,
+          "recommended": 2100,
+          "practical": 2100,
+          "rules": [
+            "ACC-03",
+            "ELE-07"
+          ],
+          "levels": 1
+        },
+        {
+          "key": "head:3500",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 2100,
+          "practical": 2100,
+          "rules": [
+            "ACC-03",
+            "ELE-07"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "door-width",
+          "tier": "green",
+          "achieved": 900,
+          "recommended": 600,
+          "practical": 600,
+          "rules": [
+            "ACC-06"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "door-height",
+          "tier": "green",
+          "achieved": 2100,
+          "recommended": 1800,
+          "practical": 1400,
+          "rules": [
+            "ACC-06"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "flag:ACC-11",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "ACC-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "flag:FIR-17",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "FIR-17"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "flag:ACC-09",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "ACC-09"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "door-swing",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "ACC-07"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ele12",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "ELE-12"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "fir01",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "FIR-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "fir02",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "FIR-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "fir06",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "FIR-06"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "fir07:EA",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "FIR-07"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "fir07:SA",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "FIR-07"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "slab:EA|LTHW-F|LTHW-R|SA|CHW-F|CHW-R|VRF-1|VRF-2|VRF-3|BB|PT-1|PT-2|DT",
+          "tier": "info",
+          "achieved": 8611,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "SLB-01",
+            "FIR-01"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "bearer:EA|LTHW-F|LTHW-R|SA|CHW-F|CHW-R|VRF-1|VRF-2|VRF-3|BB|PT-1|PT-2|DT",
+          "tier": "info",
+          "achieved": 1970,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "SLB-04"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "slb02",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "SLB-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "slb03",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "SLB-03"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "toff:EA:damper",
+          "tier": "green",
+          "achieved": 900,
+          "recommended": 575,
+          "practical": 575,
+          "rules": [
+            "FIR-04"
+          ],
+          "levels": 1
+        },
+        {
+          "key": "toff:EA:damper#1",
+          "tier": "green",
+          "achieved": 700,
+          "recommended": 575,
+          "practical": 575,
+          "rules": [
+            "FIR-04"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "panels:EA",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "DUC-23"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "sup:EA",
+          "tier": "info",
+          "achieved": 4500,
+          "recommended": 4000,
+          "practical": 4000,
+          "rules": [
+            "DUC-22"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "valves:LTHW-F",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 250,
+          "practical": null,
+          "rules": [
+            "VAL-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "end:LTHW-F",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 450,
+          "practical": 300,
+          "rules": [
+            "PIP-09"
+          ],
+          "levels": 2
+        },
+        {
+          "key": "valves:LTHW-R",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 250,
+          "practical": null,
+          "rules": [
+            "VAL-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "end:LTHW-R",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 450,
+          "practical": 300,
+          "rules": [
+            "PIP-09"
+          ],
+          "levels": 2
+        },
+        {
+          "key": "toff:SA:damper",
+          "tier": "green",
+          "achieved": 900,
+          "recommended": 575,
+          "practical": 575,
+          "rules": [
+            "FIR-04"
+          ],
+          "levels": 1
+        },
+        {
+          "key": "toff:SA:damper#1",
+          "tier": "green",
+          "achieved": 700,
+          "recommended": 575,
+          "practical": 575,
+          "rules": [
+            "FIR-04"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "panels:SA",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "DUC-23"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "sup:SA",
+          "tier": "info",
+          "achieved": 4500,
+          "recommended": 4000,
+          "practical": 4000,
+          "rules": [
+            "DUC-22"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "valves:CHW-F",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 250,
+          "practical": null,
+          "rules": [
+            "VAL-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "end:CHW-F",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 450,
+          "practical": 300,
+          "rules": [
+            "PIP-09"
+          ],
+          "levels": 2
+        },
+        {
+          "key": "valves:CHW-R",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 250,
+          "practical": null,
+          "rules": [
+            "VAL-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "end:CHW-R",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 450,
+          "practical": 300,
+          "rules": [
+            "PIP-09"
+          ],
+          "levels": 2
+        },
+        {
+          "key": "toff:VRF-1:kit",
+          "tier": "green",
+          "achieved": 4200,
+          "recommended": 600,
+          "practical": 400,
+          "rules": [
+            "REF-10"
+          ],
+          "levels": 1
+        },
+        {
+          "key": "toff:VRF-1:kit#1",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 600,
+          "practical": 400,
+          "rules": [
+            "REF-10"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "ref11:VRF-1",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 100,
+          "practical": null,
+          "rules": [
+            "REF-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "toff:VRF-2:kit",
+          "tier": "green",
+          "achieved": 4200,
+          "recommended": 600,
+          "practical": 400,
+          "rules": [
+            "REF-10"
+          ],
+          "levels": 1
+        },
+        {
+          "key": "toff:VRF-2:kit#1",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 600,
+          "practical": 400,
+          "rules": [
+            "REF-10"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "ref11:VRF-2",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 100,
+          "practical": null,
+          "rules": [
+            "REF-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "toff:VRF-3:kit",
+          "tier": "green",
+          "achieved": 4200,
+          "recommended": 600,
+          "practical": 400,
+          "rules": [
+            "REF-10"
+          ],
+          "levels": 1
+        },
+        {
+          "key": "toff:VRF-3:kit#1",
+          "tier": "green",
+          "achieved": 3500,
+          "recommended": 600,
+          "practical": 400,
+          "rules": [
+            "REF-10"
+          ],
+          "levels": 11
+        },
+        {
+          "key": "ref11:VRF-3",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 100,
+          "practical": null,
+          "rules": [
+            "REF-11"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ele15:BB",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "ELE-15"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ele14:BB",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "ELE-14"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ele10:BB",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 250,
+          "practical": null,
+          "rules": [
+            "ELE-10"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ele09:BB",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 500,
+          "practical": 150,
+          "rules": [
+            "ELE-09"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "val:VAL-03",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 100,
+          "practical": null,
+          "rules": [
+            "VAL-03"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "val:VAL-04",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "VAL-04"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "val:VAL-05",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "VAL-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "tray:VRF-1",
+          "tier": "green",
+          "achieved": 450,
+          "recommended": 367,
+          "practical": 267,
+          "rules": [
+            "REF-06",
+            "REF-07",
+            "REF-08"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ref04:VRF-1",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "REF-04",
+            "REF-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "refins:VRF-1",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "REF-01",
+            "REF-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "tray:VRF-2",
+          "tier": "green",
+          "achieved": 450,
+          "recommended": 367,
+          "practical": 267,
+          "rules": [
+            "REF-06",
+            "REF-07",
+            "REF-08"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ref04:VRF-2",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "REF-04",
+            "REF-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "refins:VRF-2",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "REF-01",
+            "REF-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "tray:VRF-3",
+          "tier": "green",
+          "achieved": 450,
+          "recommended": 330,
+          "practical": 230,
+          "rules": [
+            "REF-06",
+            "REF-07",
+            "REF-08"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ref04:VRF-3",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "REF-04",
+            "REF-05"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "refins:VRF-3",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "REF-01",
+            "REF-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ven01",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "VEN-01"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ven02",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "VEN-02"
+          ],
+          "levels": 12
+        },
+        {
+          "key": "ven03",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "VEN-03"
+          ],
+          "levels": 12
+        }
+      ]
+    }
+  ]
+}

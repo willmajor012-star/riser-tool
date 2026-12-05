@@ -90,6 +90,8 @@ export interface WorkbookModel {
 
 export interface WorkbookProps {
   name?: string;
+  /** File subject; blank = a rulebook. */
+  subject?: string;
   version?: string;
   layer?: string;
   basedOnName?: string;

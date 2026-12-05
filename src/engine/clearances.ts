@@ -13,13 +13,14 @@
  */
 import type { DuctCheckMode } from '../project/schema.ts';
 import type { FaceSideOption } from '../rules/schema.ts';
+import type { Face, MepOptions, Toward } from './clearances-mep.ts';
+import { mepPairRules, mepSide } from './clearances-mep.ts';
 import type { EngineContext } from './context.ts';
 import { meets } from './rules-access.ts';
 import { half } from './num.ts';
 import type { Envelope, Requirement, ValueSource } from './types.ts';
 
-export type Face = 'back' | 'front' | 'left' | 'right';
-export type Toward = { kind: 'wall' } | { kind: 'door' } | { kind: 'service'; other: Envelope };
+export type { Face, Toward } from './clearances-mep.ts';
 
 /** Annex B choice for one duct: access from the front only, or front plus one side. */
 export interface AnnexChoice {
@@ -27,7 +28,7 @@ export interface AnnexChoice {
   lateral?: 'left' | 'right';
 }
 
-export interface ClearanceOptions {
+export interface ClearanceOptions extends MepOptions {
   ductCheck: DuctCheckMode;
   /** Annex B choice per duct (detailed mode). */
   annex?: Map<string, AnnexChoice>;
@@ -297,11 +298,13 @@ function pairRules(a: Envelope, b: Envelope, ctx: EngineContext): Requirement[] 
 
 function sideRequirements(e: Envelope, face: Face, toward: Toward, ctx: EngineContext, opts: ClearanceOptions): Requirement[] {
   if (e.errors.length && !e.outer.w) return [];
+  const extra = mepSide(e, face, toward, ctx, opts);
   if (e.form === 'duct') {
-    if (opts.ductCheck === 'annex-b') return ductAnnex(e, face, toward, opts.annex?.get(e.serviceId) ?? { sides: 'one' }, ctx);
-    return ductSimple(e, toward, ctx);
+    if (opts.ductCheck === 'annex-b') return [...ductAnnex(e, face, toward, opts.annex?.get(e.serviceId) ?? { sides: 'one' }, ctx), ...extra];
+    return [...ductSimple(e, toward, ctx), ...extra];
   }
-  return pipeSide(e, toward, ctx);
+  if (e.form === 'pipe') return [...pipeSide(e, toward, ctx), ...extra];
+  return extra;
 }
 
 /** What one service needs on one face, towards a wall, the door line or another service. */
@@ -324,6 +327,7 @@ export function pairRequirements(a: Envelope, faceA: Face, b: Envelope, ctx: Eng
     ...sideRequirements(a, faceA, { kind: 'service', other: b }, ctx, opts),
     ...sideRequirements(b, opposite[faceA], { kind: 'service', other: a }, ctx, opts),
     ...pairRules(a, b, ctx),
+    ...mepPairRules(a, faceA, b, ctx, opts),
   ];
 }
 

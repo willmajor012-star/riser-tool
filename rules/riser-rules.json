@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "meta": {
     "name": "Riser rulebook",
-    "version": "2026-12-05.1",
+    "version": "2026-12-05.2",
     "layer": "built-in",
     "units": "mm unless the rule's unit says otherwise",
     "tiers": {
@@ -2414,7 +2414,8 @@
       "kind": "table",
       "tighter": "n/a",
       "tables": [
-        "tray_standoff_tn1092_t39"
+        "tray_standoff_tn1092_t39",
+        "tray_flange_tn1092_t38"
       ],
       "related": [],
       "infoOnly": false
@@ -7843,6 +7844,14 @@
     },
     {
       "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "tables",
+      "old": "",
+      "new": "insulation_pipe_bs5422_2023_mineral_wool",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
       "target": "PIP-13",
       "field": "recommended",
       "old": "",
@@ -7952,6 +7961,14 @@
       "old": "Yes",
       "new": "No",
       "reason": "Decision D4, agreed by Will 5 Dec 2026: 380 (BS 8313 minimum ladder width) shows amber; 450 is the optimum."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "ELE-04",
+      "field": "tables",
+      "old": "tray_standoff_tn1092_t39",
+      "new": "tray_standoff_tn1092_t39; tray_flange_tn1092_t38",
+      "reason": "Phase 3 (decision D40): the tray envelope (ELE-04) reads the tray flange table already on the Electrical data tab. No value changes."
     }
   ]
 }

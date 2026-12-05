@@ -100,7 +100,7 @@ export async function writeXlsx(model: WorkbookModel): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
   const p = model.props ?? {};
   wb.title = p.name ?? '';
-  wb.subject = SUBJECT;
+  wb.subject = p.subject ?? SUBJECT;
   wb.description = (Object.entries(PROP) as [keyof WorkbookProps, string][])
     .filter(([k]) => p[k])
     .map(([k, label]) => `${label}: ${p[k]}`)

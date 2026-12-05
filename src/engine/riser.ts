@@ -13,8 +13,12 @@ import { envelopeOf } from './envelope.ts';
 import { depthBehindDoor, facingPairs, inside, wallFacings } from './geometry.ts';
 import { checkLayout, chooseAnnexForRow, orderRow, rowLayout } from './layout.ts';
 import { PERCENT } from './num.ts';
+import { fireResults, slabOpenings } from './fire.ts';
+import { refrigerantResults, ventilationResults } from './special.ts';
 import { evaluate, tierOf, worst } from './tiers.ts';
 import type { CheckResult, Envelope, LevelPlan, PlacedService, Rect, RiserResult, Tier } from './types.ts';
+import { verticalResults } from './vertical.ts';
+import { walkInResults } from './walkin.ts';
 import { TIER_ORDER } from './types.ts';
 
 const FACE_NAME: Record<Face, string> = { left: 'left-hand wall', right: 'right-hand wall', back: 'back wall', front: 'door line' };
@@ -96,7 +100,7 @@ function envelopeResult(e: Envelope, levels: string[]): CheckResult {
 }
 
 /** Annex B in check mode: for each duct, the access choice that its actual gaps suit best. */
-function chooseAnnexForPositions(items: PlacedService[], width: number, depth: number, ctx: EngineContext): Map<string, AnnexChoice> {
+function chooseAnnexForPositions(items: PlacedService[], width: number, depth: number, ctx: EngineContext, base: ClearanceOptions): Map<string, AnnexChoice> {
   const out = new Map<string, AnnexChoice>();
   const walls = wallFacings(items, width, depth);
   const facing = facingPairs(items).filter((f) => !f.clash);
@@ -104,7 +108,7 @@ function chooseAnnexForPositions(items: PlacedService[], width: number, depth: n
     if (s.envelope.form !== 'duct') continue;
     let best: { c: AnnexChoice; t: number } | undefined;
     for (const c of annexChoices(s.envelope, ctx)) {
-      const opts: ClearanceOptions = { ductCheck: 'annex-b', annex: new Map([[s.id, c]]) };
+      const opts: ClearanceOptions = { ...base, ductCheck: 'annex-b', annex: new Map([[s.id, c]]) };
       const tiers: Tier[] = [];
       for (const w of walls.filter((x) => x.s === s)) for (const r of wallRequirements(s.envelope, w.face, ctx, opts)) tiers.push(tierOf(w.gap, r));
       for (const f of facing.filter((x) => x.a === s || x.b === s)) {
@@ -129,7 +133,13 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
   for (const p of problems) results.add({ key: `input:${p}`, check: 'fit', title: p, services: [], levels: riserLevels, unit: '-', tier: 'red', ruleIds: [], sources: [], why: [] });
   const envs = allEnvs.filter((e) => e.outer.w > 0 && e.outer.d > 0);
 
-  const opts: ClearanceOptions = { ductCheck: riser.ductCheck, annex: riser.ductCheck === 'annex-b' ? chooseAnnexForRow(envs, ctx) : undefined };
+  const opts: ClearanceOptions = {
+    ductCheck: riser.ductCheck,
+    walkIn: riser.access === 'walk-in',
+    fireStopped: riser.fireStrategy === 'fire-stopped',
+    seals: riser.seals,
+  };
+  opts.annex = riser.ductCheck === 'annex-b' ? chooseAnnexForRow(envs, ctx, opts) : undefined;
   const futureReq = R.isActive('GEN-02') ? R.requirement('GEN-02') : null;
   const future = riser.futureAllowance ?? futureReq?.rec ?? 0;
 
@@ -182,7 +192,7 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
     placed = laid.placed;
     unplaced = laid.unplaced;
     order = [...placed].sort((a, b) => a.outer.x - b.outer.x).map((p) => p.id);
-    if (riser.ductCheck === 'annex-b') opts.annex = chooseAnnexForPositions(placed, width, depth, ctx);
+    if (riser.ductCheck === 'annex-b') opts.annex = chooseAnnexForPositions(placed, width, depth, ctx, opts);
     const outside = placed.filter((p) => !inside(p, width, depth)).map((p) => p.id);
     const bad = [...new Set([...unplaced, ...outside])];
     results.add({
@@ -246,8 +256,14 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
   const hasPipes = envs.some((e) => e.form === 'pipe');
   const hasDucts = envs.some((e) => e.form === 'duct');
   let frontZone: RiserResult['frontZone'];
+  let walkInZone: RiserResult['walkInZone'];
   if (riser.access === 'walk-in') {
-    results.add({ key: 'front', check: 'front access zone', title: 'Walk-in riser: working space, passageway and headroom checks (ACC-01 to ACC-05) arrive in Phase 3', services: [], levels: riserLevels, unit: 'mm', tier: 'info', ruleIds: [], sources: [], why: [] });
+    const fronts = wallFacings(placed, width, depth).filter((w) => w.face === 'front');
+    if (fronts.length) {
+      const narrow = fronts.reduce((a, b) => (b.gap < a.gap ? b : a));
+      const tiers = fronts.map((w) => evaluate(w.gap, wallRequirements(w.s.envelope, 'front', ctx, opts)).tier);
+      walkInZone = { depth: narrow.gap, tier: worst(tiers) };
+    }
   } else if (envs.length) {
     const ids = ['ACC-04', ...(hasPipes ? ['PIP-08'] : []), ...(hasDucts ? ['DUC-09'] : [])].filter((id) => R.isActive(id));
     const reqs = ids.map((id) => R.requirement(id, `${id}: ${R.get(id).rule.rule}`));
@@ -303,6 +319,17 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
     results.add({ key: 'pip10', check: 'drainage access', title: `Provide rodding access to ${drains.join(', ')}`, services: drains, levels: riserLevels, unit: '-', tier: 'info', ruleIds: ['PIP-10'], sources: [], why: [`PIP-10: ${R.get('PIP-10').rule.rule}.`] });
   }
 
+  // Phase 3: walk-in and doors, fire, slab openings, vertical zones, refrigerant, ventilation.
+  for (const r of walkInResults(project, riser, envs, width, riserLevels, ctx)) results.add(r);
+  const cfgFacing = configs.map((cfg) => ({ levels: cfg.levels, facing: facingPairs(cfg.serviceIds.map((id) => byId.get(id)).filter((p): p is PlacedService => !!p)) }));
+  for (const r of fireResults(riser, placed, cfgFacing, riserLevels, ctx)) results.add(r);
+  const slab = slabOpenings(project, riser, placed, width, depth, riserLevels, ctx);
+  for (const r of slab.results) results.add(r);
+  const vertical = verticalResults(project, riser, placed, riserLevels, ctx);
+  for (const r of vertical.results) results.add(r);
+  for (const r of refrigerantResults(envs, of, ctx)) results.add(r);
+  for (const r of ventilationResults(riser, envs, width, depth, riserLevels, ctx)) results.add(r);
+
   const list = results.list();
   const counts = Object.fromEntries(TIER_ORDER.map((t) => [t, list.filter((r) => r.tier === t).length])) as Record<Tier, number>;
   return {
@@ -318,7 +345,10 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
     futureZone,
     practicalFutureZone,
     frontZone,
+    walkInZone,
     configurations: configs,
+    openings: slab.openings,
+    zones: vertical.zones,
     results: list,
     counts,
     status: worst(list.map((r) => r.tier)),

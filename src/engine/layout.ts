@@ -91,13 +91,13 @@ export function orderRow(envs: Envelope[], ctx: EngineContext, levelsOf?: Map<st
 }
 
 /** Annex B: for each duct, the access choice that needs the least row length. */
-export function chooseAnnexForRow(envs: Envelope[], ctx: EngineContext): Map<string, AnnexChoice> {
+export function chooseAnnexForRow(envs: Envelope[], ctx: EngineContext, base?: ClearanceOptions): Map<string, AnnexChoice> {
   const out = new Map<string, AnnexChoice>();
   for (const e of envs) {
     if (e.form !== 'duct') continue;
     let best: { c: AnnexChoice; len: number } | undefined;
     for (const c of annexChoices(e, ctx)) {
-      const opts: ClearanceOptions = { ductCheck: 'annex-b', annex: new Map([[e.serviceId, c]]) };
+      const opts: ClearanceOptions = { ...base, ductCheck: 'annex-b', annex: new Map([[e.serviceId, c]]) };
       const len = neededGap(wallRequirements(e, 'left', ctx, opts), 'rec') + neededGap(wallRequirements(e, 'right', ctx, opts), 'rec');
       if (!best || len < best.len) best = { c, len };
     }

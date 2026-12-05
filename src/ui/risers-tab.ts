@@ -1,8 +1,11 @@
 /** Risers list (SPEC 8.2): every riser with its RAG counts. */
 import type { Tier } from '../engine/types.ts';
+import { scheduleWorkbook } from '../export/schedule.ts';
 import type { Riser } from '../project/schema.ts';
-import { el, mm } from './dom.ts';
-import { getRun, state, update } from './state.ts';
+import { writeXlsx } from '../rules/xlsx-io.ts';
+import { download, el, fileSafe, mm, XLSX_TYPE } from './dom.ts';
+import { fail } from './rulebook-files.ts';
+import { getRun, library, state, update, view } from './state.ts';
 
 export const TIER_LABEL: Record<Tier, string> = { red: 'Red', 'needs-value': 'Needs a value', amber: 'Amber', green: 'Green', info: 'Info' };
 
@@ -26,6 +29,18 @@ export function addRiser(): void {
     s.configIndex = 0;
     s.editing = null;
   });
+}
+
+/** Riser schedule (SPEC 10): every riser, level, service, slab opening and check in one workbook. */
+export async function exportSchedule(): Promise<void> {
+  const { run, error } = getRun();
+  if (!run) return view((s) => (s.message = { kind: 'error', text: `There is no schedule to export: the checks could not run (${error ?? 'no result'}).` }));
+  const d = state.project.details;
+  try {
+    download(`${fileSafe([d.number, d.name, 'riser schedule'].filter(Boolean).join(' '), 'riser schedule')}.xlsx`, await writeXlsx(scheduleWorkbook(state.project, run, library)), XLSX_TYPE);
+  } catch (e) {
+    fail("The schedule couldn't be made.", e);
+  }
 }
 
 export function risersTab(): HTMLElement {
@@ -103,7 +118,8 @@ export function risersTab(): HTMLElement {
             el('tbody', {}, ...rows),
           )
         : el('p', { class: 'help' }, 'No risers yet. Add one, or open an example from the Examples menu.'),
-      el('button', { onclick: addRiser }, '+ Add riser'),
+      el('div', { class: 'buttons' }, el('button', { onclick: addRiser }, '+ Add riser'), risers.length ? el('button', { onclick: () => void exportSchedule(), 'data-testid': 'export-schedule' }, 'Riser schedule (Excel)') : null),
+      risers.length ? el('p', { class: 'help' }, 'The schedule lists every riser, its size, the slab opening at each floor, the services and every check, with the rulebook version and the design-aid note.') : null,
     ),
   );
 }

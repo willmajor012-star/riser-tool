@@ -78,8 +78,15 @@ describe('rule links', () => {
 });
 
 describe('rule coverage', () => {
-  /** Being cited by a combination row doesn't count as being checked. */
-  const checked = new Set(ENGINE_RULE_USAGE.filter((u) => u.check !== 'combination').flatMap((u) => u.ruleIds));
+  /**
+   * Being cited by a combination row doesn't count as being checked on its own.
+   * A rule counts when an engine check reads it, or when it is the rule behind a
+   * combination row the engine applies (mapped to service classes, not
+   * information only) - e.g. SEG-01 is the "not adjacent" rows.
+   */
+  const library = JSON.parse(readFileSync('rules/service-types.json', 'utf8')) as ServiceLibrary;
+  const applied = builtIn.combinations.filter((c) => { const m = library.combinations[c.id]; return !!m && !('infoOnly' in m); }).flatMap((c) => c.related);
+  const checked = new Set([...ENGINE_RULE_USAGE.filter((u) => u.check !== 'combination').flatMap((u) => u.ruleIds), ...applied]);
   const deferred = new Set(ENGINE_DEFERRED.map((d) => d.ruleId));
 
   it('every active rule in a covered topic is checked, information only, or deferred to a named phase', () => {
@@ -135,12 +142,13 @@ describe('every value in a check result is linked to the rulebook', () => {
 
   const projects: [string, (p: Project) => Project][] = [
     ['tests/benchmarks/B1.riser.json', (p) => p],
+    ['tests/benchmarks/B2.riser.json', (p) => p],
     ['tests/benchmarks/B3.riser.json', (p) => p],
     ['examples/mixed-riser.riser.json', (p) => p],
     ['examples/mixed-riser.riser.json', (p) => ({ ...p, risers: p.risers.map((r) => ({ ...r, ductCheck: 'annex-b' as const })) })],
   ];
 
-  it.each(projects.map(([f, tweak], i) => [`${f}${i === 3 ? ' (Annex B)' : ''}`, f, tweak] as const))('%s', (_label, file, tweak) => {
+  it.each(projects.map(([f, tweak], i) => [`${f}${i === projects.length - 1 ? ' (Annex B)' : ''}`, f, tweak] as const))('%s', (_label, file, tweak) => {
     const project = tweak(JSON.parse(readFileSync(file, 'utf8')) as Project);
     const run = runProject(project, builtIn, library);
     const problems: string[] = [];

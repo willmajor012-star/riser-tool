@@ -1,0 +1,38 @@
+/** Plain-text descriptions of a service, shared by the screens and the exports. */
+import type { ServiceForm } from '../engine/types.ts';
+import type { Service } from './schema.ts';
+
+function mm(n: number | undefined): string {
+  return n === undefined || Number.isNaN(n) ? '' : String(Math.round(n));
+}
+
+/** Size as entered: "1000 x 500", "Ø400", "DN100 (114.3 OD)", "1600 A", "300 tray", "3 systems". */
+export function serviceSizeText(s: Service, form: ServiceForm | undefined): string {
+  switch (form) {
+    case 'duct':
+      return s.shape === 'circular' ? `Ø${mm(s.diameter)}` : `${mm(s.width)} x ${mm(s.depth)}${s.shape === 'flat-oval' ? ' oval' : ''}`;
+    case 'vrf': {
+      const n = s.systems?.length ?? 0;
+      return `${n} system${n === 1 ? '' : 's'}${s.trayWidth ? `, ${mm(s.trayWidth)} tray` : ''}`;
+    }
+    case 'busbar':
+      return s.width && s.depth ? `${mm(s.width)} x ${mm(s.depth)}` : s.rating ? `${mm(s.rating)} A` : '';
+    case 'tray':
+      return s.width ? `${mm(s.width)} tray` : '';
+    case 'ladder':
+    case 'trunking':
+    case 'panel':
+      return s.width || s.depth ? `${mm(s.width)} x ${mm(s.depth)}` : '';
+    default:
+      return s.dn ? `DN${s.dn}${s.od ? ` (${mm(s.od)} OD)` : ''}` : s.od ? `${mm(s.od)} OD` : '';
+  }
+}
+
+/** "every level, dampers" / "L02, L05, valve sets" / "" (no branches). */
+export function branchesText(s: Service): string {
+  const b = s.branches;
+  if (!b || b.at === 'none') return '';
+  const where = b.at === 'every' ? 'every level' : (b.levels ?? []).join(', ');
+  const what = [b.damper ? 'fire dampers' : '', b.valves ? 'valve sets' : '', b.kit ? (b.kit === 'header' ? 'headers' : 'branch joints') : '', b.tapOff ? 'tap-offs' : ''].filter(Boolean);
+  return [where, ...what].join(', ');
+}

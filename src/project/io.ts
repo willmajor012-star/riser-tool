@@ -23,8 +23,8 @@ export function projectToJson(p: Project): string {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const NUMBER_FIELDS_SERVICE = ['width', 'depth', 'diameter', 'dn', 'od', 'pn'] as const;
-const NUMBER_FIELDS_RISER = ['maxWidth', 'maxDepth', 'width', 'depth', 'frontZoneAvailable', 'futureAllowance'] as const;
+const NUMBER_FIELDS_SERVICE = ['width', 'depth', 'diameter', 'dn', 'od', 'pn', 'rating', 'cableDepth', 'doorWidth', 'trayWidth'] as const;
+const NUMBER_FIELDS_RISER = ['maxWidth', 'maxDepth', 'width', 'depth', 'frontZoneAvailable', 'futureAllowance', 'ladderWidth'] as const;
 
 export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
   const issues: Issue[] = [];
@@ -52,6 +52,8 @@ export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
     for (const f of NUMBER_FIELDS_RISER) if (r[f] !== undefined && (typeof r[f] !== 'number' || !(r[f] >= 0))) err(w, `${f} should be a positive number.`);
     if (r.mode === 'check' && !(r.width && r.depth)) warn(w, 'Check mode needs the existing internal width and depth.');
     for (const id of r.levels ?? []) if (!levelIds.has(id)) warn(w, `Level '${id}' isn't in the levels table.`);
+    if (r.seals && !['multi', 'separate'].includes(r.seals)) err(w, "Seals should be 'multi' or 'separate'.");
+    if (r.door?.swing && !['out', 'in', 'sliding'].includes(r.door.swing)) err(w, "Door swing should be 'out', 'in' or 'sliding'.");
     const svcIds = new Set<string>();
     r.services.forEach((s: Service, si) => {
       const ws = `${w}, service ${s.id || si + 1}`;
@@ -62,6 +64,11 @@ export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
       for (const f of NUMBER_FIELDS_SERVICE) if (s[f] !== undefined && (typeof s[f] !== 'number' || !(s[f] > 0))) err(ws, `${f} should be a number above 0.`);
       if (s.position && !(typeof s.position.x === 'number' && typeof s.position.y === 'number')) err(ws, 'Position needs x and y in mm.');
       for (const f of ['firstLevel', 'lastLevel'] as const) if (s[f] && !levelIds.has(s[f])) warn(ws, `${f} '${s[f]}' isn't in the levels table.`);
+      for (const id of s.branches?.levels ?? []) if (!levelIds.has(id)) warn(ws, `Branch level '${id}' isn't in the levels table.`);
+      (s.systems ?? []).forEach((x, i) => {
+        if (!['heat-pump', 'heat-recovery'].includes(x.kind)) err(ws, `VRF system ${i + 1}: kind should be 'heat-pump' or 'heat-recovery'.`);
+        for (const f of ['liquid', 'gas', 'hpGas'] as const) if (x[f] !== undefined && (typeof x[f] !== 'number' || !(x[f] > 0))) err(ws, `VRF system ${i + 1}: ${f} should be a pipe OD above 0.`);
+      });
     });
   });
   return issues;

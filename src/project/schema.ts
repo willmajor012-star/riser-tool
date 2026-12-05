@@ -33,6 +33,16 @@ export type RiserMode = 'size' | 'check';
 export type FireStrategy = 'protected-shaft' | 'fire-stopped';
 export type AccessType = 'auto' | 'front' | 'walk-in';
 export type DuctCheckMode = 'simple' | 'annex-b';
+/** Fire-stopped risers: one multi-service seal per floor, or a separate aperture for each service (FIR-08 to FIR-11). */
+export type SealMode = 'multi' | 'separate';
+export type DoorSwing = 'out' | 'in' | 'sliding';
+
+/** The riser's access door (on the front, the door line). */
+export interface RiserDoor {
+  width?: number;
+  height?: number;
+  swing?: DoorSwing;
+}
 
 export interface Riser {
   id: string;
@@ -56,23 +66,62 @@ export interface Riser {
   futureAllowance?: number;
   /** Levels the riser serves (IDs). Blank = all levels. */
   levels?: string[];
+  /** Access door (ACC-06, ACC-07, ELE-12). */
+  door?: RiserDoor;
+  /** Fixed ladder in a walk-in riser: ladder width (ACC-08). */
+  ladderWidth?: number;
+  /** Fire-stopped risers: seal arrangement at each floor. Blank = one multi-service seal. */
+  seals?: SealMode;
   services: Service[];
   notes?: string;
 }
 
-export type DuctShape = 'rect' | 'circular';
+export type DuctShape = 'rect' | 'circular' | 'flat-oval';
 export type PipeMaterial = 'steel' | 'copper' | 'cast-iron' | 'plastic' | 'other';
 export type PipeJoint = 'welded' | 'screwed' | 'flanged' | 'grooved' | 'press-fit' | 'coupling' | 'solvent';
 export type DuctInsulationMethod = 'after-unclad' | 'after-clad' | 'pre-insulated';
 export type PressureClass = 'A' | 'B' | 'C';
 
 export interface ServiceInsulation {
-  /** default: from the service type and the rulebook; none; or a given thickness. */
-  mode: 'default' | 'none' | 'thickness';
+  /** default: as the service type (insulated or not) with the rulebook thickness; insulated: rulebook thickness even if the type is usually bare; none; or a given thickness. */
+  mode: 'default' | 'insulated' | 'none' | 'thickness';
   thickness?: number;
   /** Ducts: how the insulation is applied (BS 8313 Annex B / MoD). */
   method?: DuctInsulationMethod;
 }
+
+/** Branch take-offs (SPEC 3): where the service branches off on a floor, and what is at the branch. */
+export interface Branches {
+  /** Every level the service is on, only the levels listed, or none. */
+  at: 'every' | 'listed' | 'none';
+  levels?: string[];
+  /** Ducts: fire / smoke damper where the branch leaves the riser (in the slab when fire-stopped). */
+  damper?: boolean;
+  /** Ducts: height of the branch duct (and its damper). Blank = the duct's smaller side. */
+  branchHeight?: number;
+  /** Pipes: valve set at each branch. */
+  valves?: boolean;
+  /** Refrigerant: branch kit at each take-off - a joint (REFNET) or a header. */
+  kit?: 'joint' | 'header';
+  /** Busbar: tap-off unit at each take-off. */
+  tapOff?: boolean;
+}
+
+/** One VRF outdoor-unit system's pipe set (REF-04, REF-05). Outside diameters in mm. */
+export interface RefrigerantSystem {
+  name: string;
+  kind: 'heat-pump' | 'heat-recovery';
+  /** e.g. R410A, R32. A2L / A3 refrigerants are flagged (REF-13). */
+  refrigerant?: string;
+  liquid?: number;
+  /** Gas (heat pump) or suction gas (heat recovery). */
+  gas?: number;
+  /** Heat recovery only: high / low pressure gas. */
+  hpGas?: number;
+}
+
+export type BusbarMounting = 'flat' | 'edgewise';
+export type Divider = 'none' | 'steel' | 'aluminium';
 
 export interface Service {
   id: string;
@@ -87,6 +136,8 @@ export interface Service {
   depth?: number;
   diameter?: number;
   pressureClass?: PressureClass;
+  /** Smoke extract: self-supporting fire-rated board duct (FIR-16). */
+  board?: boolean;
   // Pipes
   dn?: number;
   /** Outside diameter; required where the rulebook has no table for the material. */
@@ -96,6 +147,24 @@ export interface Service {
   /** Flange rating for flanged steel pipes. */
   pn?: 6 | 10 | 16 | 25;
   insulation?: ServiceInsulation;
+  // Electrical and containment
+  /** Rising busbar: current rating (A); its size comes from the busbar table (CAP-03) unless width and depth are given. */
+  rating?: number;
+  /** Rising busbar: mounted flat (wide face to the wall) or edgewise (ELE-11). */
+  mounting?: BusbarMounting;
+  /** Cable tray or ladder: depth of the cables on it, if they stand proud of the tray flange. */
+  cableDepth?: number;
+  /** Data containment next to power: metal divider between them (ELE-13). */
+  divider?: Divider;
+  /** Distribution board: width of the door leaf (blank = the board's width) (ELE-06). */
+  doorWidth?: number;
+  // Refrigerant
+  /** VRF pipe sets on this tray (one or more systems). */
+  systems?: RefrigerantSystem[];
+  /** VRF tray width, if chosen; blank = sized by REF-06 to REF-08. */
+  trayWidth?: number;
+  /** Branch take-offs per level. */
+  branches?: Branches;
   /** First and last level the service runs between (level IDs). Blank = all. */
   firstLevel?: string;
   lastLevel?: string;

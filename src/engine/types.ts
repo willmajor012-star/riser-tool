@@ -12,12 +12,16 @@ export type InsulationSource =
   | { rule: string }
   | { table: string; key: 'od' | 'nominal'; columns: string[]; /** Rule cited for the lookup (default PIP-11). */ cite?: string };
 
+/** How a service is built up in plan: each form has its own envelope and clearance rules. */
+export type ServiceForm = 'duct' | 'pipe' | 'vrf' | 'busbar' | 'tray' | 'ladder' | 'trunking' | 'panel';
+export const ELECTRICAL_FORMS: readonly ServiceForm[] = ['busbar', 'tray', 'ladder', 'trunking', 'panel'];
+
 export interface ServiceType {
   id: string;
   name: string;
   short: string;
   discipline: 'ductwork' | 'pipework' | 'electrical' | 'refrigerant' | 'containment';
-  form: 'duct' | 'pipe';
+  form: ServiceForm;
   classes: string[];
   insulated: boolean;
   insulation?: InsulationSource;
@@ -40,6 +44,8 @@ export interface ServiceLibrary {
   types: ServiceType[];
   materialClasses: Record<string, { whenClass: string; add: string[] }>;
   combinations: Record<string, CombinationMap>;
+  /** Refrigerant safety classes (A1, A2L, A3...). */
+  refrigerants?: { note: string; classes: Record<string, string> };
 }
 
 // ---------------------------------------------------------------------------
@@ -91,7 +97,21 @@ export type CheckName =
   | 'future allowance'
   | 'riser size'
   | 'fit'
-  | 'drainage access';
+  | 'drainage access'
+  | 'walk-in space'
+  | 'headroom'
+  | 'door'
+  | 'electrical'
+  | 'refrigerant tray'
+  | 'fire strategy'
+  | 'damper access'
+  | 'access panels'
+  | 'slab opening'
+  | 'take-off zone'
+  | 'end zone'
+  | 'supports'
+  | 'ventilation'
+  | 'valves';
 
 export interface CheckResult {
   /** Unique within a riser. */
@@ -145,13 +165,34 @@ export interface ServiceFacts {
   od?: number;
   material?: PipeMaterial;
   joint?: PipeJoint;
+  /** Ducts with a fire / smoke damper at their branches (FIR-03 to FIR-07). */
+  damper?: boolean;
+  // Electrical
+  mounting?: 'flat' | 'edgewise';
+  /** Distribution board door leaf (ELE-06). */
+  doorLeaf?: number;
+  /** VRF tray: insulated pipe diameters on the tray and the edge margin used (REF-06 to REF-08). */
+  vrf?: { pipes: { label: string; od: number; insulated: number }[]; edge: number; layers: number; flammable: string[] };
+}
+
+/** A pipe drawn on a VRF tray: centre relative to the envelope's centre. */
+export interface EnvelopePart {
+  label: string;
+  dx: number;
+  dy: number;
+  od: number;
+  insulated: number;
 }
 
 /** Overall size of a service in plan (GEN-05), before it is placed. */
 export interface Envelope {
   serviceId: string;
-  form: 'duct' | 'pipe';
+  form: ServiceForm;
   round: boolean;
+  /** Flat oval duct (drawn with round ends). */
+  oval?: boolean;
+  /** Pipes on a VRF tray. */
+  parts?: EnvelopePart[];
   /** Duct outline or pipe outside diameter. */
   body: Size;
   /** Outline of the insulation (body + insulation), if insulated. */
@@ -188,6 +229,30 @@ export interface LevelPlan {
   serviceIds: string[];
 }
 
+/** Slab opening at one floor (SPEC 6.7). */
+export interface SlabOpening {
+  /** Levels whose floor slab has this opening (the services pass up through it). */
+  levels: string[];
+  services: string[];
+  mode: 'shaft' | 'multi' | 'separate';
+  /** Plan outline(s): one for a multi-service seal or the shaft, one per service for separate apertures. */
+  rects: { serviceId?: string; rect: Rect }[];
+  /** Overall size (bounding box), mm. */
+  width: number;
+  depth: number;
+}
+
+/** A vertical zone drawn in the section, measured up from the level's finished floor (mm). */
+export interface SectionZone {
+  serviceId: string;
+  levels: string[];
+  kind: 'damper' | 'valves' | 'branch-kit' | 'tap-off' | 'end-zone' | 'access-panel';
+  bottom: number;
+  top: number;
+  label: string;
+  tier: Tier;
+}
+
 export interface RiserResult {
   riserId: string;
   mode: 'size' | 'check';
@@ -209,6 +274,12 @@ export interface RiserResult {
   /** Clear zone outside the door (dashed). */
   frontZone?: { depth: number; tier: Tier };
   configurations: LevelPlan[];
+  /** Slab opening at each floor the services pass through (SPEC 6.7). */
+  openings: SlabOpening[];
+  /** Vertical zones for the section view (take-offs, end zones, access panels). */
+  zones: SectionZone[];
+  /** Walk-in riser: clear working zone in front of the services, if any. */
+  walkInZone?: { depth: number; tier: Tier };
   results: CheckResult[];
   counts: Record<Tier, number>;
   /** Worst tier of all results. */

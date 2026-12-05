@@ -1,7 +1,8 @@
 /**
  * Riser tool - app shell: header, file menu, tabs and the design-aid note.
- * Project and levels, risers, riser editor (plan and checks) for ductwork and
- * pipework, and the rulebook (editor, company rulebook, project overrides,
+ * Project and levels, risers (with the Excel schedule), riser editor (plan,
+ * section and checks) for ductwork, pipework, refrigerant and electrical, and
+ * the rulebook (editor, company rulebook, project overrides,
  * import and export).
  */
 import './ui/styles.css';
@@ -112,7 +113,7 @@ function render(root: HTMLElement): void {
   const tabs = el('nav', { class: 'tabs', role: 'tablist' }, ...TABS.map(([id, label]) => el('button', { role: 'tab', 'aria-selected': String(state.tab === id), class: state.tab === id ? 'on' : '', onclick: () => view((s) => (s.tab = id)) }, label)));
   const content = state.tab === 'project' ? projectTab() : state.tab === 'risers' ? risersTab() : state.tab === 'riser' ? riserTab() : rulebookTab();
   const book = currentRulebook().meta;
-  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook: ${book.name} ${book.version}${book.layer === 'company' ? ' (company)' : ''}. Ductwork and pipework checks; electrical, refrigerant, fire and slab openings follow in Phase 3.`);
+  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook: ${book.name} ${book.version}${book.layer === 'company' ? ' (company)' : ''}. Ductwork, pipework, refrigerant, electrical, fire, slab openings and access checks; dragging services and spare capacity follow in Phase 4.`);
   const scroll = { x: window.scrollX, y: window.scrollY };
   root.replaceChildren(header(), el('p', { class: 'disclaimer', 'data-testid': 'design-aid' }, DESIGN_AID_NOTE), tabs, messageBar() ?? '', el('main', { class: `tab-${state.tab}` }, content), footer);
   window.scrollTo(scroll.x, scroll.y);

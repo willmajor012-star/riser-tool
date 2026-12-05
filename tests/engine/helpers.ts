@@ -22,7 +22,7 @@ export function override(ruleId: string, field: 'recommended' | 'practical', val
 }
 
 export function riser(services: Service[], extra: Partial<Riser> = {}): Riser {
-  return { id: 'R', name: 'Test', location: '', mode: 'size', fireStrategy: 'fire-stopped', access: 'front', ductCheck: 'simple', services, ...extra };
+  return { id: 'R', name: 'Test', location: '', mode: 'size', fireStrategy: 'protected-shaft', access: 'front', ductCheck: 'simple', services, ...extra };
 }
 
 export function project(r: Riser, levels = 1): Project {

@@ -1,7 +1,7 @@
 {
   "format": "riser-service-types",
-  "version": "2026-12-05.1",
-  "note": "Service type library (SPEC 4). Data, not code: which insulation table and column each service uses, its default material and joint, and its segregation classes for the Combinations tab. No clearance values live here - those are all in the rulebook. Phase 1 has ductwork and pipework; electrical, refrigerant and containment come in Phase 3.",
+  "version": "2026-12-05.2",
+  "note": "Service type library (SPEC 4). Data, not code: which insulation table and column each service uses, its default material and joint, its segregation classes for the Combinations tab, and refrigerant safety classes. No clearance values live here - those are all in the rulebook. Class 'vent-exempt' marks the contents BS 8313 lets a small duct (VEN-01) go unventilated.",
   "defaults": {
     "pressureClass": "A",
     "pn": 16,
@@ -15,7 +15,8 @@
       "discipline": "ductwork",
       "form": "duct",
       "classes": [
-        "air-duct"
+        "air-duct",
+        "vent-exempt"
       ],
       "insulated": true,
       "insulation": {
@@ -31,7 +32,8 @@
       "discipline": "ductwork",
       "form": "duct",
       "classes": [
-        "air-duct"
+        "air-duct",
+        "vent-exempt"
       ],
       "insulated": false,
       "insulation": {
@@ -47,7 +49,8 @@
       "discipline": "ductwork",
       "form": "duct",
       "classes": [
-        "air-duct"
+        "air-duct",
+        "vent-exempt"
       ],
       "insulated": true,
       "insulation": {
@@ -63,7 +66,8 @@
       "discipline": "ductwork",
       "form": "duct",
       "classes": [
-        "air-duct"
+        "air-duct",
+        "vent-exempt"
       ],
       "insulated": true,
       "insulation": {
@@ -80,7 +84,8 @@
       "form": "duct",
       "classes": [
         "air-duct",
-        "kitchen-extract"
+        "kitchen-extract",
+        "vent-exempt"
       ],
       "insulated": false,
       "insulation": {
@@ -97,7 +102,8 @@
       "form": "duct",
       "classes": [
         "air-duct",
-        "smoke-extract"
+        "smoke-extract",
+        "vent-exempt"
       ],
       "insulated": false,
       "insulation": {
@@ -133,7 +139,8 @@
         "pipe",
         "wet",
         "hot-pipe",
-        "hot-service"
+        "hot-service",
+        "vent-exempt"
       ],
       "insulated": true,
       "insulation": {
@@ -156,7 +163,8 @@
       "classes": [
         "pipe",
         "wet",
-        "chilled-water"
+        "chilled-water",
+        "vent-exempt"
       ],
       "insulated": true,
       "insulation": {
@@ -179,7 +187,8 @@
       "form": "pipe",
       "classes": [
         "pipe",
-        "wet"
+        "wet",
+        "vent-exempt"
       ],
       "insulated": false,
       "material": "steel",
@@ -196,7 +205,8 @@
         "pipe",
         "wet",
         "hot-pipe",
-        "hot-service"
+        "hot-service",
+        "vent-exempt"
       ],
       "insulated": true,
       "insulation": {
@@ -303,7 +313,8 @@
       "classes": [
         "pipe",
         "wet",
-        "drainage"
+        "drainage",
+        "vent-exempt"
       ],
       "insulated": false,
       "material": "cast-iron",
@@ -319,7 +330,8 @@
       "classes": [
         "pipe",
         "wet",
-        "drainage"
+        "drainage",
+        "vent-exempt"
       ],
       "insulated": false,
       "material": "plastic",
@@ -335,7 +347,8 @@
       "classes": [
         "pipe",
         "wet",
-        "drainage"
+        "drainage",
+        "vent-exempt"
       ],
       "insulated": false,
       "material": "cast-iron",
@@ -351,12 +364,141 @@
       "classes": [
         "pipe",
         "wet",
-        "drainage"
+        "drainage",
+        "vent-exempt"
       ],
       "insulated": false,
       "material": "plastic",
       "joint": "solvent",
       "colour": "#78909c"
+    },
+    {
+      "id": "vrf",
+      "name": "VRF refrigerant pipes (on tray)",
+      "short": "VRF",
+      "discipline": "refrigerant",
+      "form": "vrf",
+      "classes": [
+        "pipe",
+        "refrigerant",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "REF-03"
+      },
+      "material": "copper",
+      "colour": "#00897b"
+    },
+    {
+      "id": "busbar",
+      "name": "Rising busbar",
+      "short": "BB",
+      "discipline": "electrical",
+      "form": "busbar",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "electrical-equipment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#6a1b9a"
+    },
+    {
+      "id": "power-tray",
+      "name": "Cable tray (power)",
+      "short": "PT",
+      "discipline": "electrical",
+      "form": "tray",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#8e24aa"
+    },
+    {
+      "id": "power-ladder",
+      "name": "Cable ladder (power)",
+      "short": "PL",
+      "discipline": "electrical",
+      "form": "ladder",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#7b1fa2"
+    },
+    {
+      "id": "trunking",
+      "name": "Cable trunking (power)",
+      "short": "TRK",
+      "discipline": "electrical",
+      "form": "trunking",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#ab47bc"
+    },
+    {
+      "id": "distribution-board",
+      "name": "Distribution board / panel",
+      "short": "DB",
+      "discipline": "electrical",
+      "form": "panel",
+      "classes": [
+        "electrical",
+        "electrical-equipment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#4a148c"
+    },
+    {
+      "id": "data-tray",
+      "name": "Data / telecom tray",
+      "short": "DT",
+      "discipline": "containment",
+      "form": "tray",
+      "classes": [
+        "electrical",
+        "cable",
+        "data-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#3949ab"
+    },
+    {
+      "id": "comms-trunking",
+      "name": "Trunking (data, BMS, fire alarm)",
+      "short": "CT",
+      "discipline": "containment",
+      "form": "trunking",
+      "classes": [
+        "electrical",
+        "cable",
+        "data-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#5c6bc0"
     }
   ],
   "materialClasses": {
@@ -513,6 +655,21 @@
       "present": [
         "power-cable"
       ]
+    }
+  },
+  "refrigerants": {
+    "note": "Safety class of each refrigerant (BS EN 378-1 / ISO 817). A2L and A3 are flammable: REF-13 and CMB-16 apply.",
+    "classes": {
+      "R410A": "A1",
+      "R407C": "A1",
+      "R134a": "A1",
+      "R513A": "A1",
+      "R744": "A1",
+      "R32": "A2L",
+      "R454B": "A2L",
+      "R1234yf": "A2L",
+      "R1234ze": "A2L",
+      "R290": "A3"
     }
   }
 }

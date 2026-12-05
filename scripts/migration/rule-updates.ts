@@ -3,7 +3,9 @@
  * change log entry. Two kinds only:
  *  - values Claude researched from published sources for the rules added as
  *    "needs a value" (Will, 5 Dec 2026: "research and fill in");
- *  - decisions Will agreed (D4, 5 Dec 2026).
+ *  - decisions Will agreed (D4, 5 Dec 2026);
+ *  - links the Phase 3 engine needs between a rule and a table already in the
+ *    rulebook (no value changes).
  *
  * Applied by scripts/migrate-rules.ts after addRules(). The untouched seed in
  * rules/original/ stays the reference; tests/rules/migration.test.ts lists
@@ -14,7 +16,7 @@ import type { Rule, RuleParam, RulebookDoc } from '../../src/rules/schema.ts';
 import { makeValue } from '../../src/rules/values.ts';
 
 export const UPDATED_ON = '2026-12-05';
-export const BUILT_IN_VERSION = '2026-12-05.1';
+export const BUILT_IN_VERSION = '2026-12-05.2';
 
 type Patch = Partial<Pick<Rule, 'rule' | 'fixed' | 'unit' | 'note' | 'source' | 'clause' | 'confidence' | 'engine' | 'kind' | 'tables' | 'tighter'>> & {
   recommended?: string | number;
@@ -99,6 +101,11 @@ export const RULE_UPDATES: RuleUpdate[] = [
     patch: { fixed: 'No' },
     reason: 'Decision D4, agreed by Will 5 Dec 2026: 380 (BS 8313 minimum ladder width) shows amber; 450 is the optimum.',
   },
+  {
+    id: 'ELE-04',
+    patch: { tables: ['tray_standoff_tn1092_t39', 'tray_flange_tn1092_t38'] },
+    reason: 'Phase 3 (decision D40): the tray envelope (ELE-04) reads the tray flange table already on the Electrical data tab. No value changes.',
+  },
 ];
 
 function show(v: unknown): string {
@@ -124,7 +131,7 @@ export function applyRuleUpdates(doc: RulebookDoc): void {
     if (p.applies !== undefined) next.applies = { text: p.applies, conditions: [] };
     if (p.params !== undefined) next.params = p.params;
     const derived = deriveRule(next);
-    for (const f of ['rule', 'recommended', 'practical', 'fixed', 'unit', 'applies', 'note', 'source', 'clause', 'confidence', 'params'] as const) {
+    for (const f of ['rule', 'recommended', 'practical', 'fixed', 'unit', 'applies', 'note', 'source', 'clause', 'confidence', 'params', 'tables'] as const) {
       const o = show(before[f]);
       const n = show(derived[f]);
       if (o !== n) doc.changeLog.push({ when: UPDATED_ON, target: u.id, field: f, old: o, new: n, reason: u.reason });

@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readXlsx } from '../../src/rules/xlsx-io.ts';
 
 const file = resolve('dist/riser-tool.html');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
@@ -65,15 +66,18 @@ test('benchmark B1 sizes the riser, with nothing missing from the rulebook', asy
   await page.goto(pathToFileURL(file).href);
   await openExample(page, 'B1');
 
-  await expect(page.getByTestId('size-line')).toContainText('1596 x 270');
-  await expect(page.getByTestId('plan-width')).toHaveText('1596');
+  // Fire-stopped: the multi-service seal spacing (FIR-08, FIR-09) sets the size, so squeezing gains nothing.
+  await expect(page.getByTestId('size-line')).toContainText('1975 x 361');
+  await expect(page.getByTestId('plan-width')).toHaveText('1975');
+  await expect(page.getByTestId('opening-line')).toContainText('1717 x 360 at L01-L07');
   await expect(page.getByTestId('group-red')).toHaveCount(0);
   await expect(page.getByTestId('group-needs-value')).toHaveCount(0);
   await expect(page.locator('svg.plan .svc')).toHaveCount(7);
+  await expect(page.locator('svg.plan .opening')).toHaveCount(1);
 
   // Squeezed view redraws at practical minimums
   await page.getByTestId('view-squeezed').click();
-  await expect(page.getByTestId('plan-width')).toHaveText('1481');
+  await expect(page.getByTestId('plan-width')).toHaveText('1975');
 
   // A rule chip opens that rule in the rulebook
   await page.getByTestId('group-green').locator('summary').first().click();
@@ -97,9 +101,12 @@ test('benchmark B3 checks an existing riser per level and finds the reach proble
   // Levels L03-L05 carry the new tenant CHW
   const configs = page.getByTestId('config-select');
   await expect(configs.locator('option')).toHaveCount(2);
-  await configs.selectOption({ label: 'L03-L05 (7 services)' });
-  await expect(page.locator('svg.plan .svc')).toHaveCount(7);
+  await configs.selectOption({ label: 'L03-L05 (8 services)' });
+  await expect(page.locator('svg.plan .svc')).toHaveCount(8);
   await expect(page.getByTestId('group-amber')).toContainText('CHW2-F to CHW2-R');
+  // The tenant VRF tray is too narrow for one layer of pipes
+  await expect(page.getByTestId('group-amber')).toContainText('VRF tray 300 wide');
+  await expect(page.locator('svg.plan [data-svc=VRF] circle')).toHaveCount(2 * 2 * 2);
 
   expect(errors).toEqual([]);
   expect(outside).toEqual([]);
@@ -111,6 +118,90 @@ test('the mixed example draws ducts and pipes', async ({ page }) => {
   await openExample(page, 'mixed');
   await expect(page.locator('svg.plan .svc')).toHaveCount(7);
   await expect(page.getByTestId('checks')).toBeVisible();
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
+test('benchmark B2: walk-in riser with ducts, pipes, VRF, busbar and trays; section view and schedule', async ({ page }, info) => {
+  const { errors, outside } = watch(page);
+  await page.goto(pathToFileURL(file).href);
+  await openExample(page, 'B2');
+
+  await expect(page.getByTestId('size-line')).toContainText('8611 x 1970');
+  await expect(page.getByTestId('opening-line')).toContainText('whole shaft is open');
+  await expect(page.locator('svg.plan .svc')).toHaveCount(13);
+  await expect(page.getByTestId('group-red')).toHaveCount(0);
+  await expect(page.getByTestId('group-needs-value')).toHaveCount(0);
+  await expect(page.locator('svg.plan .walkin-zone')).toHaveCount(1);
+  await expect(page.locator('svg.plan .damper-tag')).toHaveCount(2);
+
+  // Section up the building: 12 levels, slab openings at the 11 floors above the lowest, dampers and branch kits
+  await page.getByTestId('show-section').click();
+  await expect(page.getByTestId('section')).toBeVisible();
+  await expect(page.locator('svg.section .svc')).toHaveCount(13);
+  await expect(page.locator('svg.section .opening')).toHaveCount(11);
+  await expect(page.locator('svg.section .z-damper').first()).toBeVisible();
+  await expect(page.locator('svg.section .z-branch-kit').first()).toBeVisible();
+  await expect(page.locator('svg.section')).toContainText("Design aid - verify against current standards and manufacturers' data.");
+  await page.getByTestId('section-fit').click();
+  await expect(page.locator('svg.section.fit-height')).toBeVisible();
+
+  // Riser schedule (Excel)
+  await page.getByRole('tab', { name: 'Risers' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-schedule').click()]);
+  expect(download.suggestedFilename()).toMatch(/riser schedule\.xlsx$/);
+  const saved = info.outputPath('schedule.xlsx');
+  await download.saveAs(saved);
+  const wb = await readXlsx(readFileSync(saved));
+  expect(wb.sheets.map((x) => x.name)).toEqual(['Risers', 'Levels', 'Services', 'Slab openings', 'Checks']);
+  for (const sh of wb.sheets) expect(sh.rows[2]![0]).toBe("Design aid - verify against current standards and manufacturers' data.");
+  expect(wb.sheets[0]!.rows[5]!.slice(0, 1)).toEqual(['R3']);
+  expect(wb.sheets[0]!.rows[5]).toEqual(expect.arrayContaining([8611, 1970, 'Walk-in', 'Protected shaft']));
+
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
+test('electrical and refrigerant services can be added; a tested fire-stopping system changes the slab opening', async ({ page }) => {
+  const { errors, outside } = watch(page);
+  await page.goto(pathToFileURL(file).href);
+  await openExample(page, 'B1');
+  const form = page.getByTestId('service-form');
+
+  // A 1000 A busbar, sized from the busbar table
+  await page.getByTestId('add-service').click();
+  await form.locator('[data-field=type]').selectOption('busbar');
+  await form.locator('[data-field=id]').fill('BB');
+  await form.locator('[data-field=rating]').fill('1000');
+  await page.getByTestId('save-service').click();
+  await expect(page.getByTestId('services-table')).toContainText('1000 A');
+
+  // A VRF tray with one heat recovery system
+  await page.getByTestId('add-service').click();
+  await form.locator('[data-field=type]').selectOption('vrf');
+  await form.locator('[data-field=id]').fill('VRF');
+  await page.getByTestId('add-system').click();
+  await form.locator('[data-field=sys0-liquid]').fill('12.7');
+  await form.locator('[data-field=sys0-gas]').fill('28.58');
+  await form.locator('[data-field=sys0-hpGas]').fill('22.22');
+  await form.locator('[data-field=branches]').selectOption('every');
+  await page.getByTestId('save-service').click();
+  await expect(page.getByTestId('services-table')).toContainText('1 system');
+  await expect(page.locator('svg.plan .svc')).toHaveCount(9);
+  await expect(page.locator('svg.plan [data-svc=VRF] circle')).toHaveCount(6);
+  await expect(page.getByTestId('group-needs-value')).toHaveCount(0);
+
+  // Tested fire-stopping system: 50 mm to the aperture edge shrinks the opening
+  const before = await page.getByTestId('opening-line').textContent();
+  await page.locator('.settings > summary').click();
+  await page.getByTestId('tested-system').locator('summary').click();
+  await page.locator('[data-field=tested-ref]').fill('Example batt system, test report 123');
+  await page.locator('[data-field=tested-FIR-08]').fill('50');
+  await page.getByTestId('apply-tested').click();
+  await expect(page.getByTestId('message')).toContainText('FIR-08');
+  await expect(page.getByTestId('opening-line')).not.toHaveText(before ?? '');
+  await expect(page.getByTestId('tested-system')).toContainText('in use: Example batt system');
+
   expect(errors).toEqual([]);
   expect(outside).toEqual([]);
 });
@@ -129,7 +220,7 @@ test('a service can be added, and the project saves and opens again', async ({ p
   await page.getByTestId('save-service').click();
   await expect(page.getByTestId('services-table').locator('tr')).toHaveCount(8);
   await expect(page.locator('svg.plan .svc')).toHaveCount(8);
-  await expect(page.getByTestId('size-line')).not.toContainText('1596 x 270');
+  await expect(page.getByTestId('size-line')).not.toContainText('1975 x 361');
 
   // A duplicate ID is refused with a message
   await page.getByTestId('add-service').click();

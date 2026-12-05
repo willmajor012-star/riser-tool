@@ -12,7 +12,7 @@
   "rules": {
     "rulebook": {
       "name": "Riser rulebook",
-      "version": "2026-12-05.1",
+      "version": "2026-12-05.2",
       "layer": "built-in"
     },
     "overrides": []
@@ -67,7 +67,7 @@
       "name": "Existing riser",
       "location": "Core B",
       "mode": "check",
-      "fireStrategy": "fire-stopped",
+      "fireStrategy": "protected-shaft",
       "access": "front",
       "ductCheck": "simple",
       "width": 1800,
@@ -144,6 +144,34 @@
           "firstLevel": "L03",
           "lastLevel": "L05",
           "label": "Tenant supplementary CHW return"
+        },
+        {
+          "id": "VRF",
+          "type": "vrf",
+          "label": "Tenant VRF (2 heat pump systems, R32)",
+          "trayWidth": 300,
+          "firstLevel": "L03",
+          "lastLevel": "L05",
+          "systems": [
+            {
+              "name": "VRF-1",
+              "kind": "heat-pump",
+              "refrigerant": "R32",
+              "liquid": 9.52,
+              "gas": 22.22
+            },
+            {
+              "name": "VRF-2",
+              "kind": "heat-pump",
+              "refrigerant": "R32",
+              "liquid": 9.52,
+              "gas": 19.05
+            }
+          ],
+          "branches": {
+            "at": "every",
+            "kit": "joint"
+          }
         }
       ]
     }

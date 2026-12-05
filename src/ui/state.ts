@@ -64,6 +64,10 @@ export interface UiState {
   configIndex: number;
   /** Size mode plan: recommended or squeezed (practical) layout. */
   view: 'rec' | 'prac';
+  /** Riser editor drawing: plan per floor configuration, or the section up the building. */
+  drawing: 'plan' | 'section';
+  /** Section: whole height on screen (true) or full column width, scrolling (false). */
+  sectionFit: boolean;
   /** Service being edited: index in the riser's list, or 'new'. */
   editing: number | 'new' | null;
   rulesFilter: string;
@@ -116,6 +120,8 @@ export const state: UiState = {
   riserId: start.project.risers[0]?.id ?? null,
   configIndex: 0,
   view: 'rec',
+  drawing: 'plan',
+  sectionFit: false,
   editing: null,
   rulesFilter: '',
   message: startCompany.message ?? start.message,

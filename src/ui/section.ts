@@ -1,0 +1,192 @@
+/**
+ * Section up the building (SPEC 8.4, 9): an elevation looking at the back wall
+ * from the door, true to scale in mm. Levels, slabs with their openings,
+ * ceiling voids, each service as a column at its plan position, and the
+ * vertical zones from the engine (dampers, valve sets, branch kits, tap-offs,
+ * end zones, access panels).
+ */
+import { levelGeometry, type LevelGeom } from '../engine/levels.ts';
+import type { PlacedService, RiserResult, SectionZone } from '../engine/types.ts';
+import type { Project, Riser } from '../project/schema.ts';
+import { DESIGN_AID_NOTE } from './constants.ts';
+import { mm, svg } from './dom.ts';
+import { OPENING_COLOUR, TIER_COLOUR } from './plan.ts';
+import { library } from './state.ts';
+
+const ns = { 'vector-effect': 'non-scaling-stroke' };
+
+const ZONE_FILL: Record<SectionZone['kind'], string> = {
+  damper: '#fff3e0',
+  valves: '#e3f2fd',
+  'branch-kit': '#e8f5e9',
+  'tap-off': '#f3e5f5',
+  'end-zone': '#fafafa',
+  'access-panel': '#fff',
+};
+
+/** Slab segments left after cutting out the openings (x ranges). */
+function solidSegments(from: number, to: number, holes: [number, number][]): [number, number][] {
+  const sorted = [...holes].sort((a, b) => a[0] - b[0]);
+  const out: [number, number][] = [];
+  let x = from;
+  for (const [a, b] of sorted) {
+    if (a > x) out.push([x, Math.min(a, to)]);
+    x = Math.max(x, b);
+  }
+  if (x < to) out.push([x, to]);
+  return out;
+}
+
+export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fitHeight: boolean): SVGSVGElement {
+  const geo = levelGeometry(project);
+  const ids = riser.levels?.length ? riser.levels : project.levels.map((l) => l.id);
+  const levels = ids.map((id) => geo.get(id)).filter((g): g is LevelGeom => !!g).sort((a, b) => a.ffl - b.ffl);
+  const W = res.width;
+  const E = Math.max(W, 1500); // not-a-rule: minimum drawing width, display only
+  const fs = E / 30;
+  const wall = fs * 1.2;
+  const labelW = fs * 9;
+  const margin = fs * 2;
+  const topLabels = fs * 8;
+  const stub = wall * 3;
+
+  const first = levels[0];
+  const last = levels[levels.length - 1];
+  const zBottom = first ? first.ffl - first.slab : 0;
+  const zTop = last ? last.ffl + last.floorToFloor : 0;
+  const H = zTop - zBottom;
+  const Y = (z: number) => zTop - z; // elevation to drawing y (down the page)
+  const titleH = fs * 8;
+  const x0 = -stub - labelW - margin;
+  const y0 = -topLabels - margin;
+  const vbW = W + 2 * stub + labelW + 2 * margin;
+  const vbH = H + topLabels + 2 * margin + titleH;
+
+  const root = svg('svg', {
+    class: `section${fitHeight ? ' fit-height' : ''}`,
+    viewBox: `${x0} ${y0} ${vbW} ${vbH}`,
+    role: 'img',
+    'aria-label': `Section of riser ${riser.id}`,
+    'data-testid': 'section',
+    xmlns: 'http://www.w3.org/2000/svg',
+  });
+  root.append(
+    svg(
+      'defs',
+      {},
+      svg('pattern', { id: 'sec-wall', patternUnits: 'userSpaceOnUse', width: fs * 0.5, height: fs * 0.5, patternTransform: 'rotate(45)' }, svg('line', { x1: 0, y1: 0, x2: 0, y2: fs * 0.5, stroke: '#5b6676', 'stroke-width': fs * 0.1 })),
+      svg('pattern', { id: 'sec-end', patternUnits: 'userSpaceOnUse', width: fs * 0.6, height: fs * 0.6, patternTransform: 'rotate(-45)' }, svg('line', { x1: 0, y1: 0, x2: 0, y2: fs * 0.6, stroke: '#9aa5b1', 'stroke-width': fs * 0.06 })),
+    ),
+  );
+  if (!first || !last) {
+    root.append(svg('text', { x: 0, y: 0, 'font-size': fs }, 'Add levels on the Project screen to draw the section.'));
+    return root;
+  }
+
+  // Riser walls (left and right), full height.
+  root.append(
+    svg('rect', { x: -wall, y: Y(zTop), width: wall, height: H, fill: 'url(#sec-wall)', stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+    svg('rect', { x: W, y: Y(zTop), width: wall, height: H, fill: 'url(#sec-wall)', stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+  );
+
+  // Services as columns from the floor of their first level to the soffit of their last.
+  const services = res.services;
+  for (const p of services) {
+    const on = levels.filter((l) => p.levels.includes(l.id));
+    const lo = on[0];
+    const hi = on[on.length - 1];
+    if (!lo || !hi) continue;
+    const bottom = lo.ffl;
+    const top = hi.ffl + hi.clear;
+    const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
+    const colour = type?.colour ?? '#555';
+    const g = svg('g', { class: 'svc', 'data-svc': p.id });
+    if (Math.abs(p.outer.w - p.body.w) > 0.5) g.append(svg('rect', { x: p.outer.x, y: Y(top), width: p.outer.w, height: top - bottom, fill: 'none', stroke: '#5b6676', 'stroke-dasharray': '3 3', 'stroke-width': 1, ...ns }));
+    g.append(svg('rect', { x: p.body.x, y: Y(top), width: p.body.w, height: top - bottom, fill: colour, 'fill-opacity': p.envelope.form === 'pipe' ? 0.55 : 0.25, stroke: colour, 'stroke-width': 1.2, ...ns, class: 'outline' }));
+    const lx = p.cx + fs * 0.25;
+    const ly = Y(zTop) - fs * 0.4;
+    g.append(svg('text', { x: lx, y: ly, 'font-size': fs * 0.6, transform: `rotate(-90 ${lx} ${ly})`, fill: '#1d2430', 'font-weight': 600 }, p.id));
+    g.append(svg('title', {}, `${p.id}: ${type?.name ?? ''}, ${on[0]!.id} to ${on[on.length - 1]!.id}`));
+    root.append(g);
+  }
+
+  // Slabs, with the openings cut out, and the ceiling void line on each level.
+  const openingAt = new Map<string, [number, number][]>();
+  for (const o of res.openings) for (const lv of o.levels) openingAt.set(lv, o.rects.map((r) => [r.rect.x, r.rect.x + r.rect.w]));
+  const slabs: { id: string; top: number; depth: number }[] = levels.map((l) => ({ id: l.id, top: l.ffl, depth: l.slab }));
+  slabs.push({ id: '', top: last.ffl + last.floorToFloor, depth: last.slabAbove });
+  for (const s of slabs) {
+    const holes = openingAt.get(s.id) ?? [];
+    for (const [a, b] of solidSegments(-stub, W + stub, holes)) {
+      root.append(svg('rect', { x: a, y: Y(s.top), width: b - a, height: s.depth, fill: '#c9ced6', stroke: '#1d2430', 'stroke-width': 1, ...ns, class: 'slab' }));
+    }
+    for (const [a, b] of holes) {
+      root.append(svg('rect', { x: a, y: Y(s.top), width: b - a, height: s.depth, fill: 'none', stroke: OPENING_COLOUR, 'stroke-dasharray': '4 3', 'stroke-width': 1.2, ...ns, class: 'opening' }, svg('title', {}, `Slab opening at ${s.id}: ${mm(b - a)} wide`)));
+    }
+  }
+  for (const l of levels) {
+    if (l.ceilingVoid) {
+      const z = l.ffl + l.clear - l.ceilingVoid;
+      root.append(svg('line', { x1: -stub, y1: Y(z), x2: W + stub, y2: Y(z), stroke: '#8d99a6', 'stroke-dasharray': '8 4', 'stroke-width': 1, ...ns, class: 'ceiling' }));
+    }
+    // Level label on the left: ID and FFL.
+    const tx = -stub - fs * 0.4;
+    root.append(
+      svg('line', { x1: -stub - labelW * 0.9, y1: Y(l.ffl), x2: -stub, y2: Y(l.ffl), stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+      svg('text', { x: tx, y: Y(l.ffl) - fs * 0.3, 'font-size': fs * 0.75, 'font-weight': 600, 'text-anchor': 'end' }, l.id),
+      svg('text', { x: tx, y: Y(l.ffl) + fs * 0.9, 'font-size': fs * 0.55, 'text-anchor': 'end', fill: '#41505f' }, `FFL ${l.ffl >= 0 ? '+' : ''}${mm(l.ffl)}`),
+    );
+  }
+
+  // Vertical zones: dampers, valve sets, branch kits, tap-offs, end zones, access panels.
+  const byId = new Map<string, PlacedService>(services.map((p) => [p.id, p]));
+  for (const z of res.zones) {
+    const p = byId.get(z.serviceId);
+    if (!p) continue;
+    for (const lv of z.levels) {
+      const l = geo.get(lv);
+      if (!l) continue;
+      const g = svg('g', { class: `zone z-${z.kind}`, 'data-svc': p.id });
+      const stroke = z.tier === 'info' ? '#607d8b' : TIER_COLOUR[z.tier];
+      if (z.kind === 'access-panel') {
+        const zc = l.ffl + l.clear / 2;
+        const h = fs * 1.2;
+        g.append(
+          svg('rect', { x: p.body.x + p.body.w * 0.15, y: Y(zc) - h / 2, width: p.body.w * 0.7, height: h, fill: '#fff', stroke, 'stroke-width': 1, ...ns }),
+          svg('text', { x: p.cx, y: Y(zc) + fs * 0.2, 'font-size': fs * 0.5, 'text-anchor': 'middle' }, 'AP'),
+        );
+      } else {
+        const b = l.ffl + z.bottom;
+        const t = l.ffl + z.top;
+        g.append(svg('rect', { x: p.outer.x, y: Y(t), width: p.outer.w, height: Math.max(0, t - b), fill: z.kind === 'end-zone' ? 'url(#sec-end)' : ZONE_FILL[z.kind], 'fill-opacity': 0.9, stroke, 'stroke-dasharray': z.kind === 'end-zone' ? '4 3' : undefined, 'stroke-width': 1.2, ...ns }));
+        if (z.kind === 'damper') {
+          // Damper symbol: a box with a diagonal across the duct.
+          g.append(svg('path', { d: `M ${p.body.x} ${Y(t)} L ${p.body.x + p.body.w} ${Y(b)}`, stroke, 'stroke-width': 1, ...ns }));
+        }
+        if (p.outer.w > z.label.length * fs * 0.3) g.append(svg('text', { x: p.cx, y: Y((b + t) / 2) + fs * 0.2, 'font-size': fs * 0.5, 'text-anchor': 'middle', fill: '#1d2430' }, z.label));
+      }
+      g.append(svg('title', {}, `${p.id} at ${lv}: ${z.label}`));
+      root.append(g);
+    }
+  }
+
+  // Overall width above the drawing, then the title block.
+  const dimY = Y(zTop) - topLabels + fs * 0.6;
+  root.append(
+    svg('line', { x1: 0, y1: dimY, x2: W, y2: dimY, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+    svg('path', { d: `M 0 ${dimY - fs * 0.4} V ${dimY + fs * 0.4} M ${W} ${dimY - fs * 0.4} V ${dimY + fs * 0.4}`, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+    svg('text', { x: W / 2, y: dimY - fs * 0.4, 'font-size': fs * 0.8, 'font-weight': 600, 'text-anchor': 'middle' }, `${mm(W)} internal`),
+  );
+  const ty = Y(zBottom) + fs * 1.5;
+  const lines = [
+    `${project.details.name}${project.details.number ? ` (${project.details.number})` : ''} - riser ${riser.id} ${riser.name}`,
+    `Section looking at the back wall, ${first.id} to ${last.id} - ${riser.fireStrategy === 'protected-shaft' ? 'protected shaft' : 'fire-stopped at every floor'} - mm, true to scale`,
+    `Rulebook ${project.rules.rulebook.version} - ${project.details.date}`,
+    DESIGN_AID_NOTE,
+  ];
+  root.append(
+    svg('rect', { x: x0 + fs, y: ty, width: vbW - fs * 2, height: fs * 6, fill: '#fff', stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+    ...lines.map((t, i) => svg('text', { x: x0 + fs * 1.6, y: ty + fs * (1.4 + i * 1.3), 'font-size': fs * (i === 0 ? 0.8 : 0.65), 'font-weight': i === 0 || i === 3 ? 600 : 400, fill: i === 3 ? '#b26a00' : '#1d2430' }, t)),
+  );
+  return root;
+}
