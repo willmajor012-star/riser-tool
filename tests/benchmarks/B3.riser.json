@@ -1,0 +1,151 @@
+{
+  "format": "riser-project",
+  "schemaVersion": 1,
+  "details": {
+    "name": "B3 - check an existing riser",
+    "number": "BENCH-B3",
+    "client": "Benchmark",
+    "author": "Riser tool",
+    "date": "2026-12-04",
+    "notes": "SPEC 11 benchmark B3: existing 1800 x 900 riser, check mode. Base-build services and their positions were made up by the tool for testing (the spec doesn't list them). Tenant adds supplementary CHW on levels 3 to 5 (placed by the tool). The two VRF systems join in Phase 3, when refrigerant is added. Expected results provisional until Will reviews the first run."
+  },
+  "rules": {
+    "rulebook": {
+      "name": "Riser rulebook",
+      "version": "2026-12-04.2",
+      "layer": "built-in"
+    },
+    "overrides": []
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "ffl": 0,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L01",
+      "name": "Level 1",
+      "ffl": 3800,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L02",
+      "name": "Level 2",
+      "ffl": 7600,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L03",
+      "name": "Level 3",
+      "ffl": 11400,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L04",
+      "name": "Level 4",
+      "ffl": 15200,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L05",
+      "name": "Level 5",
+      "ffl": 19000,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    }
+  ],
+  "risers": [
+    {
+      "id": "R2",
+      "name": "Existing riser",
+      "location": "Core B",
+      "mode": "check",
+      "fireStrategy": "fire-stopped",
+      "access": "front",
+      "ductCheck": "simple",
+      "width": 1800,
+      "depth": 900,
+      "frontZoneAvailable": 1200,
+      "services": [
+        {
+          "id": "CHW-F",
+          "type": "chw",
+          "dn": 80,
+          "existing": true,
+          "position": {
+            "x": 504.45,
+            "y": 134.45
+          },
+          "label": "Base-build CHW flow"
+        },
+        {
+          "id": "CHW-R",
+          "type": "chw",
+          "dn": 80,
+          "existing": true,
+          "position": {
+            "x": 713.35,
+            "y": 134.45
+          },
+          "label": "Base-build CHW return"
+        },
+        {
+          "id": "SPR",
+          "type": "sprinkler",
+          "dn": 100,
+          "existing": true,
+          "position": {
+            "x": 904.95,
+            "y": 125
+          },
+          "label": "Base-build sprinkler"
+        },
+        {
+          "id": "LTHW-F",
+          "type": "lthw",
+          "dn": 65,
+          "existing": true,
+          "position": {
+            "x": 1110.15,
+            "y": 148.05
+          },
+          "label": "Base-build LTHW flow"
+        },
+        {
+          "id": "LTHW-R",
+          "type": "lthw",
+          "dn": 65,
+          "existing": true,
+          "position": {
+            "x": 1336.25,
+            "y": 148.05
+          },
+          "label": "Base-build LTHW return"
+        },
+        {
+          "id": "CHW2-F",
+          "type": "chw",
+          "dn": 50,
+          "firstLevel": "L03",
+          "lastLevel": "L05",
+          "label": "Tenant supplementary CHW flow"
+        },
+        {
+          "id": "CHW2-R",
+          "type": "chw",
+          "dn": 50,
+          "firstLevel": "L03",
+          "lastLevel": "L05",
+          "label": "Tenant supplementary CHW return"
+        }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RulebookDoc, TableCell } from '../../src/rules/schema.ts';
 import { numbersIn } from '../../src/rules/values.ts';
+import { ADDED_RULES, BUILT_IN_VERSION } from '../../scripts/migration/added-rules.ts';
 
 const original = JSON.parse(readFileSync('rules/original/riser-rules.original.json', 'utf8'));
 const migrated = JSON.parse(readFileSync('rules/riser-rules.json', 'utf8')) as RulebookDoc;
@@ -16,9 +17,17 @@ const migrated = JSON.parse(readFileSync('rules/riser-rules.json', 'utf8')) as R
 /** "RULE-ID.field" -> reason. Empty: no values have been changed. */
 const APPROVED_CHANGES: Record<string, string> = {};
 
+/** Rules added since the migration (scripts/migration/added-rules.ts): blank values, confidence C. */
+const ADDED = new Set(ADDED_RULES.map((a) => a.id));
+const migratedOriginal = migrated.rules.filter((r) => !ADDED.has(r.id));
+
 describe('migration keeps every value', () => {
-  it('has the same rules in the same order', () => {
-    expect(migrated.rules.map((r) => r.id)).toEqual(original.rules.map((r: { id: string }) => r.id));
+  it('has the same rules in the same order (plus only the added rules)', () => {
+    expect(migratedOriginal.map((r) => r.id)).toEqual(original.rules.map((r: { id: string }) => r.id));
+    for (const a of ADDED_RULES) {
+      const i = migrated.rules.findIndex((r) => r.id === a.id);
+      expect(migrated.rules[i - 1]!.id, a.id).toBe(a.after);
+    }
   });
 
   it('keeps every rule field exactly (including number vs text)', () => {
@@ -40,7 +49,7 @@ describe('migration keeps every value', () => {
     ];
     const changed: string[] = [];
     original.rules.forEach((o: Record<string, unknown>, i: number) => {
-      const m = migrated.rules[i]!;
+      const m = migratedOriginal[i]!;
       for (const [f, get] of fieldMap) {
         const key = `${String(o.id)}.${f}`;
         if (get(m) !== o[f] && !APPROVED_CHANGES[key]) changed.push(`${key}: ${JSON.stringify(o[f])} -> ${JSON.stringify(get(m))}`);
@@ -51,7 +60,9 @@ describe('migration keeps every value', () => {
 
   it('keeps the rulebook header', () => {
     const { name, version, units, tiers, confidence, note } = migrated.meta;
-    expect({ name, version, units, tiers, confidence, note }).toEqual(original.rulebook);
+    expect({ name, version: original.rulebook.version, units, tiers, confidence, note }).toEqual(original.rulebook);
+    // The version moves on only because rules were added.
+    expect(version).toBe(ADDED.size ? BUILT_IN_VERSION : original.rulebook.version);
   });
 
   it('keeps every combination row', () => {
@@ -123,7 +134,12 @@ describe('migration keeps every value', () => {
     expect(invented).toEqual([]);
   });
 
-  it('adds no rule with confidence C and leaves no blank values', () => {
-    expect(migrated.rules.filter((r) => r.confidence === 'C' || r.recommended.text === '' || r.practical.text === '').map((r) => r.id)).toEqual([]);
+  it('adds no rule with confidence C and leaves no blank values, except the added "needs a value" rules', () => {
+    expect(migratedOriginal.filter((r) => r.confidence === 'C' || r.recommended.text === '' || r.practical.text === '').map((r) => r.id)).toEqual([]);
+    for (const id of ADDED) {
+      const r = migrated.rules.find((x) => x.id === id)!;
+      expect({ id, c: r.confidence, rec: r.recommended.text, prac: r.practical.text }).toEqual({ id, c: 'C', rec: '', prac: '' });
+      expect(migrated.changeLog.some((e) => e.target === id && e.reason.length > 0), id).toBe(true);
+    }
   });
 });

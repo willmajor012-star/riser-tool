@@ -1,0 +1,513 @@
+{
+  "format": "riser-service-types",
+  "version": "2026-12-04.1",
+  "note": "Service type library (SPEC 4). Data, not code: which insulation table and column each service uses, its default material and joint, and its segregation classes for the Combinations tab. No clearance values live here - those are all in the rulebook. Phase 1 has ductwork and pipework; electrical, refrigerant and containment come in Phase 3.",
+  "defaults": {
+    "pressureClass": "A",
+    "pn": 16,
+    "note": "Used where a service doesn't say: duct pressure class Low (A); flanged steel pipe PN16 (decision D13)."
+  },
+  "types": [
+    {
+      "id": "supply",
+      "name": "Supply air duct",
+      "short": "SA",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#2e7dd1"
+    },
+    {
+      "id": "extract",
+      "name": "Extract air duct",
+      "short": "EA",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#d4a017"
+    },
+    {
+      "id": "fresh-air",
+      "name": "Fresh air duct",
+      "short": "FA",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#3aa76d"
+    },
+    {
+      "id": "exhaust",
+      "name": "Exhaust air duct",
+      "short": "EXH",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#8a6d3b"
+    },
+    {
+      "id": "kitchen-extract",
+      "name": "Kitchen extract duct",
+      "short": "KE",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "kitchen-extract"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#a0522d"
+    },
+    {
+      "id": "smoke-extract",
+      "name": "Smoke extract duct",
+      "short": "SE",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "smoke-extract"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#555555"
+    },
+    {
+      "id": "fume-extract",
+      "name": "Fume cupboard extract duct",
+      "short": "FE",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "fume-extract"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#7b3f9e"
+    },
+    {
+      "id": "lthw",
+      "name": "LTHW (heating)",
+      "short": "LTHW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "hot-pipe",
+        "hot-service"
+      ],
+      "insulated": true,
+      "insulation": {
+        "table": "insulation_pipe_bs5422_2023_mineral_wool",
+        "key": "od",
+        "columns": [
+          "lthw_enhanced_15b"
+        ]
+      },
+      "material": "steel",
+      "joint": "welded",
+      "colour": "#c62828"
+    },
+    {
+      "id": "chw",
+      "name": "CHW (chilled water)",
+      "short": "CHW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "chilled-water"
+      ],
+      "insulated": true,
+      "insulation": {
+        "table": "insulation_pipe_bs5422_2023_mineral_wool",
+        "key": "od",
+        "columns": [
+          "chw_cond_t5",
+          "chw_gain_t5"
+        ]
+      },
+      "material": "steel",
+      "joint": "welded",
+      "colour": "#1565c0"
+    },
+    {
+      "id": "condenser",
+      "name": "Condenser water",
+      "short": "CDW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#00838f"
+    },
+    {
+      "id": "dhw",
+      "name": "DHW / HWS (domestic hot water)",
+      "short": "DHW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "hot-pipe",
+        "hot-service"
+      ],
+      "insulated": true,
+      "insulation": {
+        "table": "insulation_dhw_bs5422_2023",
+        "key": "nominal",
+        "columns": [
+          "enhanced_19b"
+        ]
+      },
+      "material": "copper",
+      "joint": "press-fit",
+      "colour": "#e65100"
+    },
+    {
+      "id": "dcws",
+      "name": "DCWS / CWS (cold water)",
+      "short": "DCWS",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "cold-water"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "PIP-12"
+      },
+      "material": "copper",
+      "joint": "press-fit",
+      "colour": "#0288d1"
+    },
+    {
+      "id": "gas",
+      "name": "Natural gas",
+      "short": "GAS",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "flammable-gas",
+        "flammable"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "welded",
+      "colour": "#f9a825"
+    },
+    {
+      "id": "sprinkler",
+      "name": "Sprinkler",
+      "short": "SPR",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#d32f2f"
+    },
+    {
+      "id": "dry-riser",
+      "name": "Dry riser",
+      "short": "DRY",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#b71c1c"
+    },
+    {
+      "id": "wet-riser",
+      "name": "Wet riser",
+      "short": "WET",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#b71c1c"
+    },
+    {
+      "id": "soil",
+      "name": "Soil",
+      "short": "SOIL",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage"
+      ],
+      "insulated": false,
+      "material": "cast-iron",
+      "joint": "coupling",
+      "colour": "#6d4c41"
+    },
+    {
+      "id": "waste",
+      "name": "Waste",
+      "short": "WASTE",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage"
+      ],
+      "insulated": false,
+      "material": "plastic",
+      "joint": "solvent",
+      "colour": "#8d6e63"
+    },
+    {
+      "id": "rainwater",
+      "name": "Rainwater",
+      "short": "RWP",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage"
+      ],
+      "insulated": false,
+      "material": "cast-iron",
+      "joint": "coupling",
+      "colour": "#546e7a"
+    },
+    {
+      "id": "condensate",
+      "name": "Condensate",
+      "short": "COND",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage"
+      ],
+      "insulated": false,
+      "material": "plastic",
+      "joint": "solvent",
+      "colour": "#78909c"
+    }
+  ],
+  "materialClasses": {
+    "plastic": {
+      "whenClass": "drainage",
+      "add": [
+        "plastic-drainage"
+      ]
+    }
+  },
+  "combinations": {
+    "CMB-01": {
+      "a": [
+        "hot-pipe"
+      ],
+      "b": [
+        "chilled-water"
+      ]
+    },
+    "CMB-02": {
+      "a": [
+        "hot-pipe"
+      ],
+      "b": [
+        "plastic-drainage"
+      ]
+    },
+    "CMB-03": {
+      "a": [
+        "hot-pipe"
+      ],
+      "b": [
+        "cable"
+      ]
+    },
+    "CMB-04": {
+      "a": [
+        "pipe"
+      ],
+      "b": [
+        "cable",
+        "containment"
+      ]
+    },
+    "CMB-05": {
+      "a": [
+        "wet"
+      ],
+      "b": [
+        "electrical-equipment"
+      ]
+    },
+    "CMB-06": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "flammable",
+        "cold-water",
+        "hot-service"
+      ]
+    },
+    "CMB-07": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "electrical-equipment",
+        "cable"
+      ]
+    },
+    "CMB-08": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "*"
+      ]
+    },
+    "CMB-09": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "air-duct"
+      ]
+    },
+    "CMB-10": {
+      "a": [
+        "oxidising-gas"
+      ],
+      "b": [
+        "oil",
+        "flammable"
+      ]
+    },
+    "CMB-11": {
+      "a": [
+        "toxic",
+        "corrosive"
+      ],
+      "b": [
+        "air-duct"
+      ]
+    },
+    "CMB-12": {
+      "a": [
+        "kitchen-extract"
+      ],
+      "b": [
+        "air-duct"
+      ]
+    },
+    "CMB-13": {
+      "a": [
+        "fume-extract"
+      ],
+      "b": [
+        "*"
+      ]
+    },
+    "CMB-14": {
+      "a": [
+        "flue"
+      ],
+      "b": [
+        "*"
+      ]
+    },
+    "CMB-15": {
+      "a": [
+        "data-cable"
+      ],
+      "b": [
+        "power-cable"
+      ]
+    },
+    "CMB-16": {
+      "a": [
+        "refrigerant-a2l"
+      ],
+      "b": [
+        "pipe",
+        "cable"
+      ]
+    },
+    "CMB-17": {
+      "infoOnly": "About horizontal runs, which are out of scope in v1 (decision D8)."
+    },
+    "CMB-18": {
+      "infoOnly": "About horizontal runs, which are out of scope in v1 (decision D8)."
+    },
+    "CMB-19": {
+      "present": [
+        "power-cable"
+      ]
+    }
+  }
+}

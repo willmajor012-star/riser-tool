@@ -1,0 +1,214 @@
+/**
+ * Engine inputs and results. The engine is pure: project + effective rules +
+ * service library in, results out (SPEC 6). No UI code.
+ */
+import type { DuctInsulationMethod, PipeJoint, PipeMaterial, Service } from '../project/schema.ts';
+
+// ---------------------------------------------------------------------------
+// Service type library (rules/service-types.json)
+// ---------------------------------------------------------------------------
+
+export type InsulationSource =
+  | { rule: string }
+  | { table: string; key: 'od' | 'nominal'; columns: string[] };
+
+export interface ServiceType {
+  id: string;
+  name: string;
+  short: string;
+  discipline: 'ductwork' | 'pipework' | 'electrical' | 'refrigerant' | 'containment';
+  form: 'duct' | 'pipe';
+  classes: string[];
+  insulated: boolean;
+  insulation?: InsulationSource;
+  insulationMethod?: DuctInsulationMethod;
+  material?: PipeMaterial;
+  joint?: PipeJoint;
+  colour: string;
+}
+
+export type CombinationMap =
+  | { a: string[]; b: string[] }
+  | { present: string[] }
+  | { infoOnly: string };
+
+export interface ServiceLibrary {
+  format: 'riser-service-types';
+  version: string;
+  note: string;
+  defaults: { pressureClass: 'A' | 'B' | 'C'; pn: number; note: string };
+  types: ServiceType[];
+  materialClasses: Record<string, { whenClass: string; add: string[] }>;
+  combinations: Record<string, CombinationMap>;
+}
+
+// ---------------------------------------------------------------------------
+// Where a number came from (SPEC 2: "why is this 400?")
+// ---------------------------------------------------------------------------
+
+export type ValueSource =
+  | { kind: 'rule'; ruleId: string; field: 'recommended' | 'practical'; value: number }
+  | { kind: 'param'; ruleId: string; param: string; value: number }
+  | { kind: 'condition'; ruleId: string; subject: string; value: number }
+  | { kind: 'table'; ruleId: string; table: string; row: number; column: string; value: number }
+  | { kind: 'input'; serviceId: string; field: string; value: number };
+
+/** One rule's requirement: recommended / practical, either may need a value. */
+export interface Requirement {
+  ruleId: string;
+  rec: number | null;
+  prac: number | null;
+  /** Confidence C or a blank value: shown as "needs a value" (SPEC 2). */
+  needsValue: boolean;
+  /** Fixed = Yes: no amber band. */
+  fixed: boolean;
+  tighter: 'smaller' | 'larger';
+  sources: ValueSource[];
+  /** What the requirement is, in words. */
+  text: string;
+  /** The rule's note: what squeezing it costs. */
+  note: string;
+}
+
+// ---------------------------------------------------------------------------
+// Results
+// ---------------------------------------------------------------------------
+
+export type Tier = 'green' | 'amber' | 'red' | 'needs-value' | 'info';
+
+/** Worst first. */
+export const TIER_ORDER: readonly Tier[] = ['red', 'needs-value', 'amber', 'green', 'info'];
+
+export type CheckName =
+  | 'envelope'
+  | 'wall gap'
+  | 'service gap'
+  | 'front access zone'
+  | 'access reach'
+  | 'access to each service'
+  | 'double banking'
+  | 'combination'
+  | 'future allowance'
+  | 'riser size'
+  | 'fit'
+  | 'drainage access';
+
+export interface CheckResult {
+  /** Unique within a riser. */
+  key: string;
+  check: CheckName;
+  title: string;
+  services: string[];
+  /** Level IDs where this applies. */
+  levels: string[];
+  achieved?: number;
+  recommended?: number;
+  practical?: number;
+  unit: string;
+  tier: Tier;
+  ruleIds: string[];
+  /** Every rulebook value behind recommended / practical. */
+  sources: ValueSource[];
+  /** For amber: what squeezing costs (the rule's note). */
+  note?: string;
+  /** The chain of rules and values, in words. */
+  why: string[];
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+}
+
+export interface Size {
+  w: number;
+  d: number;
+}
+
+/** Facts about a service the clearance rules need. */
+export interface ServiceFacts {
+  service: Service;
+  type: ServiceType;
+  /** Segregation classes (type classes plus material classes). */
+  classes: string[];
+  /** Insulation thickness used (0 = uninsulated). */
+  insulation: number;
+  // Ducts
+  /** W for DUC-01 to DUC-08: the duct's larger side, or the diameter (D3e). */
+  ductW?: number;
+  slipJoint?: boolean;
+  insulationMethod?: DuctInsulationMethod;
+  // Pipes
+  dn?: number;
+  od?: number;
+  material?: PipeMaterial;
+  joint?: PipeJoint;
+}
+
+/** Overall size of a service in plan (GEN-05), before it is placed. */
+export interface Envelope {
+  serviceId: string;
+  form: 'duct' | 'pipe';
+  round: boolean;
+  /** Duct outline or pipe outside diameter. */
+  body: Size;
+  /** Outline of the insulation (body + insulation), if insulated. */
+  insulated?: Size;
+  /** Overall envelope: body + insulation + joints. Gaps are measured from here. */
+  outer: Size;
+  facts: ServiceFacts;
+  /** Plain-English derivation. */
+  why: string[];
+  sources: ValueSource[];
+  ruleIds: string[];
+  /** Values the rulebook doesn't have yet. */
+  missing: { ruleId: string; what: string }[];
+  /** Input problems (e.g. size not given). */
+  errors: string[];
+}
+
+export interface PlacedService {
+  id: string;
+  envelope: Envelope;
+  /** Centre in plan. */
+  cx: number;
+  cy: number;
+  outer: Rect;
+  body: Rect;
+  insulated?: Rect;
+  /** Level IDs the service is present on. */
+  levels: string[];
+}
+
+export interface LevelPlan {
+  /** Level IDs sharing this configuration of services. */
+  levels: string[];
+  serviceIds: string[];
+}
+
+export interface RiserResult {
+  riserId: string;
+  mode: 'size' | 'check';
+  /** Internal size used for the plan: required (size mode) or existing (check mode). */
+  width: number;
+  depth: number;
+  /** Size mode: sizes at recommended and at practical (squeezed) values. */
+  sizeRecommended?: { width: number; depth: number };
+  sizePractical?: { width: number; depth: number };
+  services: PlacedService[];
+  /** Size mode: the same row at practical (squeezed) gaps, for the plan's "squeezed" view. */
+  practicalServices?: PlacedService[];
+  /** Row order along the back wall. */
+  order: string[];
+  /** Future allowance zone (hatched), if any. */
+  futureZone?: Rect;
+  /** Clear zone outside the door (dashed). */
+  frontZone?: { depth: number; tier: Tier };
+  configurations: LevelPlan[];
+  results: CheckResult[];
+  counts: Record<Tier, number>;
+  /** Worst tier of all results. */
+  status: Tier;
+}

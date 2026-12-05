@@ -1,0 +1,135 @@
+{
+  "format": "riser-project",
+  "schemaVersion": 1,
+  "details": {
+    "name": "B1 - small front-access wet riser",
+    "number": "BENCH-B1",
+    "client": "Benchmark",
+    "author": "Riser tool",
+    "date": "2026-12-04",
+    "notes": "SPEC 11 benchmark B1: 8 levels, fire-stopped, front access, size mode. Inputs chosen by the tool where the spec is silent: joints from the service type defaults (LTHW/CHW welded, DCWS press-fit, soil cast iron with couplings, sprinkler grooved); soil stack OD 110 (BS EN 877 DN100) entered as service data. Floor heights are placeholders (not used until Phase 3). Expected results provisional until Will reviews the first run."
+  },
+  "rules": {
+    "rulebook": {
+      "name": "Riser rulebook",
+      "version": "2026-12-04.2",
+      "layer": "built-in"
+    },
+    "overrides": []
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "ffl": 0,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L01",
+      "name": "Level 1",
+      "ffl": 3800,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L02",
+      "name": "Level 2",
+      "ffl": 7600,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L03",
+      "name": "Level 3",
+      "ffl": 11400,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L04",
+      "name": "Level 4",
+      "ffl": 15200,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L05",
+      "name": "Level 5",
+      "ffl": 19000,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L06",
+      "name": "Level 6",
+      "ffl": 22800,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    },
+    {
+      "id": "L07",
+      "name": "Level 7",
+      "ffl": 26600,
+      "floorToFloor": 3800,
+      "slabDepth": 300
+    }
+  ],
+  "risers": [
+    {
+      "id": "R1",
+      "name": "Wet riser",
+      "location": "Core A",
+      "mode": "size",
+      "fireStrategy": "fire-stopped",
+      "access": "front",
+      "ductCheck": "simple",
+      "services": [
+        {
+          "id": "LTHW-F",
+          "type": "lthw",
+          "dn": 50,
+          "label": "LTHW flow"
+        },
+        {
+          "id": "LTHW-R",
+          "type": "lthw",
+          "dn": 50,
+          "label": "LTHW return"
+        },
+        {
+          "id": "CHW-F",
+          "type": "chw",
+          "dn": 65,
+          "label": "CHW flow"
+        },
+        {
+          "id": "CHW-R",
+          "type": "chw",
+          "dn": 65,
+          "label": "CHW return"
+        },
+        {
+          "id": "DCWS",
+          "type": "dcws",
+          "od": 35,
+          "label": "Cold water"
+        },
+        {
+          "id": "SOIL",
+          "type": "soil",
+          "dn": 100,
+          "od": 110,
+          "label": "Soil stack",
+          "notes": "OD 110 = BS EN 877 DN100, entered as service data."
+        },
+        {
+          "id": "SPR",
+          "type": "sprinkler",
+          "dn": 80,
+          "label": "Sprinkler"
+        }
+      ]
+    }
+  ]
+}

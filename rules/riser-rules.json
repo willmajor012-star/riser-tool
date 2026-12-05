@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "meta": {
     "name": "Riser rulebook",
-    "version": "2026-12-04.1",
+    "version": "2026-12-04.2",
     "layer": "built-in",
     "units": "mm unless the rule's unit says otherwise",
     "tiers": {
@@ -1430,6 +1430,43 @@
       "infoOnly": false
     },
     {
+      "id": "DUC-25",
+      "topic": "Ductwork",
+      "rule": "Circular ducts with flanged joints (DUC-19): flange projection beyond the duct body",
+      "recommended": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "practical": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "fixed": "Physical size",
+      "unit": "mm per side",
+      "applies": {
+        "text": "Circular ducts, flanged",
+        "conditions": []
+      },
+      "note": "The Duct data table gives the Metu UF flange dimensions (L1, L2, L3) in the joint wording but no single projection. Until this has a value, a flanged circular duct is drawn at its diameter only and flagged.",
+      "source": "",
+      "clause": "",
+      "confidence": "C",
+      "engine": "joint envelope",
+      "status": "active",
+      "params": [],
+      "kind": "value",
+      "tighter": "smaller",
+      "tables": [],
+      "related": [
+        "DUC-19"
+      ],
+      "infoOnly": false
+    },
+    {
       "id": "PIP-01",
       "topic": "Pipework",
       "rule": "Gap between insulated pipes (insulation face to face)",
@@ -1896,6 +1933,118 @@
         "insulation_dhw_bs5422_2023"
       ],
       "related": [],
+      "infoOnly": false
+    },
+    {
+      "id": "PIP-12",
+      "topic": "Pipework",
+      "rule": "Cold water (DCWS / CWS) pipe insulation thickness",
+      "recommended": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "practical": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "fixed": "No",
+      "unit": "mm",
+      "applies": {
+        "text": "Insulated cold water pipes",
+        "conditions": []
+      },
+      "note": "The Insulation tab covers LTHW, CHW, DHW and ductwork, not cold water. Until this has a value, insulated cold water pipes are drawn without insulation and flagged.",
+      "source": "",
+      "clause": "",
+      "confidence": "C",
+      "engine": "insulation lookup",
+      "status": "active",
+      "params": [],
+      "kind": "value",
+      "tighter": "smaller",
+      "tables": [],
+      "related": [],
+      "infoOnly": false
+    },
+    {
+      "id": "PIP-13",
+      "topic": "Pipework",
+      "rule": "Uninsulated pipes with welded joints or mechanical couplings (e.g. cast iron soil, plastic drainage): gap from the pipe or coupling to the riser wall and to the next service",
+      "recommended": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "practical": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "fixed": "No",
+      "unit": "mm",
+      "applies": {
+        "text": "Uninsulated pipes not covered by PIP-03 to PIP-07",
+        "conditions": []
+      },
+      "note": "PIP-01 and PIP-02 cover insulated pipes, and PIP-03 to PIP-07 cover screwed, flanged, grooved and press-fit joints; nothing covers these. Until this has a value, the gap is flagged.",
+      "source": "",
+      "clause": "",
+      "confidence": "C",
+      "engine": "wall gap; pipe-pipe gap",
+      "status": "active",
+      "params": [],
+      "kind": "value",
+      "tighter": "smaller",
+      "tables": [],
+      "related": [
+        "PIP-03",
+        "PIP-07",
+        "PIP-01",
+        "PIP-02"
+      ],
+      "infoOnly": false
+    },
+    {
+      "id": "PIP-14",
+      "topic": "Pipework",
+      "rule": "Cast iron soil and drainage pipe couplings: projection beyond the pipe outside diameter",
+      "recommended": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "practical": {
+        "text": "",
+        "parsed": {
+          "kind": "blank"
+        }
+      },
+      "fixed": "Physical size",
+      "unit": "mm per side",
+      "applies": {
+        "text": "Cast iron pipes with couplings",
+        "conditions": []
+      },
+      "note": "Product size, needed for the overall envelope (GEN-05). Until this has a value, the envelope uses the pipe outside diameter only and is flagged.",
+      "source": "",
+      "clause": "",
+      "confidence": "C",
+      "engine": "joint envelope",
+      "status": "active",
+      "params": [],
+      "kind": "value",
+      "tighter": "smaller",
+      "tables": [],
+      "related": [
+        "GEN-05"
+      ],
       "infoOnly": false
     },
     {
@@ -7516,5 +7665,38 @@
       "confidence": "B"
     }
   ],
-  "changeLog": []
+  "changeLog": [
+    {
+      "when": "2026-12-04",
+      "target": "DUC-25",
+      "field": "rule",
+      "old": "",
+      "new": "added (needs a value)",
+      "reason": "Phase 1 engine needs the flange projection of flanged circular ducts for the overall envelope (GEN-05). Not in the rulebook."
+    },
+    {
+      "when": "2026-12-04",
+      "target": "PIP-12",
+      "field": "rule",
+      "old": "",
+      "new": "added (needs a value)",
+      "reason": "Phase 1 engine needs a cold water insulation thickness (benchmark B1 has insulated DCWS). Not in the Insulation tab."
+    },
+    {
+      "when": "2026-12-04",
+      "target": "PIP-13",
+      "field": "rule",
+      "old": "",
+      "new": "added (needs a value)",
+      "reason": "Phase 1 engine needs a gap for uninsulated soil and drainage stacks (benchmark B1 has a cast iron soil stack). Not in the rulebook."
+    },
+    {
+      "when": "2026-12-04",
+      "target": "PIP-14",
+      "field": "rule",
+      "old": "",
+      "new": "added (needs a value)",
+      "reason": "Phase 1 engine needs the coupling size of cast iron stacks for the overall envelope (GEN-05). Not in the rulebook."
+    }
+  ]
 }

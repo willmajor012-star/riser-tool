@@ -25,9 +25,11 @@ describe('the built-in rulebook', () => {
     expect(messages(validateRulebook(builtIn, { builtIn }), 'error')).toEqual([]);
   });
 
-  it('warns only about the Fixed = Yes rules whose practical differs (open question for Will)', () => {
+  it('warns only about the Fixed = Yes rules whose practical differs (open question for Will) and the rules that need a value', () => {
     const w = validateRulebook(builtIn, { builtIn }).filter((i) => i.severity === 'warning');
-    expect(w.map((i) => i.ruleId)).toEqual(['ELE-13', 'REF-10', 'FIR-08', 'FIR-09', 'FIR-10', 'FIR-11', 'ACC-08']);
+    const added = ['DUC-25', 'PIP-12', 'PIP-13', 'PIP-14'];
+    expect(w.filter((i) => !added.includes(i.ruleId!)).map((i) => i.ruleId)).toEqual(['ELE-13', 'REF-10', 'FIR-08', 'FIR-09', 'FIR-10', 'FIR-11', 'ACC-08']);
+    for (const id of added) expect(w.filter((i) => i.ruleId === id).every((i) => /needs a value/.test(i.message)), id).toBe(true);
   });
 });
 
@@ -68,12 +70,12 @@ describe('import validation', () => {
 
   it('flags unknown (new) IDs as information-only, and badly formed IDs as errors', () => {
     const issues = importEdited((rows) => {
-      rows.push(['DUC-25', 'Ductwork', 'A new rule', 150, 100, 'No', 'mm', 'Somewhere', '', 'Own practice', '', 'C', 'none', 'active', '']);
-      rows.push(['duct 26', 'Ductwork', 'Another', 1, 1, 'No', 'mm', '', '', '', '', 'A', '', 'active', '']);
+      rows.push(['DUC-26', 'Ductwork', 'A new rule', 150, 100, 'No', 'mm', 'Somewhere', '', 'Own practice', '', 'C', 'none', 'active', '']);
+      rows.push(['duct 27', 'Ductwork', 'Another', 1, 1, 'No', 'mm', '', '', '', '', 'A', '', 'active', '']);
     });
-    expect(issues.some((i) => i.ruleId === 'DUC-25' && i.severity === 'warning' && i.message.startsWith('New rule'))).toBe(true);
-    expect(issues.some((i) => i.ruleId === 'DUC-25' && /needs a value/.test(i.message))).toBe(true);
-    expect(messages(issues, 'error')).toContain("The ID 'duct 26' should look like DUC-25 (letters, a dash, two digits).");
+    expect(issues.some((i) => i.ruleId === 'DUC-26' && i.severity === 'warning' && i.message.startsWith('New rule'))).toBe(true);
+    expect(issues.some((i) => i.ruleId === 'DUC-26' && /needs a value/.test(i.message))).toBe(true);
+    expect(messages(issues, 'error')).toContain("The ID 'duct 27' should look like DUC-25 (letters, a dash, two digits).");
   });
 
   it('shows blank values as "needs a value"', () => {

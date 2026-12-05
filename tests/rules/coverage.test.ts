@@ -1,23 +1,25 @@
 /**
  * Rule coverage (SPEC 5.4, CLAUDE.md non-negotiable 1).
  *
- * Active now:
  *  - Engine code may not contain a numeric literal that could be a clearance.
  *    Only 0 and 1 are allowed, or a line marked "// not-a-rule: <reason>"
  *    (e.g. a unit conversion). Every other number must come from the rulebook.
  *  - Every rule ID the engine registers exists in the rulebook.
  *  - Every table a rule points to exists.
- *
- * Pending until the engine exists (Phase 1 onwards):
- *  - Every active rule in a covered topic is used by the engine or marked
- *    "information only".
- *  - Every value in a check result is linked to a rule ID.
+ *  - Every active rule in a covered topic is checked by the engine, marked
+ *    "information only", or listed as deferred to a later phase.
+ *  - Every rule ID in a check result is registered for that check, and every
+ *    value a result quotes resolves to its rule, parameter, wording or table
+ *    cell in the rulebook (run on the benchmark and example projects).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { ENGINE_COVERED_TOPICS, ENGINE_RULE_USAGE } from '../../src/engine/rule-usage.ts';
+import { runProject } from '../../src/engine/index.ts';
+import { ENGINE_COVERED_TOPICS, ENGINE_DEFERRED, ENGINE_RULE_USAGE } from '../../src/engine/rule-usage.ts';
+import type { ServiceLibrary, ValueSource } from '../../src/engine/types.ts';
+import type { Project } from '../../src/project/schema.ts';
 import { loadBuiltIn } from '../../src/rules/builtin.ts';
 
 const builtIn = loadBuiltIn();
@@ -76,16 +78,93 @@ describe('rule links', () => {
 });
 
 describe('rule coverage', () => {
-  const engineReady = ENGINE_COVERED_TOPICS.length > 0;
+  /** Being cited by a combination row doesn't count as being checked. */
+  const checked = new Set(ENGINE_RULE_USAGE.filter((u) => u.check !== 'combination').flatMap((u) => u.ruleIds));
+  const deferred = new Set(ENGINE_DEFERRED.map((d) => d.ruleId));
 
-  it.skipIf(!engineReady)('every active rule in a covered topic is used by the engine or marked information only', () => {
-    const used = new Set(ENGINE_RULE_USAGE.flatMap((u) => u.ruleIds));
+  it('every active rule in a covered topic is checked, information only, or deferred to a named phase', () => {
     const uncovered = builtIn.rules
       .filter((r) => r.status === 'active' && ENGINE_COVERED_TOPICS.includes(r.topic))
-      .filter((r) => !used.has(r.id) && !r.infoOnly)
+      .filter((r) => !checked.has(r.id) && !r.infoOnly && !deferred.has(r.id))
       .map((r) => r.id);
     expect(uncovered).toEqual([]);
   });
 
-  it.todo('every value in an engine check result is linked to a rule ID (needs the Phase 1 engine)');
+  it('deferred rules exist, are in covered topics, say why, and are not also checked', () => {
+    const byId = new Map(builtIn.rules.map((r) => [r.id, r]));
+    const bad = ENGINE_DEFERRED.filter((d) => !byId.has(d.ruleId) || !ENGINE_COVERED_TOPICS.includes(byId.get(d.ruleId)!.topic) || !d.why.trim() || checked.has(d.ruleId)).map((d) => d.ruleId);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('every value in a check result is linked to the rulebook', () => {
+  const library = JSON.parse(readFileSync('rules/service-types.json', 'utf8')) as ServiceLibrary;
+  const combos = new Set(builtIn.combinations.map((c) => c.id));
+  const registered = new Map(ENGINE_RULE_USAGE.map((u) => [u.check, new Set(u.ruleIds)]));
+  const byId = new Map(builtIn.rules.map((r) => [r.id, r]));
+  const tables = new Map(builtIn.tables.map((t) => [t.id, t]));
+
+  const numbersIn = (v: unknown): number[] => (typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(numbersIn) : []);
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+
+  function resolves(s: ValueSource, project: Project): string | null {
+    if (s.kind === 'input') {
+      return project.risers.some((r) => r.services.some((x) => x.id === s.serviceId)) ? null : `input from unknown service ${s.serviceId}`;
+    }
+    const rule = byId.get(s.ruleId);
+    if (!rule) return `unknown rule ${s.ruleId}`;
+    switch (s.kind) {
+      case 'rule': {
+        const field = s.field === 'practical' && rule.practical.parsed.kind === 'same-as-recommended' ? 'recommended' : s.field;
+        return numbersIn(rule[field].parsed).some((n) => near(n, s.value)) ? null : `${s.ruleId} ${s.field} is not ${s.value}`;
+      }
+      case 'param':
+        return rule.params.some((p) => p.key === s.param && near(p.value, s.value)) ? null : `${s.ruleId} has no parameter ${s.param} = ${s.value}`;
+      case 'condition':
+        return rule.applies.conditions.some((c) => c.subject === s.subject && near(c.value, s.value)) ? null : `${s.ruleId} has no condition ${s.subject} ${s.value}`;
+      case 'table': {
+        const t = tables.get(s.table);
+        if (!t) return `unknown table ${s.table}`;
+        if (!rule.tables.includes(s.table)) return `${s.ruleId} doesn't point to table ${s.table}`;
+        const ci = t.columns.findIndex((c) => c.key === s.column);
+        const cell = t.rows[s.row]?.[ci];
+        return ci >= 0 && numbersIn(typeof cell === 'string' ? cell.match(/-?\d+(?:\.\d+)?/g)?.map(Number) : cell).some((n) => near(n, s.value)) ? null : `${s.table} row ${s.row} ${s.column} is not ${s.value}`;
+      }
+    }
+  }
+
+  const projects: [string, (p: Project) => Project][] = [
+    ['tests/benchmarks/B1.riser.json', (p) => p],
+    ['tests/benchmarks/B3.riser.json', (p) => p],
+    ['examples/mixed-riser.riser.json', (p) => p],
+    ['examples/mixed-riser.riser.json', (p) => ({ ...p, risers: p.risers.map((r) => ({ ...r, ductCheck: 'annex-b' as const })) })],
+  ];
+
+  it.each(projects.map(([f, tweak], i) => [`${f}${i === 3 ? ' (Annex B)' : ''}`, f, tweak] as const))('%s', (_label, file, tweak) => {
+    const project = tweak(JSON.parse(readFileSync(file, 'utf8')) as Project);
+    const run = runProject(project, builtIn, library);
+    const problems: string[] = [];
+    for (const r of run.risers) {
+      for (const c of r.results) {
+        const reg = registered.get(c.check);
+        if (!reg) problems.push(`${c.key}: check '${c.check}' isn't registered in rule-usage.ts`);
+        for (const id of c.ruleIds) {
+          const ok = c.check === 'combination' && id.startsWith('CMB-') ? combos.has(id) : !!reg?.has(id);
+          if (!ok) problems.push(`${c.key}: ${id} isn't registered for '${c.check}'`);
+        }
+        for (const s of c.sources) {
+          const why = resolves(s, project);
+          if (why) problems.push(`${c.key}: ${why}`);
+        }
+        if ((c.recommended !== undefined || c.practical !== undefined) && !c.ruleIds.length) problems.push(`${c.key}: quotes a value but names no rule`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('every rulebook combination is mapped to service classes, and every mapping names a real combination', () => {
+    const mapped = new Set(Object.keys(library.combinations));
+    expect([...combos].filter((id) => !mapped.has(id))).toEqual([]);
+    expect([...mapped].filter((id) => !combos.has(id))).toEqual([]);
+  });
 });

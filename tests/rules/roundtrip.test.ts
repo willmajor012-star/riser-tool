@@ -43,14 +43,15 @@ describe('Excel round trip', () => {
     expect(doc).toEqual(builtIn);
   });
 
-  it('keeps the tabs and the Rules columns A to M of the Sheet', () => {
+  it('keeps the tabs and the column headings of the Sheet', () => {
     const model = readXlsx(writeXlsx(rulebookToWorkbook(builtIn)));
     const seed = readXlsx(readFileSync('rules/riser-rulebook.xlsx'));
     expect(model.sheets.map((s) => s.name)).toEqual(seed.sheets.map((s) => s.name));
     const header = (m: WorkbookModel, tab: string) => m.sheets.find((s) => s.name === tab)!.rows[0]!;
-    expect(header(model, 'Rules').slice(0, 13)).toEqual(header(seed, 'Rules'));
+    expect(header(model, 'Rules')).toEqual(header(seed, 'Rules'));
     expect(header(model, 'Rules').slice(13)).toEqual(['Status', 'Parameters']);
-    expect(header(model, 'Combinations').slice(0, 7)).toEqual(header(seed, 'Combinations'));
+    expect(header(model, 'Combinations')).toEqual(header(seed, 'Combinations'));
+    expect(header(model, 'Combinations').slice(7)).toEqual(['ID']);
   });
 
   it('lays the table tabs out cell for cell as in the Sheet', () => {

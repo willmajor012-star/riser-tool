@@ -1,0 +1,462 @@
+{
+  "status": "provisional - awaiting Will's review",
+  "note": "Engine output saved for comparison. Change status to \"locked\" once reviewed.",
+  "risers": [
+    {
+      "riser": "R1",
+      "mode": "size",
+      "size": {
+        "width": 1527,
+        "depth": 261
+      },
+      "squeezed": {
+        "width": 1412,
+        "depth": 211
+      },
+      "order": [
+        "LTHW-F",
+        "LTHW-R",
+        "DCWS",
+        "CHW-F",
+        "CHW-R",
+        "SOIL",
+        "SPR"
+      ],
+      "status": "needs-value",
+      "counts": {
+        "red": 0,
+        "needs-value": 6,
+        "amber": 0,
+        "green": 22,
+        "info": 9
+      },
+      "results": [
+        {
+          "key": "env:LTHW-F",
+          "tier": "info",
+          "achieved": 160,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "env:LTHW-R",
+          "tier": "info",
+          "achieved": 160,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "env:CHW-F",
+          "tier": "info",
+          "achieved": 156,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "env:CHW-R",
+          "tier": "info",
+          "achieved": 156,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04",
+            "PIP-11"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "env:DCWS",
+          "tier": "needs-value",
+          "achieved": 35,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-12"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "env:SOIL",
+          "tier": "needs-value",
+          "achieved": 110,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-14"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "env:SPR",
+          "tier": "info",
+          "achieved": 89,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-05",
+            "PIP-04"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "size",
+          "tier": "info",
+          "achieved": 1527,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-02",
+            "GEN-04"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gap:LTHW-F:LTHW-R",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-01"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gap:LTHW-R:DCWS",
+          "tier": "green",
+          "achieved": 75,
+          "recommended": 75,
+          "practical": 75,
+          "rules": [
+            "PIP-01",
+            "PIP-07"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gap:DCWS:CHW-F",
+          "tier": "green",
+          "achieved": 75,
+          "recommended": 75,
+          "practical": 75,
+          "rules": [
+            "PIP-07",
+            "PIP-01"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gap:CHW-F:CHW-R",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-01"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gap:CHW-R:SOIL",
+          "tier": "needs-value",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-01",
+            "PIP-13"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gap:SOIL:SPR",
+          "tier": "needs-value",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 50,
+          "rules": [
+            "PIP-13",
+            "PIP-06"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:LTHW-F:left",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:LTHW-F:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:LTHW-F:front",
+          "tier": "green",
+          "achieved": 51,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:LTHW-R:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:LTHW-R:front",
+          "tier": "green",
+          "achieved": 51,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:DCWS:back",
+          "tier": "green",
+          "achieved": 30,
+          "recommended": 30,
+          "practical": 30,
+          "rules": [
+            "PIP-07"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:DCWS:front",
+          "tier": "green",
+          "achieved": 196,
+          "recommended": 30,
+          "practical": 30,
+          "rules": [
+            "PIP-07"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:CHW-F:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:CHW-F:front",
+          "tier": "green",
+          "achieved": 55,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:CHW-R:back",
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:CHW-R:front",
+          "tier": "green",
+          "achieved": 55,
+          "recommended": 50,
+          "practical": 25,
+          "rules": [
+            "PIP-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:SOIL:back",
+          "tier": "needs-value",
+          "achieved": 0,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "PIP-13"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:SOIL:front",
+          "tier": "needs-value",
+          "achieved": 151,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "PIP-13"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:SPR:right",
+          "tier": "green",
+          "achieved": 260,
+          "recommended": 60.55,
+          "practical": 60.55,
+          "rules": [
+            "PIP-06"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:SPR:back",
+          "tier": "green",
+          "achieved": 61,
+          "recommended": 60.55,
+          "practical": 60.55,
+          "rules": [
+            "PIP-06"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "wall:SPR:front",
+          "tier": "green",
+          "achieved": 112,
+          "recommended": 60.55,
+          "practical": 60.55,
+          "rules": [
+            "PIP-06"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "cmb:CMB-01",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "CMB-01",
+            "SEG-01"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gen04",
+          "tier": "green",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-04"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "gen01",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "GEN-01"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "front",
+          "tier": "info",
+          "achieved": null,
+          "recommended": 690,
+          "practical": 600,
+          "rules": [
+            "ACC-04",
+            "PIP-08"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "acc10",
+          "tier": "green",
+          "achieved": 196,
+          "recommended": 600,
+          "practical": 690,
+          "rules": [
+            "ACC-10"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "future",
+          "tier": "green",
+          "achieved": 15,
+          "recommended": 15,
+          "practical": 10,
+          "rules": [
+            "GEN-02"
+          ],
+          "levels": 8
+        },
+        {
+          "key": "pip10",
+          "tier": "info",
+          "achieved": null,
+          "recommended": null,
+          "practical": null,
+          "rules": [
+            "PIP-10"
+          ],
+          "levels": 8
+        }
+      ]
+    }
+  ]
+}
