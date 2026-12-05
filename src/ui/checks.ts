@@ -1,0 +1,58 @@
+/** Checks panel (SPEC 8.3): every result, worst first, with its rules and "why". */
+import type { CheckResult, Tier } from '../engine/types.ts';
+import { el, levelRange, mm } from './dom.ts';
+import { TIER_LABEL, tierChip } from './risers-tab.ts';
+import { view } from './state.ts';
+
+const GROUPS: Tier[] = ['red', 'needs-value', 'amber', 'green', 'info'];
+
+export function ruleChip(id: string): HTMLElement {
+  return el(
+    'button',
+    {
+      class: 'rule-chip',
+      title: `Show ${id} in the rulebook`,
+      onclick: () =>
+        view((s) => {
+          s.tab = 'rules';
+          s.rulesFilter = id;
+        }),
+    },
+    id,
+  );
+}
+
+function values(r: CheckResult): string {
+  const u = r.unit === '%' ? '%' : r.unit === 'mm' ? ' mm' : '';
+  const parts: string[] = [];
+  if (r.achieved !== undefined) parts.push(`actual ${mm(r.achieved)}${u}`);
+  if (r.recommended !== undefined) parts.push(`recommended ${mm(r.recommended)}`);
+  if (r.practical !== undefined && r.practical !== r.recommended) parts.push(`practical ${mm(r.practical)}`);
+  return parts.join(' · ');
+}
+
+export function checksPanel(results: CheckResult[], allLevels: string[], highlight: (ids: string[]) => void): HTMLElement {
+  const groups = GROUPS.map((t) => {
+    const items = results.filter((r) => r.tier === t);
+    if (!items.length) return null;
+    const list = items.map((r) =>
+      el(
+        'div',
+        { class: `check t-${t}`, 'data-key': r.key, onmouseenter: () => highlight(r.services), onmouseleave: () => highlight([]) },
+        el('div', { class: 'check-title' }, r.title),
+        values(r) ? el('div', { class: 'check-values' }, values(r)) : null,
+        el(
+          'div',
+          { class: 'check-meta' },
+          ...r.ruleIds.map(ruleChip),
+          r.levels.length && r.levels.length < allLevels.length ? el('span', { class: 'levels' }, levelRange(r.levels, allLevels)) : null,
+        ),
+        r.note && (t === 'amber' || t === 'red') ? el('div', { class: 'check-note' }, el('strong', {}, 'What squeezing costs: '), r.note) : null,
+        r.why.length ? el('details', { class: 'why' }, el('summary', {}, 'Why'), el('ul', {}, ...r.why.map((w) => el('li', {}, w)))) : null,
+      ),
+    );
+    return el('details', { class: `group g-${t}`, open: t !== 'green' && t !== 'info', 'data-testid': `group-${t}` }, el('summary', {}, tierChip(t), ` ${items.length} ${items.length === 1 ? 'item' : 'items'}`), ...list);
+  });
+  const counts = GROUPS.filter((t) => t !== 'info').map((t) => tierChip(t, `${results.filter((r) => r.tier === t).length} ${TIER_LABEL[t].toLowerCase()}`));
+  return el('div', { class: 'checks', 'data-testid': 'checks' }, el('div', { class: 'check-counts' }, ...counts), ...groups);
+}

@@ -1,113 +1,127 @@
 /**
- * Phase 0 placeholder page: shows the build version, the design-aid note, and a
- * read-only preview of the built-in rulebook so the migration can be checked.
- * The rules editor itself arrives in Phase 2.
+ * Riser tool - app shell: header, file menu, tabs and the design-aid note.
+ * Phase 1: project and levels, risers, riser editor (plan and checks) for
+ * ductwork and pipework, and a read-only rulebook.
  */
 import './ui/styles.css';
-import { loadBuiltIn } from './rules/builtin.ts';
-import { needsValue } from './rules/validate.ts';
-import { describeValue } from './rules/values.ts';
-import type { Rule } from './rules/schema.ts';
+import { projectFromJson, projectToJson } from './project/io.ts';
+import { DESIGN_AID_NOTE } from './ui/constants.ts';
+import { download, el } from './ui/dom.ts';
+import { EXAMPLES } from './ui/examples.ts';
+import { projectTab } from './ui/project-tab.ts';
+import { riserTab } from './ui/riser-tab.ts';
+import { risersTab } from './ui/risers-tab.ts';
+import { rulebookTab } from './ui/rulebook-tab.ts';
+import { blankProject, builtIn, library, openProject, projectIssues, setRenderer, state, view, type Tab } from './ui/state.ts';
 
-export const DESIGN_AID_NOTE = "Design aid - verify against current standards and manufacturers' data.";
+export { DESIGN_AID_NOTE };
 
 function displayVersion(v: string): string {
   const [major = '0', minor = '0', patch = '0'] = v.split('.');
   return `v${major}.${minor}${patch !== '0' ? `.${patch}` : ''}`;
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  for (const c of children) e.append(c);
-  return e;
+const version = displayVersion(__APP_VERSION__);
+
+function fileName(): string {
+  const d = state.project.details;
+  const base = [d.number, d.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'riser-project';
+  return `${base}.riser.json`;
 }
 
-function howRead(r: Rule): string {
-  const rec = describeValue(r.recommended.parsed);
-  const same = String(r.practical.text) === String(r.recommended.text);
-  const parts = [same ? rec : `${rec} / ${describeValue(r.practical.parsed)}`];
-  if (r.applies.conditions.length) parts.push(`applies when ${r.applies.conditions.map((c) => `${c.subject} ${c.op} ${c.prefix ?? ''}${c.value}${c.suffix ? ` ${c.suffix}` : ''}`).join(', ')}`);
-  if (r.tighter === 'larger') parts.push('larger is tighter');
-  return parts.join('; ');
+function openFile(): void {
+  const input = el('input', { type: 'file', accept: '.json,application/json', 'data-testid': 'open-input' });
+  input.addEventListener('change', async () => {
+    const f = input.files?.[0];
+    input.remove();
+    if (!f) return;
+    const { project, issues } = projectFromJson(await f.text(), library);
+    if (!project) view((s) => (s.message = { kind: 'error', text: `Couldn't open ${f.name}.`, issues }));
+    else openProject(project, issues.length ? { kind: 'warning', text: `Opened ${f.name}, with warnings.`, issues } : { kind: 'info', text: `Opened ${f.name}.` });
+  });
+  input.style.display = 'none';
+  document.body.append(input);
+  input.click();
 }
+
+function header(): HTMLElement {
+  const examples = el(
+    'select',
+    {
+      'aria-label': 'Open an example',
+      'data-testid': 'examples',
+      onchange: (e: Event) => {
+        const sel = e.target as HTMLSelectElement;
+        const ex = EXAMPLES.find((x) => x.id === sel.value);
+        sel.value = '';
+        if (!ex) return;
+        if (!confirm(`Open the example "${ex.label}"? It replaces the project on screen (save it first if you need it).`)) return;
+        const { project, issues } = projectFromJson(JSON.stringify(ex.data), library);
+        if (project) openProject(project, { kind: 'info', text: `Opened example: ${ex.label}.` });
+        else view((s) => (s.message = { kind: 'error', text: 'The example could not be opened.', issues }));
+      },
+    },
+    el('option', { value: '' }, 'Examples...'),
+    ...EXAMPLES.map((x) => el('option', { value: x.id }, x.label)),
+  );
+  return el(
+    'header',
+    {},
+    el('h1', {}, 'Riser tool'),
+    el('span', { class: 'version', 'data-testid': 'version' }, version),
+    el('span', { class: 'project-name', 'data-testid': 'project-name' }, state.project.details.name),
+    el(
+      'div',
+      { class: 'file-menu' },
+      el('button', { onclick: () => confirm('Start a new, empty project? Save the current one first if you need it.') && openProject(blankProject(), { kind: 'info', text: 'New project started.' }) }, 'New'),
+      el('button', { onclick: openFile, 'data-testid': 'open' }, 'Open...'),
+      el('button', { class: 'primary', onclick: () => download(fileName(), projectToJson(state.project)), 'data-testid': 'save' }, 'Save'),
+      examples,
+    ),
+  );
+}
+
+function messageBar(): HTMLElement | null {
+  const m = state.message;
+  const warnings = projectIssues();
+  if (!m && !warnings.length) return null;
+  const list = [...(m?.issues ?? []), ...(m?.issues ? [] : warnings)];
+  return el(
+    'div',
+    { class: `message m-${m?.kind ?? 'warning'}`, 'data-testid': 'message' },
+    el('span', {}, m?.text ?? 'Check these project inputs:'),
+    list.length ? el('ul', {}, ...list.map((i) => el('li', {}, `${i.where}: ${i.message}`))) : null,
+    m ? el('button', { class: 'icon', 'aria-label': 'Dismiss', onclick: () => view((s) => (s.message = null)) }, '✕') : null,
+  );
+}
+
+const TABS: [Tab, string][] = [
+  ['project', 'Project'],
+  ['risers', 'Risers'],
+  ['riser', 'Riser editor'],
+  ['rules', 'Rulebook'],
+];
 
 function render(root: HTMLElement): void {
-  const book = loadBuiltIn();
-  const version = displayVersion(__APP_VERSION__);
-  document.title = `Riser tool ${version}`;
-
-  const header = el('header', {}, el('h1', {}, 'Riser tool'), el('span', { class: 'version', 'data-testid': 'version' }, version), el('span', { class: 'phase' }, 'Phase 0 - set-up build (rulebook only, no riser checks yet)'));
-  const note = el('p', { class: 'disclaimer', 'data-testid': 'design-aid' }, DESIGN_AID_NOTE);
-
-  const active = book.rules.filter((r) => r.status === 'active').length;
-  const needing = book.rules.filter(needsValue).length;
-  const withParams = book.rules.filter((r) => r.params.length).length;
-  const card = (n: number | string, l: string, id: string) => el('div', { class: 'card', 'data-testid': id }, el('div', { class: 'n' }, String(n)), el('div', { class: 'l' }, l));
-  const cards = el(
-    'div',
-    { class: 'cards' },
-    card(book.rules.length, `rules (${active} active)`, 'rule-count'),
-    card(book.tables.length, 'tables', 'table-count'),
-    card(book.combinations.length, 'combination rows', 'combination-count'),
-    card(withParams, 'rules with parameters from their wording', 'param-count'),
-    card(needing, 'rules that need a value', 'needs-value-count'),
-  );
-
-  const filter = el('input', { type: 'search', placeholder: 'Filter by ID, topic or wording', 'aria-label': 'Filter rules' });
-  const count = el('span', { class: 'count' });
-  const tbody = el('tbody');
-  const cols = ['ID', 'Topic', 'Rule', 'Recommended', 'Practical min', 'Unit', 'Fixed', 'Conf.', 'How the tool reads it', 'Parameters'];
-  const table = el('table', { 'data-testid': 'rules-table' }, el('thead', {}, el('tr', {}, ...cols.map((c) => el('th', {}, c)))), tbody);
-
-  const rows = book.rules.map((r) => {
-    const params = el('td', {}, ...r.params.map((p) => el('span', { class: 'tag', title: p.label }, `${p.key} = ${p.value}${p.unit && p.unit !== '-' ? ` ${p.unit}` : ''}`)));
-    const tr = el(
-      'tr',
-      { class: r.fixed === 'Yes' ? 'fixed-yes' : '' },
-      el('td', { class: 'id' }, r.id),
-      el('td', {}, r.topic),
-      el('td', {}, r.rule),
-      el('td', {}, String(r.recommended.text)),
-      el('td', {}, String(r.practical.text)),
-      el('td', {}, r.unit),
-      el('td', {}, r.fixed),
-      el('td', {}, r.confidence),
-      el('td', { class: 'read' }, howRead(r)),
-      params,
-    );
-    tbody.append(tr);
-    return { tr, text: `${r.id} ${r.topic} ${r.rule} ${r.note}`.toLowerCase() };
-  });
-
-  const applyFilter = () => {
-    const q = filter.value.trim().toLowerCase();
-    let shown = 0;
-    for (const { tr, text } of rows) {
-      const show = !q || text.includes(q);
-      tr.style.display = show ? '' : 'none';
-      if (show) shown++;
-    }
-    count.textContent = `${shown} of ${rows.length} rules shown`;
-  };
-  filter.addEventListener('input', applyFilter);
-  applyFilter();
-
-  const main = el(
-    'main',
-    {},
-    el('p', { class: 'help' }, `Built-in rulebook: ${book.meta.name}, version ${book.meta.version}. Read-only preview so you can check how each value was read. Pink rows are Fixed = Yes. The rules editor, company rulebook and project overrides come in Phase 2.`),
-    cards,
-    el('h2', {}, 'Rules'),
-    el('div', { class: 'toolbar' }, filter, count),
-    el('div', { class: 'table-wrap' }, table),
-  );
-  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook ${book.meta.version}.`);
-  root.replaceChildren(header, note, main, footer);
+  document.title = `Riser tool ${version} - ${state.project.details.name}`;
+  const tabs = el('nav', { class: 'tabs', role: 'tablist' }, ...TABS.map(([id, label]) => el('button', { role: 'tab', 'aria-selected': String(state.tab === id), class: state.tab === id ? 'on' : '', onclick: () => view((s) => (s.tab = id)) }, label)));
+  const content = state.tab === 'project' ? projectTab() : state.tab === 'risers' ? risersTab() : state.tab === 'riser' ? riserTab() : rulebookTab();
+  const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook ${builtIn.meta.version}. Phase 1: ductwork and pipework checks; electrical, refrigerant, fire and slab openings follow in Phase 3.`);
+  const scroll = { x: window.scrollX, y: window.scrollY };
+  root.replaceChildren(header(), el('p', { class: 'disclaimer', 'data-testid': 'design-aid' }, DESIGN_AID_NOTE), tabs, messageBar() ?? '', el('main', { class: `tab-${state.tab}` }, content), footer);
+  window.scrollTo(scroll.x, scroll.y);
 }
 
 const root = document.getElementById('app');
 if (root) {
+  setRenderer(() => {
+    try {
+      render(root);
+    } catch (e) {
+      root.textContent = `The tool hit a problem: ${(e as Error).message}`;
+      console.error(e);
+    }
+  });
   try {
     render(root);
   } catch (e) {

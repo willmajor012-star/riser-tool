@@ -48,12 +48,16 @@ const FLAGS: Record<string, string> = {
   'OUT-01': 'D2: larger is tighter',
   'OUT-03': 'D2: larger is tighter (max area)',
   'VEN-02': "D9: 'Table 1' is BS 8313's, not a tab; bands taken from wording",
-  'SEG-03': 'D8: conflicts with CMB-11 for toxic services',
+  'SEG-03': 'D8: both stand (SEG-03 inside a duct, CMB-11 next to one)',
+  'DUC-25': 'Added in Phase 1: needs a value',
+  'PIP-12': 'Added in Phase 1: needs a value',
+  'PIP-13': 'Added in Phase 1: needs a value',
+  'PIP-14': 'Added in Phase 1: needs a value',
 };
 
 const COMBINATION_FLAGS: Record<string, string> = {
   'CMB-04': 'D7: same 25 as ELE-01 / REF-12',
-  'CMB-11': 'D8: SEG-03 says prohibited',
+  'CMB-11': 'D8: needs justification; SEG-03 covers toxic services inside ducts',
   'CMB-12': "D8: 'Independent' read as advisory",
   'CMB-15': 'D8: ELE-13 now has the distances',
   'CMB-17': 'D8: horizontal runs (out of scope v1)',

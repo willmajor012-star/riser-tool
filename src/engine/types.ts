@@ -204,6 +204,8 @@ export interface RiserResult {
   order: string[];
   /** Future allowance zone (hatched), if any. */
   futureZone?: Rect;
+  /** Size mode: the future allowance zone in the squeezed view. */
+  practicalFutureZone?: Rect;
   /** Clear zone outside the door (dashed). */
   frontZone?: { depth: number; tier: Tier };
   configurations: LevelPlan[];

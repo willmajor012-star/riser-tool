@@ -1,16 +1,18 @@
 # Rules migration report
 
-Phase 0, 4 December 2026. Rulebook: Riser rulebook, version 2026-12-04.1.
+Phase 0, 4 December 2026; decisions updated 5 December 2026 (Phase 1). Rulebook: Riser rulebook, version 2026-12-04.2.
 
 ## 1. In short
 
 - All of `riser-rules.json` has moved into the new rulebook format: **122 rules, 19 combination rows, 18 tables, 12 sources, 8 to-check items and the Key.**
 - **No values were changed.** A test compares every rule, combination, table cell, source and to-check item against the untouched original (kept at `rules/original/riser-rules.original.json`) and fails if anything differs.
 - **Your Excel rulebook (`rules/riser-rulebook.xlsx`) imports to exactly the same rulebook.** It was already identical to the JSON; a test now keeps it that way.
-- Nothing needed a new rule, and no rule is confidence C or blank, so **nothing shows as "needs a value"** today.
-- There are **9 questions for you** in section 2. D1 to D3 affect Phase 1; D4 to D9 can wait for Phase 3. Each has my proposal, so "agree" is a valid answer.
+- Phase 0 needed no new rule. **Phase 1 added four** the engine needs but the rulebook didn't have (DUC-25, PIP-12, PIP-13, PIP-14): confidence C, values blank, shown as "needs a value" until you fill them in. They are the only rules added; nothing else changed.
+- Section 2's questions are now answered except **D4** (still open). Outcomes are in `docs/decisions.md`.
 
 ## 2. Decisions for you
+
+> **Update, 5 December 2026:** D1 to D3 and D5 to D9 are decided (D1 done in the Excel file; D2 needs no change; D6 to D9 decided by Claude as proposed). **D4 is still open** - re-explained in plain English in `docs/decisions.md`. The text below is kept as it was asked.
 
 ### Needed before Phase 1 (ductwork and pipework)
 
@@ -168,6 +170,7 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | DUC-22 | 4000 | 4000 | number 4000 | value, larger is tighter | tables: duct_vertical_bearers | D2: larger is tighter (max centres) |
 | DUC-23 | See rule | See rule | reference | structured-text | param large_duct_over = 900 mm (from rule)<br>param every_floors = 10 floors (from rule)<br>tables: duct_access_panels | 'See rule' read as a pointer to its own wording |
 | DUC-24 | 3 m / 400x300 | 3 m / 400x300 | number 3 (m) + size 400 x 300 | structured-text |  |  |
+| DUC-25 |  |  | blank - needs a value | value | mentions: DUC-19 | Added in Phase 1: needs a value |
 
 **Pipework**
 
@@ -184,6 +187,9 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | PIP-09 | 450 | 300 | number 450 / number 300 | value |  |  |
 | PIP-10 | Rodding access | Rodding access | wording only | structured-text |  |  |
 | PIP-11 | Insulation tab | Insulation tab | reference | table | tables: insulation_pipe_bs5422_2023_mineral_wool, insulation_dhw_bs5422_2023 |  |
+| PIP-12 |  |  | blank - needs a value | value |  | Added in Phase 1: needs a value |
+| PIP-13 |  |  | blank - needs a value | value | mentions: PIP-03, PIP-07, PIP-01, PIP-02 | Added in Phase 1: needs a value |
+| PIP-14 |  |  | blank - needs a value | value | mentions: GEN-05 | Added in Phase 1: needs a value |
 
 **Valves and fittings**
 
@@ -296,7 +302,7 @@ ELE-15 is two ranges, so it has no direction (see D5).
 |---|---|---|---|---|---|---|
 | SEG-01 | Not adjacent | Not adjacent | wording only | structured-text |  |  |
 | SEG-02 | Restricted | Restricted | wording only | structured-text |  |  |
-| SEG-03 | Prohibited | Prohibited | wording only | structured-text |  | D8: conflicts with CMB-11 for toxic services |
+| SEG-03 | Prohibited | Prohibited | wording only | structured-text |  | D8: both stand (SEG-03 inside a duct, CMB-11 next to one) |
 | SEG-04 | Separate | Insulated | wording only / wording only | structured-text |  |  |
 | SEG-05 | Separate | Separate | wording only | structured-text |  |  |
 | SEG-06 | Extra space | Extra space | wording only | structured-text |  |  |
@@ -333,7 +339,7 @@ IDs CMB-01 to CMB-19 are new (the rows had none). "Check type" is how the engine
 | CMB-08 | Flammable gas | Any other service | Needs justification | - | needs-justification | SEG-02 |  |
 | CMB-09 | Flammable gas | Air ducts | Prohibited inside ducts | - | prohibited | SEG-03 |  |
 | CMB-10 | Oxidising gases (e.g. oxygen) | Oil or flammable lines | Avoid exposure to leaks | - | needs-justification |  |  |
-| CMB-11 | Toxic or corrosive | Air ducts | Avoid unless precautions | - | needs-justification | SEG-03 | D8: SEG-03 says prohibited |
+| CMB-11 | Toxic or corrosive | Air ducts | Avoid unless precautions | - | needs-justification | SEG-03 | D8: needs justification; SEG-03 covers toxic services inside ducts |
 | CMB-12 | Kitchen extract | Other air ducts | Independent | - | advisory | FIR-15, DUC-24 | D8: 'Independent' read as advisory |
 | CMB-13 | Fume cupboard extract | Other services | Segregate if appropriate | - | advisory | SEG-05 |  |
 | CMB-14 | Flues | Other services | Separate duct where practical | - | advisory | SEG-04 |  |

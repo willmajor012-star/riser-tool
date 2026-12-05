@@ -138,6 +138,7 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
   let placed: PlacedService[];
   let order: string[];
   let futureZone: Rect | undefined;
+  let practicalFutureZone: Rect | undefined;
   let sizeRecommended: RiserResult['sizeRecommended'];
   let sizePractical: RiserResult['sizePractical'];
   let practicalPlaced: PlacedService[] | undefined;
@@ -159,6 +160,7 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
     sizeRecommended = { width, depth };
     sizePractical = { width: grow(prac.rowLength), depth: Math.ceil(prac.depth) };
     if (width > rec.rowLength) futureZone = { x: rec.rowLength, y: 0, w: width - rec.rowLength, d: depth };
+    if (sizePractical.width > prac.rowLength) practicalFutureZone = { x: prac.rowLength, y: 0, w: sizePractical.width - prac.rowLength, d: sizePractical.depth };
     const sizeWhy = [
       ...rec.why,
       `Future allowance ${fmt(future)}% of ${fmt(rec.rowLength)} added along the wall (GEN-02, decision D16): width ${fmt(width)}.`,
@@ -314,6 +316,7 @@ export function runRiser(project: Project, riser: Riser, ctx: EngineContext): Ri
     practicalServices: practicalPlaced,
     order,
     futureZone,
+    practicalFutureZone,
     frontZone,
     configurations: configs,
     results: list,
