@@ -1,0 +1,29 @@
+{
+  "name": "riser-tool",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Building services riser sizing and checking tool - single offline HTML file.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsc --noEmit && vitest run",
+    "smoke": "vite build && playwright test --trace off",
+    "migrate-rules": "node scripts/migrate-rules.ts",
+    "rulebook-xlsx": "node scripts/write-rulebook-xlsx.ts",
+    "report": "node scripts/write-migration-report.ts",
+    "benchmarks:update": "UPDATE_BENCHMARKS=1 vitest run tests/benchmarks"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tarikjabiri/dxf": "^2.10.1",
+    "@types/node": "^22.20.7",
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.1",
+    "pdf-lib": "^1.17.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

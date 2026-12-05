@@ -1,0 +1,151 @@
+{
+  "format": "riser-project",
+  "schemaVersion": 1,
+  "details": {
+    "name": "Example - mixed services riser",
+    "number": "EX-1",
+    "client": "Example",
+    "author": "Riser tool",
+    "date": "2026-12-04",
+    "notes": "An example to try the tool with ductwork and pipework (not a benchmark). Sizes are illustrative."
+  },
+  "rules": {
+    "rulebook": {
+      "name": "Riser rulebook",
+      "version": "2026-12-05.2",
+      "layer": "built-in"
+    },
+    "overrides": []
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "ffl": 0,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L01",
+      "name": "Level 1",
+      "ffl": 4000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L02",
+      "name": "Level 2",
+      "ffl": 8000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L03",
+      "name": "Level 3",
+      "ffl": 12000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L04",
+      "name": "Level 4",
+      "ffl": 16000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L05",
+      "name": "Level 5",
+      "ffl": 20000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L06",
+      "name": "Level 6",
+      "ffl": 24000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L07",
+      "name": "Level 7",
+      "ffl": 28000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L08",
+      "name": "Level 8",
+      "ffl": 32000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    },
+    {
+      "id": "L09",
+      "name": "Level 9",
+      "ffl": 36000,
+      "floorToFloor": 4000,
+      "slabDepth": 300
+    }
+  ],
+  "risers": [
+    {
+      "id": "R1",
+      "name": "Mixed riser",
+      "location": "Core A",
+      "mode": "size",
+      "fireStrategy": "protected-shaft",
+      "access": "auto",
+      "ductCheck": "simple",
+      "maxWidth": 3200,
+      "maxDepth": 1100,
+      "services": [
+        {
+          "id": "SA-1",
+          "type": "supply",
+          "shape": "rect",
+          "width": 800,
+          "depth": 500,
+          "label": "Supply air"
+        },
+        {
+          "id": "EA-1",
+          "type": "extract",
+          "shape": "rect",
+          "width": 800,
+          "depth": 400,
+          "label": "Extract air"
+        },
+        {
+          "id": "FA-1",
+          "type": "fresh-air",
+          "shape": "circular",
+          "diameter": 400,
+          "label": "Fresh air",
+          "lastLevel": "L05"
+        },
+        {
+          "id": "LTHW-F",
+          "type": "lthw",
+          "dn": 80
+        },
+        {
+          "id": "LTHW-R",
+          "type": "lthw",
+          "dn": 80
+        },
+        {
+          "id": "CHW-F",
+          "type": "chw",
+          "dn": 100
+        },
+        {
+          "id": "CHW-R",
+          "type": "chw",
+          "dn": 100
+        }
+      ]
+    }
+  ]
+}

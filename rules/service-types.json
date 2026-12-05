@@ -1,0 +1,800 @@
+{
+  "format": "riser-service-types",
+  "version": "2026-12-05.2",
+  "note": "Service type library (SPEC 4). Data, not code: which insulation table and column each service uses, its default material and joint, its segregation classes for the Combinations tab, and refrigerant safety classes. No clearance values live here - those are all in the rulebook. Class 'vent-exempt' marks the contents BS 8313 lets a small duct (VEN-01) go unventilated.",
+  "defaults": {
+    "pressureClass": "A",
+    "pn": 16,
+    "note": "Used where a service doesn't say: duct pressure class Low (A); flanged steel pipe PN16 (decision D13)."
+  },
+  "types": [
+    {
+      "id": "supply",
+      "name": "Supply air duct",
+      "short": "SA",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#2e7dd1",
+      "capacity": "air"
+    },
+    {
+      "id": "extract",
+      "name": "Extract air duct",
+      "short": "EA",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#d4a017",
+      "capacity": "air"
+    },
+    {
+      "id": "fresh-air",
+      "name": "Fresh air duct",
+      "short": "FA",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#3aa76d",
+      "capacity": "air"
+    },
+    {
+      "id": "exhaust",
+      "name": "Exhaust air duct",
+      "short": "EXH",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#8a6d3b",
+      "capacity": "air"
+    },
+    {
+      "id": "kitchen-extract",
+      "name": "Kitchen extract duct",
+      "short": "KE",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "kitchen-extract",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#a0522d",
+      "capacity": "air"
+    },
+    {
+      "id": "smoke-extract",
+      "name": "Smoke extract duct",
+      "short": "SE",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "smoke-extract",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#555555",
+      "capacity": "air"
+    },
+    {
+      "id": "fume-extract",
+      "name": "Fume cupboard extract duct",
+      "short": "FE",
+      "discipline": "ductwork",
+      "form": "duct",
+      "classes": [
+        "air-duct",
+        "fume-extract"
+      ],
+      "insulated": false,
+      "insulation": {
+        "rule": "DUC-21"
+      },
+      "insulationMethod": "after-clad",
+      "colour": "#7b3f9e",
+      "capacity": "air"
+    },
+    {
+      "id": "lthw",
+      "name": "LTHW (heating)",
+      "short": "LTHW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "hot-pipe",
+        "hot-service",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "table": "insulation_pipe_bs5422_2023_mineral_wool",
+        "key": "od",
+        "columns": [
+          "lthw_enhanced_15b"
+        ]
+      },
+      "material": "steel",
+      "joint": "welded",
+      "colour": "#c62828",
+      "capacity": "water"
+    },
+    {
+      "id": "chw",
+      "name": "CHW (chilled water)",
+      "short": "CHW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "chilled-water",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "table": "insulation_pipe_bs5422_2023_mineral_wool",
+        "key": "od",
+        "columns": [
+          "chw_cond_t5",
+          "chw_gain_t5"
+        ]
+      },
+      "material": "steel",
+      "joint": "welded",
+      "colour": "#1565c0",
+      "capacity": "water"
+    },
+    {
+      "id": "condenser",
+      "name": "Condenser water",
+      "short": "CDW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#00838f",
+      "capacity": "water"
+    },
+    {
+      "id": "dhw",
+      "name": "DHW / HWS (domestic hot water)",
+      "short": "DHW",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "hot-pipe",
+        "hot-service",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "table": "insulation_dhw_bs5422_2023",
+        "key": "nominal",
+        "columns": [
+          "enhanced_19b"
+        ]
+      },
+      "material": "copper",
+      "joint": "press-fit",
+      "colour": "#e65100",
+      "capacity": "water"
+    },
+    {
+      "id": "dcws",
+      "name": "DCWS / CWS (cold water)",
+      "short": "DCWS",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "cold-water"
+      ],
+      "insulated": true,
+      "insulation": {
+        "table": "insulation_pipe_bs5422_2023_mineral_wool",
+        "key": "od",
+        "columns": [
+          "chw_cond_t10"
+        ],
+        "cite": "PIP-12"
+      },
+      "material": "copper",
+      "joint": "press-fit",
+      "colour": "#0288d1",
+      "capacity": "water"
+    },
+    {
+      "id": "gas",
+      "name": "Natural gas",
+      "short": "GAS",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "flammable-gas",
+        "flammable"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "welded",
+      "colour": "#f9a825"
+    },
+    {
+      "id": "sprinkler",
+      "name": "Sprinkler",
+      "short": "SPR",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#d32f2f"
+    },
+    {
+      "id": "dry-riser",
+      "name": "Dry riser",
+      "short": "DRY",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#b71c1c"
+    },
+    {
+      "id": "wet-riser",
+      "name": "Wet riser",
+      "short": "WET",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet"
+      ],
+      "insulated": false,
+      "material": "steel",
+      "joint": "grooved",
+      "colour": "#b71c1c"
+    },
+    {
+      "id": "soil",
+      "name": "Soil",
+      "short": "SOIL",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "material": "cast-iron",
+      "joint": "coupling",
+      "colour": "#6d4c41"
+    },
+    {
+      "id": "waste",
+      "name": "Waste",
+      "short": "WASTE",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "material": "plastic",
+      "joint": "solvent",
+      "colour": "#8d6e63"
+    },
+    {
+      "id": "rainwater",
+      "name": "Rainwater",
+      "short": "RWP",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "material": "cast-iron",
+      "joint": "coupling",
+      "colour": "#546e7a"
+    },
+    {
+      "id": "condensate",
+      "name": "Condensate",
+      "short": "COND",
+      "discipline": "pipework",
+      "form": "pipe",
+      "classes": [
+        "pipe",
+        "wet",
+        "drainage",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "material": "plastic",
+      "joint": "solvent",
+      "colour": "#78909c"
+    },
+    {
+      "id": "vrf",
+      "name": "VRF refrigerant pipes (on tray)",
+      "short": "VRF",
+      "discipline": "refrigerant",
+      "form": "vrf",
+      "classes": [
+        "pipe",
+        "refrigerant",
+        "vent-exempt"
+      ],
+      "insulated": true,
+      "insulation": {
+        "rule": "REF-03"
+      },
+      "material": "copper",
+      "colour": "#00897b"
+    },
+    {
+      "id": "busbar",
+      "name": "Rising busbar",
+      "short": "BB",
+      "discipline": "electrical",
+      "form": "busbar",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "electrical-equipment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#6a1b9a"
+    },
+    {
+      "id": "power-tray",
+      "name": "Cable tray (power)",
+      "short": "PT",
+      "discipline": "electrical",
+      "form": "tray",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#8e24aa"
+    },
+    {
+      "id": "power-ladder",
+      "name": "Cable ladder (power)",
+      "short": "PL",
+      "discipline": "electrical",
+      "form": "ladder",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#7b1fa2"
+    },
+    {
+      "id": "trunking",
+      "name": "Cable trunking (power)",
+      "short": "TRK",
+      "discipline": "electrical",
+      "form": "trunking",
+      "classes": [
+        "electrical",
+        "cable",
+        "power-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#ab47bc"
+    },
+    {
+      "id": "distribution-board",
+      "name": "Distribution board / panel",
+      "short": "DB",
+      "discipline": "electrical",
+      "form": "panel",
+      "classes": [
+        "electrical",
+        "electrical-equipment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#4a148c"
+    },
+    {
+      "id": "data-tray",
+      "name": "Data / telecom tray",
+      "short": "DT",
+      "discipline": "containment",
+      "form": "tray",
+      "classes": [
+        "electrical",
+        "cable",
+        "data-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#3949ab"
+    },
+    {
+      "id": "comms-trunking",
+      "name": "Trunking (data, BMS, fire alarm)",
+      "short": "CT",
+      "discipline": "containment",
+      "form": "trunking",
+      "classes": [
+        "electrical",
+        "cable",
+        "data-cable",
+        "containment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#5c6bc0"
+    }
+  ],
+  "materialClasses": {
+    "plastic": {
+      "whenClass": "drainage",
+      "add": [
+        "plastic-drainage"
+      ]
+    }
+  },
+  "combinations": {
+    "CMB-01": {
+      "a": [
+        "hot-pipe"
+      ],
+      "b": [
+        "chilled-water"
+      ]
+    },
+    "CMB-02": {
+      "a": [
+        "hot-pipe"
+      ],
+      "b": [
+        "plastic-drainage"
+      ]
+    },
+    "CMB-03": {
+      "a": [
+        "hot-pipe"
+      ],
+      "b": [
+        "cable"
+      ]
+    },
+    "CMB-04": {
+      "a": [
+        "pipe"
+      ],
+      "b": [
+        "cable",
+        "containment"
+      ]
+    },
+    "CMB-05": {
+      "a": [
+        "wet"
+      ],
+      "b": [
+        "electrical-equipment"
+      ]
+    },
+    "CMB-06": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "flammable",
+        "cold-water",
+        "hot-service"
+      ]
+    },
+    "CMB-07": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "electrical-equipment",
+        "cable"
+      ]
+    },
+    "CMB-08": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "*"
+      ]
+    },
+    "CMB-09": {
+      "a": [
+        "flammable-gas"
+      ],
+      "b": [
+        "air-duct"
+      ]
+    },
+    "CMB-10": {
+      "a": [
+        "oxidising-gas"
+      ],
+      "b": [
+        "oil",
+        "flammable"
+      ]
+    },
+    "CMB-11": {
+      "a": [
+        "toxic",
+        "corrosive"
+      ],
+      "b": [
+        "air-duct"
+      ]
+    },
+    "CMB-12": {
+      "a": [
+        "kitchen-extract"
+      ],
+      "b": [
+        "air-duct"
+      ]
+    },
+    "CMB-13": {
+      "a": [
+        "fume-extract"
+      ],
+      "b": [
+        "*"
+      ]
+    },
+    "CMB-14": {
+      "a": [
+        "flue"
+      ],
+      "b": [
+        "*"
+      ]
+    },
+    "CMB-15": {
+      "a": [
+        "data-cable"
+      ],
+      "b": [
+        "power-cable"
+      ]
+    },
+    "CMB-16": {
+      "a": [
+        "refrigerant-a2l"
+      ],
+      "b": [
+        "pipe",
+        "cable"
+      ]
+    },
+    "CMB-17": {
+      "infoOnly": "About horizontal runs, which are out of scope in v1 (decision D8)."
+    },
+    "CMB-18": {
+      "infoOnly": "About horizontal runs, which are out of scope in v1 (decision D8)."
+    },
+    "CMB-19": {
+      "present": [
+        "power-cable"
+      ]
+    }
+  },
+  "refrigerants": {
+    "note": "Safety class of each refrigerant (BS EN 378-1 / ISO 817). A2L and A3 are flammable: REF-13 and CMB-16 apply.",
+    "classes": {
+      "R410A": "A1",
+      "R407C": "A1",
+      "R134a": "A1",
+      "R513A": "A1",
+      "R744": "A1",
+      "R32": "A2L",
+      "R454B": "A2L",
+      "R1234yf": "A2L",
+      "R1234ze": "A2L",
+      "R290": "A3"
+    }
+  },
+  "spare": {
+    "note": "Spare capacity (SPEC 6.10): for each kind, the sizes tried, largest first. The answer is the largest that still fits beside the services already in the riser, with the gaps the rulebook asks for. These are sizes to try, not clearances: edit freely.",
+    "probes": [
+      {
+        "id": "duct",
+        "label": "insulated supply duct",
+        "type": "supply",
+        "count": 1,
+        "sizes": [
+          {
+            "width": 1200,
+            "depth": 600
+          },
+          {
+            "width": 1000,
+            "depth": 500
+          },
+          {
+            "width": 800,
+            "depth": 500
+          },
+          {
+            "width": 800,
+            "depth": 400
+          },
+          {
+            "width": 600,
+            "depth": 400
+          },
+          {
+            "width": 500,
+            "depth": 300
+          },
+          {
+            "width": 400,
+            "depth": 300
+          },
+          {
+            "width": 300,
+            "depth": 200
+          },
+          {
+            "width": 200,
+            "depth": 150
+          }
+        ]
+      },
+      {
+        "id": "pipes",
+        "label": "insulated LTHW pipes",
+        "type": "lthw",
+        "count": 2,
+        "sizes": [
+          {
+            "dn": 150
+          },
+          {
+            "dn": 125
+          },
+          {
+            "dn": 100
+          },
+          {
+            "dn": 80
+          },
+          {
+            "dn": 65
+          },
+          {
+            "dn": 50
+          },
+          {
+            "dn": 40
+          },
+          {
+            "dn": 32
+          },
+          {
+            "dn": 25
+          },
+          {
+            "dn": 20
+          }
+        ]
+      },
+      {
+        "id": "tray",
+        "label": "power cable tray",
+        "type": "power-tray",
+        "count": 1,
+        "sizes": [
+          {
+            "width": 600
+          },
+          {
+            "width": 450
+          },
+          {
+            "width": 300
+          },
+          {
+            "width": 225
+          },
+          {
+            "width": 150
+          },
+          {
+            "width": 100
+          }
+        ]
+      }
+    ]
+  }
+}

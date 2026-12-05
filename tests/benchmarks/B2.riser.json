@@ -1,0 +1,288 @@
+{
+  "format": "riser-project",
+  "schemaVersion": 1,
+  "details": {
+    "name": "B2 - mixed walk-in riser",
+    "number": "B2",
+    "client": "Benchmark",
+    "author": "Riser tool",
+    "date": "2026-12-05",
+    "notes": "SPEC 11 benchmark B2: mixed walk-in riser, 12 levels, protected shaft. Inputs Claude chose are listed in tests/benchmarks/README.md."
+  },
+  "rules": {
+    "rulebook": {
+      "name": "Riser rulebook",
+      "version": "2026-12-05.2",
+      "layer": "built-in"
+    },
+    "overrides": []
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "ffl": 0,
+      "floorToFloor": 4500,
+      "slabDepth": 300,
+      "ceilingVoid": 900
+    },
+    {
+      "id": "L01",
+      "name": "Level 1",
+      "ffl": 4500,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L02",
+      "name": "Level 2",
+      "ffl": 8300,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L03",
+      "name": "Level 3",
+      "ffl": 12100,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L04",
+      "name": "Level 4",
+      "ffl": 15900,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L05",
+      "name": "Level 5",
+      "ffl": 19700,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L06",
+      "name": "Level 6",
+      "ffl": 23500,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L07",
+      "name": "Level 7",
+      "ffl": 27300,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L08",
+      "name": "Level 8",
+      "ffl": 31100,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L09",
+      "name": "Level 9",
+      "ffl": 34900,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L10",
+      "name": "Level 10",
+      "ffl": 38700,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    },
+    {
+      "id": "L11",
+      "name": "Level 11",
+      "ffl": 42500,
+      "floorToFloor": 3800,
+      "slabDepth": 300,
+      "ceilingVoid": 700
+    }
+  ],
+  "risers": [
+    {
+      "id": "R3",
+      "name": "Mixed walk-in riser",
+      "location": "Core C",
+      "mode": "size",
+      "fireStrategy": "protected-shaft",
+      "access": "walk-in",
+      "ductCheck": "simple",
+      "door": {
+        "width": 900,
+        "height": 2100,
+        "swing": "out"
+      },
+      "services": [
+        {
+          "id": "SA",
+          "type": "supply",
+          "shape": "rect",
+          "width": 1000,
+          "depth": 500,
+          "label": "Supply air",
+          "branches": {
+            "at": "every",
+            "damper": true
+          }
+        },
+        {
+          "id": "EA",
+          "type": "extract",
+          "shape": "rect",
+          "width": 1000,
+          "depth": 500,
+          "label": "Extract air",
+          "insulation": {
+            "mode": "insulated"
+          },
+          "branches": {
+            "at": "every",
+            "damper": true
+          }
+        },
+        {
+          "id": "LTHW-F",
+          "type": "lthw",
+          "dn": 100,
+          "label": "LTHW flow",
+          "branches": {
+            "at": "every",
+            "valves": true
+          }
+        },
+        {
+          "id": "LTHW-R",
+          "type": "lthw",
+          "dn": 100,
+          "label": "LTHW return",
+          "branches": {
+            "at": "every",
+            "valves": true
+          }
+        },
+        {
+          "id": "CHW-F",
+          "type": "chw",
+          "dn": 100,
+          "label": "CHW flow",
+          "branches": {
+            "at": "every",
+            "valves": true
+          }
+        },
+        {
+          "id": "CHW-R",
+          "type": "chw",
+          "dn": 100,
+          "label": "CHW return",
+          "branches": {
+            "at": "every",
+            "valves": true
+          }
+        },
+        {
+          "id": "VRF-1",
+          "type": "vrf",
+          "label": "VRF system 1 (heat recovery)",
+          "systems": [
+            {
+              "name": "VRF-1",
+              "kind": "heat-recovery",
+              "refrigerant": "R410A",
+              "liquid": 15.88,
+              "gas": 28.58,
+              "hpGas": 22.22
+            }
+          ],
+          "branches": {
+            "at": "every",
+            "kit": "joint"
+          }
+        },
+        {
+          "id": "VRF-2",
+          "type": "vrf",
+          "label": "VRF system 2 (heat recovery)",
+          "systems": [
+            {
+              "name": "VRF-2",
+              "kind": "heat-recovery",
+              "refrigerant": "R410A",
+              "liquid": 15.88,
+              "gas": 28.58,
+              "hpGas": 22.22
+            }
+          ],
+          "branches": {
+            "at": "every",
+            "kit": "joint"
+          }
+        },
+        {
+          "id": "VRF-3",
+          "type": "vrf",
+          "label": "VRF system 3 (heat recovery)",
+          "systems": [
+            {
+              "name": "VRF-3",
+              "kind": "heat-recovery",
+              "refrigerant": "R410A",
+              "liquid": 12.7,
+              "gas": 22.22,
+              "hpGas": 19.05
+            }
+          ],
+          "branches": {
+            "at": "every",
+            "kit": "joint"
+          }
+        },
+        {
+          "id": "BB",
+          "type": "busbar",
+          "rating": 1600,
+          "label": "Rising busbar 1600 A",
+          "branches": {
+            "at": "every",
+            "tapOff": true
+          }
+        },
+        {
+          "id": "PT-1",
+          "type": "power-tray",
+          "width": 300,
+          "label": "Power tray 1"
+        },
+        {
+          "id": "PT-2",
+          "type": "power-tray",
+          "width": 300,
+          "label": "Power tray 2"
+        },
+        {
+          "id": "DT",
+          "type": "data-tray",
+          "width": 300,
+          "label": "Data tray"
+        }
+      ]
+    }
+  ]
+}
