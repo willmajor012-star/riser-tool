@@ -160,6 +160,8 @@ function ductCapacity(s: Service, levels: string[], ctx: EngineContext): { servi
 interface Bore {
   /** DN for steel, OD for copper. */
   nominal: number;
+  /** Outside diameter, mm. */
+  od: number;
   bore: number;
   sources: ValueSource[];
 }
@@ -172,7 +174,7 @@ function bores(material: string, ctx: EngineContext): Bore[] {
           const n = R.cell('CAP-02', table, i, key);
           const od = R.cell('CAP-02', table, i, 'od_mm');
           const w = R.cell('CAP-02', table, i, 'wall_mm');
-          return n && od && w ? [{ nominal: n.value, bore: od.value - w.value - w.value, sources: [od.source, w.source] }] : [];
+          return n && od && w ? [{ nominal: n.value, od: od.value, bore: od.value - w.value - w.value, sources: [od.source, w.source] }] : [];
         })
       : [];
   if (material === 'steel') return read('steel_pipe_wall_en10255', 'dn');
@@ -218,11 +220,15 @@ function pipeCapacity(s: Service, material: string, levels: string[], ctx: Engin
     return { service: s, result: { ...b, key: `cap:${s.id}`, title: `${s.id}: ${flow} l/s - sizing from flow covers steel and copper pipes; enter the size`, unit: '-', tier: 'info', ruleIds: ['CAP-02'], sources: [], why: ['The rulebook has bore tables for steel (BS EN 10255) and copper (BS EN 1057) only.'] } };
   }
   const req = R.requirement('CAP-02', 'Pressure drop (CAP-02)');
+  // A size you give is checked, not replaced: copper by OD, steel by DN, or steel by the OD you entered (the plan draws that OD).
+  const odOnly = material !== 'copper' && s.dn == null && s.od !== undefined;
   const nominalGiven = material === 'copper' ? s.od : (s.dn ?? undefined);
-  if (nominalGiven !== undefined) {
-    const row = table.find((x) => x.nominal === nominalGiven);
+  if (nominalGiven !== undefined || odOnly) {
+    const tol = 0.5; // not-a-rule: matching an entered OD to the table, mm
+    const row = odOnly ? table.find((x) => Math.abs(x.od - s.od!) <= tol) : table.find((x) => x.nominal === nominalGiven);
+    const given = odOnly ? `${s.od} mm OD` : label(nominalGiven!);
     if (!row) {
-      return { service: s, result: { ...b, key: `cap:${s.id}`, title: `${s.id}: ${flow} l/s in ${label(nominalGiven)} - not checked: no bore for this size in the Pipe data wall tables`, unit: '-', tier: 'info', ruleIds: ['CAP-02'], sources: [], why: [] } };
+      return { service: s, result: { ...b, key: `cap:${s.id}`, title: `${s.id}: ${flow} l/s in ${given} - not checked: no bore for this size in the Pipe data wall tables`, unit: '-', tier: 'info', ruleIds: ['CAP-02'], sources: [], why: [] } };
     }
     const h = hydraulics(flow, row.bore, material, ctx);
     const lim = velocityLimit(row.nominal, ctx);

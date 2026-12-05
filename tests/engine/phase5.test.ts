@@ -81,6 +81,18 @@ describe('pipe size from flow (CAP-02)', () => {
     expect(cap(run([{ id: 'CHW', type: 'chw', flow: 12, dn: 100 }]), 'CHW').tier).toBe('green');
   });
 
+  it('checks a steel pipe entered by its outside diameter instead of resizing it', () => {
+    // 21.3 OD is DN15: 10 l/s is far too much for it, and the plan keeps the 21.3 OD.
+    const r = run([{ id: 'H', type: 'lthw', flow: 10, od: 21.3 }]);
+    expect(r.sized.H).toBeUndefined();
+    expect(cap(r, 'H').tier).toBe('red');
+    expect(r.services.find((p) => p.id === 'H')!.envelope.facts.service.dn).toBeUndefined();
+    // An OD that isn't in the table is not checked, and not resized either.
+    const odd = run([{ id: 'H', type: 'lthw', flow: 1, od: 50 }]);
+    expect(odd.sized.H).toBeUndefined();
+    expect(cap(odd, 'H').title).toContain('not checked');
+  });
+
   it('applies the lower velocity limit up to the size threshold', () => {
     // 2.5 l/s in DN50 is about 1.1 m/s, over the 1.0 m/s limit for 50 and below, so DN65.
     expect(run([{ id: 'LTHW', type: 'lthw', flow: 2.5 }]).sized.LTHW).toBe('DN65');

@@ -1,7 +1,7 @@
 # Changelog
 
 ## v0.5 - 5 December 2026 (Phase 5)
-Drawings now export as a Bluebeam-ready PDF (A3 plans per floor arrangement, sections, schedule and checks; every service and zone is a markup you can move, restyle and count, on layers by discipline and zone type, with scales Bluebeam measures in mm) and as a DXF in millimetres with the same sheets and layers. Ducts and pipes can be sized from airflow or flow, each riser has a Stage 1-2 outline area check, and the Excel checks keep decimals for m/s, Pa/m and m2 (decisions D69-D75).
+Drawings now export as a Bluebeam-ready PDF (A3 plans per floor arrangement, sections, schedule and checks; every service and zone is a markup you can move, restyle and count, on layers by discipline and zone type, with scales Bluebeam measures in mm) and as a DXF in millimetres with the same sheets and layers. Ducts and pipes can be sized from airflow or flow, each riser has a Stage 1-2 outline area check, and the Excel checks keep decimals for m/s, Pa/m and m2 (decisions D69-D75). Review fixes: a steel pipe entered by its outside diameter is now checked rather than resized, and clearing a tested fire-stopping spacing returns it to the rulebook value.
 
 ## v0.4 - 5 December 2026 (Phase 4)
 The plan is now a sandbox: drag a service and it locks where you drop it, with every check updating as you drag; move it to the back or a side wall, nudge it with the arrow keys, or unlock it. Walk-in risers can have services on both side walls facing a walkway; the tool shows spare capacity (the largest extra duct, pipes and tray that still fit) and, when the services don't fit the architect's limits, offers the other arrangement, two ways to split the riser and a squeeze list (decisions D58-D68).

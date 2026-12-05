@@ -267,6 +267,14 @@ test('electrical and refrigerant services can be added; a tested fire-stopping s
   await expect(page.getByTestId('opening-line')).not.toHaveText(before ?? '');
   await expect(page.getByTestId('tested-system')).toContainText('in use: Example batt system');
 
+  // Clearing a spacing and applying another puts the cleared one back to the rulebook value.
+  await page.locator('[data-field=tested-FIR-08]').fill('');
+  await page.locator('[data-field=tested-FIR-09]').fill('40');
+  await page.getByTestId('apply-tested').click();
+  await expect(page.getByTestId('message')).toContainText('FIR-09');
+  await expect(page.locator('[data-field=tested-FIR-08]')).toHaveValue('');
+  await expect(page.locator('[data-field=tested-FIR-09]')).toHaveValue('40');
+
   expect(errors).toEqual([]);
   expect(outside).toEqual([]);
 });

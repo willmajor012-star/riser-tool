@@ -190,7 +190,8 @@ function testedSystem(): HTMLElement {
       });
       if (!made.length) return void (err.textContent = 'Enter at least one spacing from the system’s test evidence.');
       changeRules(`using the tested fire-stopping system ${reference}`, (s) => {
-        s.project.rules.overrides = [...s.project.rules.overrides.filter((o) => !(o.field === 'recommended' && made.some((m) => m.ruleId === o.ruleId))), ...made];
+        // The form replaces every seal spacing it shows: a field left blank goes back to the rulebook value.
+        s.project.rules.overrides = [...s.project.rules.overrides.filter((o) => !(o.field === 'recommended' && (current.has(o.ruleId) || made.some((m) => m.ruleId === o.ruleId)))), ...made];
         s.message = { kind: 'info', text: `Seal spacings from "${reference}" saved as project overrides (${made.map((m) => m.ruleId).join(', ')}). They apply to every fire-stopped riser in this project.` };
       });
     } catch (e) {
