@@ -57,13 +57,14 @@ for (const name of ['B1', 'B3']) {
 }
 
 describe('benchmark key results', () => {
-  it('B1: wet riser sized in one row, hot and chilled kept apart, missing values flagged', () => {
+  it('B1: wet riser sized in one row, hot and chilled kept apart, cold water insulated, soil couplings allowed for', () => {
     const [r] = run('B1');
-    expect(r!.size).toEqual({ width: 1527, depth: 261 });
+    expect(r!.size).toEqual({ width: 1596, depth: 270 });
     expect(r!.order).toEqual(['LTHW-F', 'LTHW-R', 'DCWS', 'CHW-F', 'CHW-R', 'SOIL', 'SPR']);
     expect(r!.counts.red).toBe(0);
-    const needs = new Set(r!.results.filter((c) => c.tier === 'needs-value').flatMap((c) => c.rules));
-    for (const id of ['PIP-12', 'PIP-13', 'PIP-14']) expect(needs).toContain(id);
+    expect(r!.counts['needs-value']).toBe(0);
+    const cited = new Set(r!.results.flatMap((c) => c.rules));
+    for (const id of ['PIP-12', 'PIP-13', 'PIP-14']) expect(cited).toContain(id);
   });
 
   it('B3: existing riser - new CHW fits squeezed, deep services need walk-in access', () => {

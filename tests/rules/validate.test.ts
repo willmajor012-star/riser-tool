@@ -25,11 +25,14 @@ describe('the built-in rulebook', () => {
     expect(messages(validateRulebook(builtIn, { builtIn }), 'error')).toEqual([]);
   });
 
-  it('warns only about the Fixed = Yes rules whose practical differs (open question for Will) and the rules that need a value', () => {
+  it('warns only about ELE-13 (Fixed = Yes with a smaller practical: two cases, handled in Phase 3 per D5)', () => {
     const w = validateRulebook(builtIn, { builtIn }).filter((i) => i.severity === 'warning');
-    const added = ['DUC-25', 'PIP-12', 'PIP-13', 'PIP-14'];
-    expect(w.filter((i) => !added.includes(i.ruleId!)).map((i) => i.ruleId)).toEqual(['ELE-13', 'REF-10', 'FIR-08', 'FIR-09', 'FIR-10', 'FIR-11', 'ACC-08']);
-    for (const id of added) expect(w.filter((i) => i.ruleId === id).every((i) => /needs a value/.test(i.message)), id).toBe(true);
+    expect(w.map((i) => i.ruleId)).toEqual(['ELE-13']);
+  });
+
+  it("doesn't warn about Fixed = Yes rules whose practical is the tested system's value (D4)", () => {
+    const w = validateRulebook(builtIn, { builtIn }).filter((i) => i.severity === 'warning');
+    expect(w.some((i) => /^FIR-/.test(i.ruleId ?? ''))).toBe(false);
   });
 });
 

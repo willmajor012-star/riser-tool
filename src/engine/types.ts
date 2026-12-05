@@ -10,7 +10,7 @@ import type { DuctInsulationMethod, PipeJoint, PipeMaterial, Service } from '../
 
 export type InsulationSource =
   | { rule: string }
-  | { table: string; key: 'od' | 'nominal'; columns: string[] };
+  | { table: string; key: 'od' | 'nominal'; columns: string[]; /** Rule cited for the lookup (default PIP-11). */ cite?: string };
 
 export interface ServiceType {
   id: string;

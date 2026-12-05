@@ -22,16 +22,25 @@ describe('pipe envelopes', () => {
     expect(e.why.join(' ')).toMatch(/next larger/);
   });
 
-  it('DCWS insulation needs a value (PIP-12): drawn without insulation and flagged', () => {
+  it('DCWS insulation from the BS 5422 cold water column, cited as PIP-12 (35 copper uses the 42.4 row: 25)', () => {
     const e = env({ id: 'A', type: 'dcws', od: 35 });
-    expect(e.outer.w).toBe(35);
-    expect(e.missing.map((m) => m.ruleId)).toEqual(['PIP-12']);
+    expect(e.outer.w).toBe(35 + 2 * 25);
+    expect(e.missing).toEqual([]);
+    expect(e.ruleIds).toContain('PIP-12');
+    expect(e.ruleIds).not.toContain('PIP-11');
   });
 
-  it('cast iron couplings need a value (PIP-14); once given, they are added', () => {
-    expect(env({ id: 'A', type: 'soil', od: 110 }).missing.map((m) => m.ruleId)).toEqual(['PIP-14']);
-    const e = env({ id: 'A', type: 'soil', od: 110 }, ctxWith([override('PIP-14', 'recommended', 15)]));
-    expect(e.outer.w).toBe(140);
+  it('cast iron couplings add 30 a side (PIP-14), and a project override changes it', () => {
+    const e = env({ id: 'A', type: 'soil', od: 110 });
+    expect(e.missing).toEqual([]);
+    expect(e.outer.w).toBe(110 + 2 * 30);
+    expect(env({ id: 'A', type: 'soil', od: 110 }, ctxWith([override('PIP-14', 'recommended', 15)])).outer.w).toBe(140);
+  });
+
+  it('a blanked rule value is flagged, not guessed', () => {
+    const e = env({ id: 'A', type: 'soil', od: 110 }, ctxWith([override('PIP-14', 'recommended', '')]));
+    expect(e.missing.map((m) => m.ruleId)).toEqual(['PIP-14']);
+    expect(e.outer.w).toBe(110);
   });
 
   it('flanged steel uses the flange OD at the default PN16; insulated flanges are boxed', () => {
@@ -72,9 +81,14 @@ describe('duct envelopes', () => {
     expect(env({ id: 'D', type: 'extract', width: 3200, depth: 400 }).missing.map((m) => m.ruleId)).toEqual(['DUC-17']);
   });
 
-  it('circular: socket and spigot up to 500 (no projection); flanged from 560 needs DUC-25', () => {
+  it('circular: socket and spigot up to 500 (no projection); flanged from 560: 27 a side up to 900, 37 above (DUC-25)', () => {
     expect(env({ id: 'D', type: 'extract', shape: 'circular', diameter: 400 }).outer.w).toBe(400);
-    expect(env({ id: 'D', type: 'extract', shape: 'circular', diameter: 630 }).missing.map((m) => m.ruleId)).toEqual(['DUC-25']);
+    const mid = env({ id: 'D', type: 'extract', shape: 'circular', diameter: 630 });
+    expect(mid.missing).toEqual([]);
+    expect(mid.outer.w).toBe(630 + 2 * 27);
+    expect(mid.ruleIds).toContain('DUC-25');
+    expect(env({ id: 'D', type: 'extract', shape: 'circular', diameter: 900 }).outer.w).toBe(900 + 2 * 27);
+    expect(env({ id: 'D', type: 'extract', shape: 'circular', diameter: 1000 }).outer.w).toBe(1000 + 2 * 37);
   });
 
   it('insulation can be switched off or given per service', () => {

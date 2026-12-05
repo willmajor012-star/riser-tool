@@ -22,7 +22,7 @@ describe('rule layers', () => {
     const eff = resolveRules({ builtIn });
     expect(eff.rules).toHaveLength(builtIn.rules.length);
     expect(eff.rules.every((e) => Object.values(e.origin).every((o) => o === 'built-in'))).toBe(true);
-    expect(eff.rules.filter((e) => e.needsValue).map((e) => e.rule.id)).toEqual(['DUC-25', 'PIP-12', 'PIP-13', 'PIP-14']);
+    expect(eff.rules.filter((e) => e.needsValue).map((e) => e.rule.id)).toEqual([]);
   });
 
   it('a company change shows as company; unchanged values still show as built-in', () => {

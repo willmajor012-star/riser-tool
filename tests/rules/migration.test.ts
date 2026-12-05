@@ -9,13 +9,17 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RulebookDoc, TableCell } from '../../src/rules/schema.ts';
 import { numbersIn } from '../../src/rules/values.ts';
-import { ADDED_RULES, BUILT_IN_VERSION } from '../../scripts/migration/added-rules.ts';
+import { ADDED_RULES } from '../../scripts/migration/added-rules.ts';
+import { BUILT_IN_VERSION, RULE_UPDATES } from '../../scripts/migration/rule-updates.ts';
 
 const original = JSON.parse(readFileSync('rules/original/riser-rules.original.json', 'utf8'));
 const migrated = JSON.parse(readFileSync('rules/riser-rules.json', 'utf8')) as RulebookDoc;
 
-/** "RULE-ID.field" -> reason. Empty: no values have been changed. */
-const APPROVED_CHANGES: Record<string, string> = {};
+/** "RULE-ID.field" -> reason. Every change to an original rule, with Will's decision. */
+const APPROVED_CHANGES: Record<string, string> = {
+  'REF-10.fixed': 'D4, agreed by Will 5 Dec 2026',
+  'ACC-08.fixed': 'D4, agreed by Will 5 Dec 2026',
+};
 
 /** Rules added since the migration (scripts/migration/added-rules.ts): blank values, confidence C. */
 const ADDED = new Set(ADDED_RULES.map((a) => a.id));
@@ -61,8 +65,8 @@ describe('migration keeps every value', () => {
   it('keeps the rulebook header', () => {
     const { name, version, units, tiers, confidence, note } = migrated.meta;
     expect({ name, version: original.rulebook.version, units, tiers, confidence, note }).toEqual(original.rulebook);
-    // The version moves on only because rules were added.
-    expect(version).toBe(ADDED.size ? BUILT_IN_VERSION : original.rulebook.version);
+    // The version moves on only because rules were added or changed (each logged).
+    expect(version).toBe(ADDED.size || RULE_UPDATES.length ? BUILT_IN_VERSION : original.rulebook.version);
   });
 
   it('keeps every combination row', () => {
@@ -134,12 +138,23 @@ describe('migration keeps every value', () => {
     expect(invented).toEqual([]);
   });
 
-  it('adds no rule with confidence C and leaves no blank values, except the added "needs a value" rules', () => {
+  it('adds no rule with confidence C and leaves no blank values; the added rules now have researched values', () => {
     expect(migratedOriginal.filter((r) => r.confidence === 'C' || r.recommended.text === '' || r.practical.text === '').map((r) => r.id)).toEqual([]);
     for (const id of ADDED) {
       const r = migrated.rules.find((x) => x.id === id)!;
-      expect({ id, c: r.confidence, rec: r.recommended.text, prac: r.practical.text }).toEqual({ id, c: 'C', rec: '', prac: '' });
-      expect(migrated.changeLog.some((e) => e.target === id && e.reason.length > 0), id).toBe(true);
+      expect(r.confidence, id).toBe('B');
+      expect(r.recommended.text, id).not.toBe('');
+      expect(r.source, id).not.toBe('');
+      expect(migrated.changeLog.some((e) => e.target === id && e.field === 'rule' && e.new.startsWith('added')), id).toBe(true);
+      expect(migrated.changeLog.some((e) => e.target === id && e.field === 'recommended' && e.reason.length > 0), id).toBe(true);
+    }
+  });
+
+  it('logs every update with its reason', () => {
+    for (const u of RULE_UPDATES) expect(migrated.changeLog.some((e) => e.target === u.id && e.reason === u.reason), u.id).toBe(true);
+    for (const key of Object.keys(APPROVED_CHANGES)) {
+      const [id, field] = key.split('.');
+      expect(migrated.changeLog.some((e) => e.target === id && e.field === field), key).toBe(true);
     }
   });
 });

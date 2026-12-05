@@ -83,7 +83,8 @@ export function validateRulebook(doc: RulebookDoc, opts: ValidateOptions = {}): 
       }
     }
 
-    if (r.fixed === 'Yes' && prac.kind !== 'same-as-recommended' && String(r.practical.text) !== String(r.recommended.text)) {
+    // "Tested system value" is entered per project as an override with its reference (decision D4), not an amber band.
+    if (r.fixed === 'Yes' && prac.kind !== 'same-as-recommended' && prac.kind !== 'tested-system' && String(r.practical.text) !== String(r.recommended.text)) {
       warn(w, `Fixed = Yes means no amber band, but Practical (${r.practical.text}) differs from Recommended (${r.recommended.text}).`, r.id);
     }
 

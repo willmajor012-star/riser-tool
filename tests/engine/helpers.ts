@@ -17,7 +17,7 @@ export function ctxWith(overrides: RuleOverride[] = []): EngineContext {
 export const ctx = ctxWith();
 
 /** A project override on a rule's recommended or practical value. */
-export function override(ruleId: string, field: 'recommended' | 'practical', value: number): RuleOverride {
+export function override(ruleId: string, field: 'recommended' | 'practical', value: number | string): RuleOverride {
   return createOverride(resolveRules({ builtIn }), { ruleId, field, value, reason: 'test' });
 }
 

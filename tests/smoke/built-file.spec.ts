@@ -44,37 +44,42 @@ test('the built file opens offline, shows the version, the design-aid note and t
 
   await page.getByRole('tab', { name: 'Rulebook' }).click();
   await expect(page.getByTestId('rule-count')).toContainText('126');
-  await expect(page.getByTestId('needs-value-count')).toContainText('4');
-  await expect(page.getByTestId('needs-value-count')).toContainText('DUC-25, PIP-12, PIP-13, PIP-14');
+  await expect(page.getByTestId('needs-value-count')).toHaveText(/^0\s*rules that need a value$/);
   await expect(page.getByTestId('rules-table').locator('tbody tr')).toHaveCount(126);
 
   await page.getByRole('searchbox', { name: 'Filter rules' }).fill('ACC-01');
   await expect(page.getByTestId('rules-table').locator('tbody tr:visible')).toHaveCount(1);
   await expect(page.getByTestId('rules-table').locator('tbody tr:visible')).toContainText('size W 600 x D 750');
 
+  // The four rules researched in v0.1 carry values and sources
+  await page.getByRole('searchbox', { name: 'Filter rules' }).fill('PIP-14');
+  await expect(page.getByTestId('rules-table').locator('tbody tr:visible')).toHaveCount(1);
+  await expect(page.getByTestId('rules-table').locator('tbody tr:visible')).toContainText('30');
+
   expect(errors).toEqual([]);
   expect(outside, 'the file must not load anything from the network').toEqual([]);
 });
 
-test('benchmark B1 sizes the riser and flags the values the rulebook is missing', async ({ page }) => {
+test('benchmark B1 sizes the riser, with nothing missing from the rulebook', async ({ page }) => {
   const { errors, outside } = watch(page);
   await page.goto(pathToFileURL(file).href);
   await openExample(page, 'B1');
 
-  await expect(page.getByTestId('size-line')).toContainText('1527 x 261');
-  await expect(page.getByTestId('plan-width')).toHaveText('1527');
+  await expect(page.getByTestId('size-line')).toContainText('1596 x 270');
+  await expect(page.getByTestId('plan-width')).toHaveText('1596');
   await expect(page.getByTestId('group-red')).toHaveCount(0);
-  await expect(page.getByTestId('group-needs-value')).toContainText('PIP-12');
+  await expect(page.getByTestId('group-needs-value')).toHaveCount(0);
   await expect(page.locator('svg.plan .svc')).toHaveCount(7);
 
   // Squeezed view redraws at practical minimums
   await page.getByTestId('view-squeezed').click();
-  await expect(page.getByTestId('plan-width')).toHaveText('1412');
+  await expect(page.getByTestId('plan-width')).toHaveText('1481');
 
   // A rule chip opens that rule in the rulebook
-  await page.getByTestId('group-needs-value').getByRole('button', { name: 'PIP-12' }).first().click();
+  await page.getByTestId('group-green').locator('summary').first().click();
+  await page.getByTestId('group-green').getByRole('button', { name: 'PIP-13' }).first().click();
   await expect(page.getByTestId('rules-table').locator('tbody tr:visible')).toHaveCount(1);
-  await expect(page.getByTestId('rules-table').locator('tbody tr:visible')).toContainText('needs a value');
+  await expect(page.getByTestId('rules-table').locator('tbody tr:visible')).toContainText('Uninsulated pipes');
 
   expect(errors).toEqual([]);
   expect(outside).toEqual([]);
@@ -124,7 +129,7 @@ test('a service can be added, and the project saves and opens again', async ({ p
   await page.getByTestId('save-service').click();
   await expect(page.getByTestId('services-table').locator('tr')).toHaveCount(8);
   await expect(page.locator('svg.plan .svc')).toHaveCount(8);
-  await expect(page.getByTestId('size-line')).not.toContainText('1527 x 261');
+  await expect(page.getByTestId('size-line')).not.toContainText('1596 x 270');
 
   // A duplicate ID is refused with a message
   await page.getByTestId('add-service').click();

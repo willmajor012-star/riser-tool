@@ -5,7 +5,7 @@ migration (Phase 0, see `rules-migration-report.md` section 2). D10 onwards were
 while building the Phase 1 engine. Any of them can be reversed: say which and I'll
 change it, with a test.
 
-Status: **decided** = agreed or delegated by Will; **open** = needs Will's answer.
+Status: **decided** = agreed or delegated by Will. Nothing is open.
 
 ## Rulebook decisions (from the migration report)
 
@@ -14,31 +14,12 @@ Status: **decided** = agreed or delegated by Will; **open** = needs Will's answe
 | D1 | Status and Parameters columns added after Engine use on the Rules tab; ID column after Clause on the Combinations tab. Claude made the change in `rules/riser-rulebook.xlsx` (no Google Sheet copy was found in Drive, so the Sheet itself wasn't touched). | Decided (Will: "do it for me") |
 | D2 | Six rules where a larger number is tighter (ACC-10, CAP-01, CAP-02, DUC-22, OUT-01, OUT-03). Nothing is wrong with them: for these rules practical is *meant* to be larger than recommended (e.g. ACC-10 allows 600 behind the door line, 690 squeezed). No values changed. | Decided (no change needed) |
 | D3 | Numbers in the wording become named, editable parameters: (a) Annex B size = duct plus insulation on the face checked, exactly 500 counts as "up to 500"; (b) DUC-15 uses DUC-14's X; (c) stiffener 60 added only where the Duct data table lists a stiffener; (d) grooved pipes: Table 26 and the wording's gaps, whichever needs more room; (e) W = the duct's larger side. | Decided (Will: "sure") |
-| D4 | Seven rules are marked Fixed = Yes but have a smaller practical value. See the plain-English question below. Only matters from Phase 3. | **Open** |
+| D4 | Seven rules were marked Fixed = Yes but had a smaller practical value. FIR-08 to FIR-11 stay **Fixed** (a tested fire-stopping system's spacing goes in as a project override with its reference); REF-10 and ACC-08 changed to **Fixed = No**, so 400 and 380 show amber; ELE-13 is handled by D5. | Decided (Will agreed 5 Dec 2026) |
 | D5 | ELE-11, ELE-13 and ELE-15 hold two cases, not a squeeze: the engine will pick the value from a riser input and show green or red. | Decided (Will: "fine") |
 | D6 | REF-07, REF-08 and ELE-13 stay confidence B. | Decided by Claude |
 | D7 | Where a value is repeated, the engine reads ELE-01, PIP-01, REF-03 and the Duct data tables; the repeats are information only. | Decided by Claude |
 | D8 | CMB-11 and SEG-03 both stand: SEG-03 is toxic services running *inside* an air duct (prohibited), CMB-11 is a toxic or corrosive service *next to* an air duct in the riser (needs justification). CMB-15 uses ELE-13's distances. CMB-12 is advisory. CMB-17 and CMB-18 are information only (horizontal runs, outside v1). | Decided by Claude |
 | D9 | VEN-02's "Table 1" bands taken from the wording; copper OD table used for copper sizes; conduit and hanger tables used for containment in Phase 3. | Decided by Claude |
-
-### D4 in plain English (needs a yes / no)
-
-The rulebook has two kinds of rule:
-
-- **Squeezable** - a recommended value and a smaller practical value. Between the two the tool shows amber ("tight, but can be done").
-- **Fixed** - one value you can't go below. There is no amber, it is green or red.
-
-Seven rules are marked **Fixed** but *also* have a smaller practical value, so the tool can't
-tell which you meant. My recommendation:
-
-| Rule | What it is | Recommendation |
-|---|---|---|
-| FIR-08 to FIR-11 | Fire-stopping spacings, practical = "tested system value" | Keep **Fixed**. When a project uses a tested fire-stopping system, you enter that system's spacing as a project override with its reference. |
-| REF-10 | Refrigerant branch box zone 600 / 400 | Make it **squeezable** (the note says only the orientation is fixed). |
-| ACC-08 | Ladder clearance 450 / 380 | Make it **squeezable**, so 380 shows amber. |
-| ELE-13 | Data / power separation | Handled by D5: the value depends on the divider fitted. |
-
-**Question for Will: agree with these four recommendations? (yes / no)**
 
 ## Phase 1 engine decisions (made by Claude)
 
@@ -60,16 +41,21 @@ tell which you meant. My recommendation:
 | D23 | Insulated grooved or press-fit pipes: the larger of the insulation gap and the joint gap. Insulated flanged pipes: the PIP-05 zone is the flange OD plus insulation both sides. A screwed pipe next to a non-screwed pipe uses Table 25 column A (wall to centreline) as its own requirement. |
 | D24 | Steel pipe and flange ODs are cited as PIP-04, the rule the rulebook links the Pipe data steel table to. |
 | D25 | A gap with no active rule (e.g. the rule is turned off) is shown as "not checked", not green. |
+| D26 | The four rules added in Phase 1 were filled from published sources by Claude (Will, 5 Dec 2026: "research and fill in"), at confidence B. Each value, source and reasoning is below and in the rulebook's change log. Any of them can be changed in the rulebook. |
 
-## New rules added (confidence C, need a value)
+## The four rules added in Phase 1 (researched, D26)
 
-The engine needed four values the rulebook doesn't have. Per CLAUDE.md they were added
-as confidence C with recommended and practical left blank, and show as "needs a value"
-until Will fills them in.
+Added because the engine needed values the rulebook didn't have. Filled on 5 Dec 2026 from
+published sources; confidence B (good source, but a product or an interpretation rather than
+a clause written for risers).
 
-| Rule | What it needs | Where it shows |
-|---|---|---|
-| DUC-25 | Flange projection of flanged circular duct joints | Circular ducts with flanged joints |
-| PIP-12 | DCWS / CWS (cold water) insulation thickness | Every cold water pipe |
-| PIP-13 | Gap from uninsulated welded or coupled pipes (e.g. gas, cast iron soil, plastic drainage) to the wall and the next service | Gas, soil, waste, condensate, rainwater |
-| PIP-14 | Coupling projection of cast iron pipes | Soil and rainwater stacks |
+| Rule | Value | Source | Reasoning |
+|---|---|---|---|
+| DUC-25 | Flanged circular duct joints: 27 a side up to 900 dia, 37 above | METU UF flange table (dimension A), cross-checked with the Hotchkiss L3 dimensions already in the Duct data tab (DW/144 basis) | Flange height 26.5 (UF 500-900) and 37.1 (UF 1000-1120), rounded up. Product size, not a clearance. |
+| PIP-12 | Cold water (DCWS / CWS) insulation from the Insulation tab, BS 5422 +10 °C cold water column | BS 5422:2023 Table 8 (via the Isover guide already used for PIP-11) | Table 8 is the chilled and cold water table; +10 °C is the cold water case. Copper sizes use the next larger row (D15). Mineral wool on cold water needs a vapour barrier. |
+| PIP-13 | Uninsulated welded or coupled pipes (soil, waste, gas): 50 recommended, 25 practical, to the wall and the next service | BSRIA TN 10/92, MoD DMG 08, BS 8313 (as PIP-01 / PIP-02); Saint-Gobain Ensign bracket guidance | No source gives a separate figure for bare pipes, so the insulated-pipe clear space is applied to the pipe or coupling face. Ensign soil brackets hold the pipe 32-38 off the wall anyway. |
+| PIP-14 | Cast iron soil couplings: 30 a side beyond the pipe | Saint-Gobain Ensign two-piece coupling table | DN100: (170 across the coupling - 110 pipe OD) / 2 = 30. DN50 27.5, DN70 25.5, DN150 28.5, so 30 covers them all. Product size, not a clearance. |
+
+Effect on benchmark B1: the riser grows from 1527 x 261 to 1596 x 270 (cold water now
+insulated, soil couplings allowed for, soil stack held 50 off the wall), and nothing in it now
+"needs a value".

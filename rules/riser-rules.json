@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "meta": {
     "name": "Riser rulebook",
-    "version": "2026-12-04.2",
+    "version": "2026-12-05.1",
     "layer": "built-in",
     "units": "mm unless the rule's unit says otherwise",
     "tiers": {
@@ -1432,17 +1432,19 @@
     {
       "id": "DUC-25",
       "topic": "Ductwork",
-      "rule": "Circular ducts with flanged joints (DUC-19): flange projection beyond the duct body",
+      "rule": "Circular ducts with flanged joints (DUC-19): flange projection beyond the duct body - 37 for the Metu UF 100-200 flange; 27 up to 900 dia (Metu UF 56-90)",
       "recommended": {
-        "text": "",
+        "text": 37,
         "parsed": {
-          "kind": "blank"
+          "kind": "number",
+          "value": 37
         }
       },
       "practical": {
-        "text": "",
+        "text": 37,
         "parsed": {
-          "kind": "blank"
+          "kind": "number",
+          "value": 37
         }
       },
       "fixed": "Physical size",
@@ -1451,13 +1453,28 @@
         "text": "Circular ducts, flanged",
         "conditions": []
       },
-      "note": "The Duct data table gives the Metu UF flange dimensions (L1, L2, L3) in the joint wording but no single projection. Until this has a value, a flanged circular duct is drawn at its diameter only and flagged.",
-      "source": "",
-      "clause": "",
-      "confidence": "C",
+      "note": "Flange height from METU's UF table: 26.5 (UF 500-900) and 37.1 (UF 1000-1120), matching Hotchkiss's L3 of 25 and 37. Taken as the projection beyond the duct, rounded to 27 and 37. Product size, not a clearance.",
+      "source": "METU UF circular flange dimensions (metu.de); Hotchkiss duct standards (DW/144:2016 basis)",
+      "clause": "UF dimension table, column A; Hotchkiss p6",
+      "confidence": "B",
       "engine": "joint envelope",
       "status": "active",
-      "params": [],
+      "params": [
+        {
+          "key": "projection_small",
+          "label": "Projection of the smaller flange (up to small_max_dia)",
+          "value": 27,
+          "unit": "mm per side",
+          "from": "rule"
+        },
+        {
+          "key": "small_max_dia",
+          "label": "Largest duct with the smaller flange",
+          "value": 900,
+          "unit": "mm",
+          "from": "rule"
+        }
+      ],
       "kind": "value",
       "tighter": "smaller",
       "tables": [],
@@ -1938,17 +1955,19 @@
     {
       "id": "PIP-12",
       "topic": "Pipework",
-      "rule": "Cold water (DCWS / CWS) pipe insulation thickness",
+      "rule": "Cold water (DCWS / CWS) pipe insulation thickness: condensation control, BS 5422 chilled and cold water table at +10 °C water (see Insulation)",
       "recommended": {
-        "text": "",
+        "text": "Insulation tab",
         "parsed": {
-          "kind": "blank"
+          "kind": "reference",
+          "rules": []
         }
       },
       "practical": {
-        "text": "",
+        "text": "Insulation tab",
         "parsed": {
-          "kind": "blank"
+          "kind": "reference",
+          "rules": []
         }
       },
       "fixed": "No",
@@ -1957,16 +1976,18 @@
         "text": "Insulated cold water pipes",
         "conditions": []
       },
-      "note": "The Insulation tab covers LTHW, CHW, DHW and ductwork, not cold water. Until this has a value, insulated cold water pipes are drawn without insulation and flagged.",
-      "source": "",
-      "clause": "",
-      "confidence": "C",
+      "note": "Reads the Insulation tab's 'CHW condensation t10 (T8)' column: BS 5422 Table 8 covers chilled and cold water at +25 °C ambient and 80% RH, and +10 °C is the cold water case. Copper sizes use the next larger steel OD row (decision D15). Mineral wool on cold water needs a vapour barrier.",
+      "source": "BS 5422:2023 via Isover guide",
+      "clause": "Table 8 (chilled and cold water, +10 °C column)",
+      "confidence": "B",
       "engine": "insulation lookup",
       "status": "active",
       "params": [],
-      "kind": "value",
-      "tighter": "smaller",
-      "tables": [],
+      "kind": "table",
+      "tighter": "n/a",
+      "tables": [
+        "insulation_pipe_bs5422_2023_mineral_wool"
+      ],
       "related": [],
       "infoOnly": false
     },
@@ -1975,15 +1996,17 @@
       "topic": "Pipework",
       "rule": "Uninsulated pipes with welded joints or mechanical couplings (e.g. cast iron soil, plastic drainage): gap from the pipe or coupling to the riser wall and to the next service",
       "recommended": {
-        "text": "",
+        "text": 50,
         "parsed": {
-          "kind": "blank"
+          "kind": "number",
+          "value": 50
         }
       },
       "practical": {
-        "text": "",
+        "text": 25,
         "parsed": {
-          "kind": "blank"
+          "kind": "number",
+          "value": 25
         }
       },
       "fixed": "No",
@@ -1992,10 +2015,10 @@
         "text": "Uninsulated pipes not covered by PIP-03 to PIP-07",
         "conditions": []
       },
-      "note": "PIP-01 and PIP-02 cover insulated pipes, and PIP-03 to PIP-07 cover screwed, flanged, grooved and press-fit joints; nothing covers these. Until this has a value, the gap is flagged.",
-      "source": "",
-      "clause": "",
-      "confidence": "C",
+      "note": "Same clear space as insulated pipes (PIP-01 / PIP-02), measured from the bare pipe or coupling. Ensign soil brackets hold the pipe 32 to 38 off the wall, so cast iron stacks sit at about that anyway. At 25 there is little room for brackets, coupling screws or painting.",
+      "source": "BSRIA TN 10/92; MoD DMG 08 (1996); BS 8313:1997 (as PIP-01 / PIP-02); Saint-Gobain Ensign soil bracket guidance",
+      "clause": "B4.1.1; D3; 8.2; bracket stand-off",
+      "confidence": "B",
       "engine": "wall gap; pipe-pipe gap",
       "status": "active",
       "params": [],
@@ -2015,15 +2038,17 @@
       "topic": "Pipework",
       "rule": "Cast iron soil and drainage pipe couplings: projection beyond the pipe outside diameter",
       "recommended": {
-        "text": "",
+        "text": 30,
         "parsed": {
-          "kind": "blank"
+          "kind": "number",
+          "value": 30
         }
       },
       "practical": {
-        "text": "",
+        "text": 30,
         "parsed": {
-          "kind": "blank"
+          "kind": "number",
+          "value": 30
         }
       },
       "fixed": "Physical size",
@@ -2032,19 +2057,17 @@
         "text": "Cast iron pipes with couplings",
         "conditions": []
       },
-      "note": "Product size, needed for the overall envelope (GEN-05). Until this has a value, the envelope uses the pipe outside diameter only and is flagged.",
-      "source": "",
-      "clause": "",
-      "confidence": "C",
+      "note": "Overall width across the coupling bolt lugs, less the pipe OD, halved: DN100 (170 - 110) / 2 = 30. Same table: DN50 27.5, DN70 25.5, DN150 28.5, so 30 covers 50 to 150. Product size, not a clearance.",
+      "source": "Saint-Gobain Ensign cast iron drainage brochure",
+      "clause": "Two-piece coupling table (DN100: A 170 on a 110 OD pipe)",
+      "confidence": "B",
       "engine": "joint envelope",
       "status": "active",
       "params": [],
       "kind": "value",
       "tighter": "smaller",
       "tables": [],
-      "related": [
-        "GEN-05"
-      ],
+      "related": [],
       "infoOnly": false
     },
     {
@@ -3201,7 +3224,7 @@
           "value": 400
         }
       },
-      "fixed": "Yes",
+      "fixed": "No",
       "unit": "mm vertical",
       "applies": {
         "text": "VRF floor branches",
@@ -4447,7 +4470,7 @@
           "value": 380
         }
       },
-      "fixed": "Yes",
+      "fixed": "No",
       "unit": "mm",
       "applies": {
         "text": "Deep shafts with ladders",
@@ -7697,6 +7720,238 @@
       "old": "",
       "new": "added (needs a value)",
       "reason": "Phase 1 engine needs the coupling size of cast iron stacks for the overall envelope (GEN-05). Not in the rulebook."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "rule",
+      "old": "Circular ducts with flanged joints (DUC-19): flange projection beyond the duct body",
+      "new": "Circular ducts with flanged joints (DUC-19): flange projection beyond the duct body - 37 for the Metu UF 100-200 flange; 27 up to 900 dia (Metu UF 56-90)",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "recommended",
+      "old": "",
+      "new": "37",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "practical",
+      "old": "",
+      "new": "37",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "note",
+      "old": "The Duct data table gives the Metu UF flange dimensions (L1, L2, L3) in the joint wording but no single projection. Until this has a value, a flanged circular duct is drawn at its diameter only and flagged.",
+      "new": "Flange height from METU's UF table: 26.5 (UF 500-900) and 37.1 (UF 1000-1120), matching Hotchkiss's L3 of 25 and 37. Taken as the projection beyond the duct, rounded to 27 and 37. Product size, not a clearance.",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "source",
+      "old": "",
+      "new": "METU UF circular flange dimensions (metu.de); Hotchkiss duct standards (DW/144:2016 basis)",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "clause",
+      "old": "",
+      "new": "UF dimension table, column A; Hotchkiss p6",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "confidence",
+      "old": "C",
+      "new": "B",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "DUC-25",
+      "field": "params",
+      "old": "",
+      "new": "projection_small = 27; small_max_dia = 900",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". METU UF table dimension A (flange height) 26.5 / 37.1 mm, cross-checked with the Hotchkiss L3 dimensions already in the Duct data table."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "rule",
+      "old": "Cold water (DCWS / CWS) pipe insulation thickness",
+      "new": "Cold water (DCWS / CWS) pipe insulation thickness: condensation control, BS 5422 chilled and cold water table at +10 °C water (see Insulation)",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "recommended",
+      "old": "",
+      "new": "Insulation tab",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "practical",
+      "old": "",
+      "new": "Insulation tab",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "note",
+      "old": "The Insulation tab covers LTHW, CHW, DHW and ductwork, not cold water. Until this has a value, insulated cold water pipes are drawn without insulation and flagged.",
+      "new": "Reads the Insulation tab's 'CHW condensation t10 (T8)' column: BS 5422 Table 8 covers chilled and cold water at +25 °C ambient and 80% RH, and +10 °C is the cold water case. Copper sizes use the next larger steel OD row (decision D15). Mineral wool on cold water needs a vapour barrier.",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "source",
+      "old": "",
+      "new": "BS 5422:2023 via Isover guide",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "clause",
+      "old": "",
+      "new": "Table 8 (chilled and cold water, +10 °C column)",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-12",
+      "field": "confidence",
+      "old": "C",
+      "new": "B",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". BS 5422:2023 Table 8 is titled for chilled and cold water pipes; its +10 °C column is already on the Insulation tab."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-13",
+      "field": "recommended",
+      "old": "",
+      "new": "50",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". No published figure is specific to bare welded or coupled pipes; the PIP-01 / PIP-02 values (TN 10/92, MoD, BS 8313's 25 floor) are applied to the pipe or coupling face, consistent with Ensign's 32-38 mm bracket stand-off."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-13",
+      "field": "practical",
+      "old": "",
+      "new": "25",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". No published figure is specific to bare welded or coupled pipes; the PIP-01 / PIP-02 values (TN 10/92, MoD, BS 8313's 25 floor) are applied to the pipe or coupling face, consistent with Ensign's 32-38 mm bracket stand-off."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-13",
+      "field": "note",
+      "old": "PIP-01 and PIP-02 cover insulated pipes, and PIP-03 to PIP-07 cover screwed, flanged, grooved and press-fit joints; nothing covers these. Until this has a value, the gap is flagged.",
+      "new": "Same clear space as insulated pipes (PIP-01 / PIP-02), measured from the bare pipe or coupling. Ensign soil brackets hold the pipe 32 to 38 off the wall, so cast iron stacks sit at about that anyway. At 25 there is little room for brackets, coupling screws or painting.",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". No published figure is specific to bare welded or coupled pipes; the PIP-01 / PIP-02 values (TN 10/92, MoD, BS 8313's 25 floor) are applied to the pipe or coupling face, consistent with Ensign's 32-38 mm bracket stand-off."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-13",
+      "field": "source",
+      "old": "",
+      "new": "BSRIA TN 10/92; MoD DMG 08 (1996); BS 8313:1997 (as PIP-01 / PIP-02); Saint-Gobain Ensign soil bracket guidance",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". No published figure is specific to bare welded or coupled pipes; the PIP-01 / PIP-02 values (TN 10/92, MoD, BS 8313's 25 floor) are applied to the pipe or coupling face, consistent with Ensign's 32-38 mm bracket stand-off."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-13",
+      "field": "clause",
+      "old": "",
+      "new": "B4.1.1; D3; 8.2; bracket stand-off",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". No published figure is specific to bare welded or coupled pipes; the PIP-01 / PIP-02 values (TN 10/92, MoD, BS 8313's 25 floor) are applied to the pipe or coupling face, consistent with Ensign's 32-38 mm bracket stand-off."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-13",
+      "field": "confidence",
+      "old": "C",
+      "new": "B",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". No published figure is specific to bare welded or coupled pipes; the PIP-01 / PIP-02 values (TN 10/92, MoD, BS 8313's 25 floor) are applied to the pipe or coupling face, consistent with Ensign's 32-38 mm bracket stand-off."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-14",
+      "field": "recommended",
+      "old": "",
+      "new": "30",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". Ensign two-piece coupling dimension A (overall, taken as across the bolt lugs) against Ensign pipe ODs 58 / 78 / 110 / 160."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-14",
+      "field": "practical",
+      "old": "",
+      "new": "30",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". Ensign two-piece coupling dimension A (overall, taken as across the bolt lugs) against Ensign pipe ODs 58 / 78 / 110 / 160."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-14",
+      "field": "note",
+      "old": "Product size, needed for the overall envelope (GEN-05). Until this has a value, the envelope uses the pipe outside diameter only and is flagged.",
+      "new": "Overall width across the coupling bolt lugs, less the pipe OD, halved: DN100 (170 - 110) / 2 = 30. Same table: DN50 27.5, DN70 25.5, DN150 28.5, so 30 covers 50 to 150. Product size, not a clearance.",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". Ensign two-piece coupling dimension A (overall, taken as across the bolt lugs) against Ensign pipe ODs 58 / 78 / 110 / 160."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-14",
+      "field": "source",
+      "old": "",
+      "new": "Saint-Gobain Ensign cast iron drainage brochure",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". Ensign two-piece coupling dimension A (overall, taken as across the bolt lugs) against Ensign pipe ODs 58 / 78 / 110 / 160."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-14",
+      "field": "clause",
+      "old": "",
+      "new": "Two-piece coupling table (DN100: A 170 on a 110 OD pipe)",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". Ensign two-piece coupling dimension A (overall, taken as across the bolt lugs) against Ensign pipe ODs 58 / 78 / 110 / 160."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "PIP-14",
+      "field": "confidence",
+      "old": "C",
+      "new": "B",
+      "reason": "Researched by Claude at Will's request (5 Dec 2026), replacing \"needs a value\". Ensign two-piece coupling dimension A (overall, taken as across the bolt lugs) against Ensign pipe ODs 58 / 78 / 110 / 160."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "REF-10",
+      "field": "fixed",
+      "old": "Yes",
+      "new": "No",
+      "reason": "Decision D4, agreed by Will 5 Dec 2026: only the orientation is fixed (per the note), so 400 is a squeeze (amber), not a fail."
+    },
+    {
+      "when": "2026-12-05",
+      "target": "ACC-08",
+      "field": "fixed",
+      "old": "Yes",
+      "new": "No",
+      "reason": "Decision D4, agreed by Will 5 Dec 2026: 380 (BS 8313 minimum ladder width) shows amber; 450 is the optimum."
     }
   ]
 }

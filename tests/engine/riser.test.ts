@@ -10,15 +10,21 @@ describe('tiers', () => {
     expect([tierOf(50, req), tierOf(30, req), tierOf(24, req)]).toEqual(['green', 'amber', 'red']);
   });
   it('Fixed = Yes has no amber band', () => {
-    const fixed = ctx.rules.requirement('ACC-08'); // 450 / 380, Fixed = Yes
-    expect(tierOf(400, fixed)).toBe('red');
+    const fixed = ctx.rules.requirement('FIR-08'); // 100, Fixed = Yes (tested system value via a project override)
+    expect([tierOf(100, fixed), tierOf(99, fixed)]).toEqual(['green', 'red']);
+  });
+  it('ACC-08 is squeezable after D4: 380 to 450 is amber', () => {
+    const acc = ctx.rules.requirement('ACC-08');
+    expect([tierOf(450, acc), tierOf(400, acc), tierOf(379, acc)]).toEqual(['green', 'amber', 'red']);
   });
   it('larger is tighter for ACC-10: 600 green, up to 690 amber, beyond red (D2)', () => {
     const acc = ctx.rules.requirement('ACC-10');
     expect([tierOf(600, acc), tierOf(690, acc), tierOf(691, acc)]).toEqual(['green', 'amber', 'red']);
   });
   it('a rule that needs a value shows as "needs a value"', () => {
-    expect(tierOf(100, ctx.rules.requirement('PIP-13'))).toBe('needs-value');
+    expect(tierOf(100, ctx.rules.requirement('PIP-13'))).toBe('green');
+    const blank = ctxWith([override('PIP-13', 'recommended', ''), override('PIP-13', 'practical', '')]);
+    expect(tierOf(100, blank.rules.requirement('PIP-13'))).toBe('needs-value');
   });
 });
 

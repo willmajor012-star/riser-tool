@@ -6,12 +6,12 @@
       "riser": "R1",
       "mode": "size",
       "size": {
-        "width": 1527,
-        "depth": 261
+        "width": 1596,
+        "depth": 270
       },
       "squeezed": {
-        "width": 1412,
-        "depth": 211
+        "width": 1481,
+        "depth": 220
       },
       "order": [
         "LTHW-F",
@@ -22,13 +22,13 @@
         "SOIL",
         "SPR"
       ],
-      "status": "needs-value",
+      "status": "green",
       "counts": {
         "red": 0,
-        "needs-value": 6,
+        "needs-value": 0,
         "amber": 0,
-        "green": 22,
-        "info": 9
+        "green": 26,
+        "info": 11
       },
       "results": [
         {
@@ -85,8 +85,8 @@
         },
         {
           "key": "env:DCWS",
-          "tier": "needs-value",
-          "achieved": 35,
+          "tier": "info",
+          "achieved": 85,
           "recommended": null,
           "practical": null,
           "rules": [
@@ -97,8 +97,8 @@
         },
         {
           "key": "env:SOIL",
-          "tier": "needs-value",
-          "achieved": 110,
+          "tier": "info",
+          "achieved": 170,
           "recommended": null,
           "practical": null,
           "rules": [
@@ -122,7 +122,7 @@
         {
           "key": "size",
           "tier": "info",
-          "achieved": 1527,
+          "achieved": 1596,
           "recommended": null,
           "practical": null,
           "rules": [
@@ -145,9 +145,9 @@
         {
           "key": "gap:LTHW-R:DCWS",
           "tier": "green",
-          "achieved": 75,
-          "recommended": 75,
-          "practical": 75,
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 50,
           "rules": [
             "PIP-01",
             "PIP-07"
@@ -157,12 +157,12 @@
         {
           "key": "gap:DCWS:CHW-F",
           "tier": "green",
-          "achieved": 75,
-          "recommended": 75,
-          "practical": 75,
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 50,
           "rules": [
-            "PIP-07",
-            "PIP-01"
+            "PIP-01",
+            "PIP-07"
           ],
           "levels": 8
         },
@@ -179,7 +179,7 @@
         },
         {
           "key": "gap:CHW-R:SOIL",
-          "tier": "needs-value",
+          "tier": "green",
           "achieved": 50,
           "recommended": 50,
           "practical": 25,
@@ -191,7 +191,7 @@
         },
         {
           "key": "gap:SOIL:SPR",
-          "tier": "needs-value",
+          "tier": "green",
           "achieved": 50,
           "recommended": 50,
           "practical": 50,
@@ -226,7 +226,7 @@
         {
           "key": "wall:LTHW-F:front",
           "tier": "green",
-          "achieved": 51,
+          "achieved": 60,
           "recommended": 50,
           "practical": 25,
           "rules": [
@@ -248,7 +248,7 @@
         {
           "key": "wall:LTHW-R:front",
           "tier": "green",
-          "achieved": 51,
+          "achieved": 60,
           "recommended": 50,
           "practical": 25,
           "rules": [
@@ -259,10 +259,11 @@
         {
           "key": "wall:DCWS:back",
           "tier": "green",
-          "achieved": 30,
-          "recommended": 30,
-          "practical": 30,
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
           "rules": [
+            "PIP-02",
             "PIP-07"
           ],
           "levels": 8
@@ -270,10 +271,11 @@
         {
           "key": "wall:DCWS:front",
           "tier": "green",
-          "achieved": 196,
-          "recommended": 30,
-          "practical": 30,
+          "achieved": 135,
+          "recommended": 50,
+          "practical": 25,
           "rules": [
+            "PIP-02",
             "PIP-07"
           ],
           "levels": 8
@@ -292,7 +294,7 @@
         {
           "key": "wall:CHW-F:front",
           "tier": "green",
-          "achieved": 55,
+          "achieved": 64,
           "recommended": 50,
           "practical": 25,
           "rules": [
@@ -314,7 +316,7 @@
         {
           "key": "wall:CHW-R:front",
           "tier": "green",
-          "achieved": 55,
+          "achieved": 64,
           "recommended": 50,
           "practical": 25,
           "rules": [
@@ -324,10 +326,10 @@
         },
         {
           "key": "wall:SOIL:back",
-          "tier": "needs-value",
-          "achieved": 0,
-          "recommended": null,
-          "practical": null,
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
           "rules": [
             "PIP-13"
           ],
@@ -335,10 +337,10 @@
         },
         {
           "key": "wall:SOIL:front",
-          "tier": "needs-value",
-          "achieved": 151,
-          "recommended": null,
-          "practical": null,
+          "tier": "green",
+          "achieved": 50,
+          "recommended": 50,
+          "practical": 25,
           "rules": [
             "PIP-13"
           ],
@@ -347,7 +349,7 @@
         {
           "key": "wall:SPR:right",
           "tier": "green",
-          "achieved": 260,
+          "achieved": 269,
           "recommended": 60.55,
           "practical": 60.55,
           "rules": [
@@ -369,7 +371,7 @@
         {
           "key": "wall:SPR:front",
           "tier": "green",
-          "achieved": 112,
+          "achieved": 121,
           "recommended": 60.55,
           "practical": 60.55,
           "rules": [
@@ -426,7 +428,7 @@
         {
           "key": "acc10",
           "tier": "green",
-          "achieved": 196,
+          "achieved": 135,
           "recommended": 600,
           "practical": 690,
           "rules": [

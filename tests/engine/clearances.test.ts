@@ -85,9 +85,10 @@ describe('pipes', () => {
     expect(ids(wall({ type: 'dhw', od: 54 }))).toEqual(['PIP-02', 'PIP-07']);
   });
 
-  it('uninsulated soil stacks need PIP-13, which needs a value', () => {
+  it('uninsulated soil stacks use PIP-13: 50 recommended, 25 practical', () => {
     const reqs = wall({ type: 'soil', od: 110 });
     expect(ids(reqs)).toEqual(['PIP-13']);
-    expect(reqs[0]!.needsValue).toBe(true);
+    expect(reqs[0]!.needsValue).toBe(false);
+    expect([reqs[0]!.rec, reqs[0]!.prac]).toEqual([50, 25]);
   });
 });

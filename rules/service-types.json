@@ -1,6 +1,6 @@
 {
   "format": "riser-service-types",
-  "version": "2026-12-04.1",
+  "version": "2026-12-05.1",
   "note": "Service type library (SPEC 4). Data, not code: which insulation table and column each service uses, its default material and joint, and its segregation classes for the Combinations tab. No clearance values live here - those are all in the rulebook. Phase 1 has ductwork and pipework; electrical, refrigerant and containment come in Phase 3.",
   "defaults": {
     "pressureClass": "A",
@@ -223,7 +223,12 @@
       ],
       "insulated": true,
       "insulation": {
-        "rule": "PIP-12"
+        "table": "insulation_pipe_bs5422_2023_mineral_wool",
+        "key": "od",
+        "columns": [
+          "chw_cond_t10"
+        ],
+        "cite": "PIP-12"
       },
       "material": "copper",
       "joint": "press-fit",

@@ -7,12 +7,12 @@ Phase 0, 4 December 2026; decisions updated 5 December 2026 (Phase 1). Rulebook:
 - All of `riser-rules.json` has moved into the new rulebook format: **122 rules, 19 combination rows, 18 tables, 12 sources, 8 to-check items and the Key.**
 - **No values were changed.** A test compares every rule, combination, table cell, source and to-check item against the untouched original (kept at `rules/original/riser-rules.original.json`) and fails if anything differs.
 - **Your Excel rulebook (`rules/riser-rulebook.xlsx`) imports to exactly the same rulebook.** It was already identical to the JSON; a test now keeps it that way.
-- Phase 0 needed no new rule. **Phase 1 added four** the engine needs but the rulebook didn't have (DUC-25, PIP-12, PIP-13, PIP-14): confidence C, values blank, shown as "needs a value" until you fill them in. They are the only rules added; nothing else changed.
-- Section 2's questions are now answered except **D4** (still open). Outcomes are in `docs/decisions.md`.
+- Phase 0 needed no new rule. **Phase 1 added four** the engine needs but the rulebook didn't have (DUC-25, PIP-12, PIP-13, PIP-14). They started as confidence C with blank values; on 5 Dec 2026 Claude researched and filled them from published sources (confidence B, decision D26). Every change is in the rulebook's change log.
+- All of section 2's questions are answered, including **D4** (agreed 5 Dec 2026: REF-10 and ACC-08 are now Fixed = No). Outcomes are in `docs/decisions.md`.
 
 ## 2. Decisions for you
 
-> **Update, 5 December 2026:** D1 to D3 and D5 to D9 are decided (D1 done in the Excel file; D2 needs no change; D6 to D9 decided by Claude as proposed). **D4 is still open** - re-explained in plain English in `docs/decisions.md`. The text below is kept as it was asked.
+> **Update, 5 December 2026:** D1 to D9 are all decided (D1 done in the Excel file; D2 needs no change; D4 agreed as recommended; D6 to D9 decided by Claude as proposed). The text below is kept as it was asked.
 
 ### Needed before Phase 1 (ductwork and pipework)
 
@@ -170,7 +170,7 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | DUC-22 | 4000 | 4000 | number 4000 | value, larger is tighter | tables: duct_vertical_bearers | D2: larger is tighter (max centres) |
 | DUC-23 | See rule | See rule | reference | structured-text | param large_duct_over = 900 mm (from rule)<br>param every_floors = 10 floors (from rule)<br>tables: duct_access_panels | 'See rule' read as a pointer to its own wording |
 | DUC-24 | 3 m / 400x300 | 3 m / 400x300 | number 3 (m) + size 400 x 300 | structured-text |  |  |
-| DUC-25 |  |  | blank - needs a value | value | mentions: DUC-19 | Added in Phase 1: needs a value |
+| DUC-25 | 37 | 37 | number 37 | value | param projection_small = 27 mm per side (from rule)<br>param small_max_dia = 900 mm (from rule)<br>mentions: DUC-19 | Added in Phase 1; value researched 5 Dec 2026 (D26) |
 
 **Pipework**
 
@@ -187,9 +187,9 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | PIP-09 | 450 | 300 | number 450 / number 300 | value |  |  |
 | PIP-10 | Rodding access | Rodding access | wording only | structured-text |  |  |
 | PIP-11 | Insulation tab | Insulation tab | reference | table | tables: insulation_pipe_bs5422_2023_mineral_wool, insulation_dhw_bs5422_2023 |  |
-| PIP-12 |  |  | blank - needs a value | value |  | Added in Phase 1: needs a value |
-| PIP-13 |  |  | blank - needs a value | value | mentions: PIP-03, PIP-07, PIP-01, PIP-02 | Added in Phase 1: needs a value |
-| PIP-14 |  |  | blank - needs a value | value | mentions: GEN-05 | Added in Phase 1: needs a value |
+| PIP-12 | Insulation tab | Insulation tab | reference | table | tables: insulation_pipe_bs5422_2023_mineral_wool | Added in Phase 1; value researched 5 Dec 2026 (D26) |
+| PIP-13 | 50 | 25 | number 50 / number 25 | value | mentions: PIP-03, PIP-07, PIP-01, PIP-02 | Added in Phase 1; value researched 5 Dec 2026 (D26) |
+| PIP-14 | 30 | 30 | number 30 | value |  | Added in Phase 1; value researched 5 Dec 2026 (D26) |
 
 **Valves and fittings**
 
@@ -217,7 +217,7 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | ELE-10 | 250 | 250 | number 250 | value |  |  |
 | ELE-11 | 100 | 0 | number 100 / number 0 | value | param tap_off_zone = 300 mm (from rule)<br>param edgewise_gap = 300 mm (from note)<br>mentions: ELE-05 | D5: 100 / 0 are two cases, not a squeeze |
 | ELE-12 | Check | Check | wording only | check |  |  |
-| ELE-13 | 200 | 50 with steel divider | number 200 / number 50 (with steel divider) | value | param aluminium_divider = 100 mm (from note) | D4, D5: Fixed = Yes but practical differs; cases not a squeeze |
+| ELE-13 | 200 | 50 with steel divider | number 200 / number 50 (with steel divider) | value | param aluminium_divider = 100 mm (from note) | D4 decided: handled by D5 (two cases, not a squeeze) |
 | ELE-14 | Bend radius | Bend radius | wording only | structured-text |  |  |
 | ELE-15 | 1200-1800 | 300-2000 | range from 1200 up to 1800 / range from 300 up to 2000 | structured-text |  | D5: two different ranges, not a squeeze |
 
@@ -234,7 +234,7 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | REF-07 | 50 | 25 | number 50 / number 25 | value | mentions: PIP-01 | D6, D7: same values as PIP-01; note says Decision C |
 | REF-08 | 25 | 0 | number 25 / number 0 | value | tables: tray_flange_tn1092_t38 | D6: note says no published value, confidence B |
 | REF-09 | Single layer | Two layers (amber) | wording only / wording only | structured-text |  |  |
-| REF-10 | 600 | 400 | number 600 / number 400 | value | param header_zone = 1000 mm vertical (from note) | D4: Fixed = Yes but practical differs |
+| REF-10 | 600 | 400 | number 600 / number 400 | value | param header_zone = 1000 mm vertical (from note) | D4 decided: Fixed changed to No, so 400 is amber |
 | REF-11 | 100 | 100 | number 100 | value |  |  |
 | REF-12 | 25 | 25 | number 25 | value |  | D7: same 25 as ELE-01 and CMB-04 |
 | REF-13 | Flag | Flag | wording only | check |  |  |
@@ -251,10 +251,10 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | FIR-05 | 200 | 200 | number 200 | value |  |  |
 | FIR-06 | Tested detail | Tested detail | wording only | structured-text |  |  |
 | FIR-07 | Clear | Clear | wording only | check |  |  |
-| FIR-08 | 100 | Tested system value | number 100 / tested system's own value (project override) | value |  | D4: Fixed = Yes; practical is the tested system's value |
-| FIR-09 | 100 | Tested system value | number 100 / tested system's own value (project override) | value | mentions: FIR-08 | D4 |
-| FIR-10 | 100 | Tested system value | number 100 / tested system's own value (project override) | value |  | D4 |
-| FIR-11 | 200 | Tested system value | number 200 / tested system's own value (project override) | value |  | D4 |
+| FIR-08 | 100 | Tested system value | number 100 / tested system's own value (project override) | value |  | D4 decided: stays Fixed; the tested system's value goes in as a project override |
+| FIR-09 | 100 | Tested system value | number 100 / tested system's own value (project override) | value | mentions: FIR-08 | D4 decided: stays Fixed (as FIR-08) |
+| FIR-10 | 100 | Tested system value | number 100 / tested system's own value (project override) | value |  | D4 decided: stays Fixed (as FIR-08) |
+| FIR-11 | 200 | Tested system value | number 200 / tested system's own value (project override) | value |  | D4 decided: stays Fixed (as FIR-08) |
 | FIR-12 | Flag | Flag | wording only | check |  |  |
 | FIR-13 | Flag | Flag | wording only | check |  |  |
 | FIR-14 | Every floor | Every floor | wording only | structured-text |  |  |
@@ -282,7 +282,7 @@ ELE-15 is two ranges, so it has no direction (see D5).
 | ACC-05 | 1100 | 690 | number 1100 / number 690 | value |  |  |
 | ACC-06 | 600 x 1800 | 600 x 1400 | size 600 x 1800 / size 600 x 1400 | structured-text |  |  |
 | ACC-07 | Flag | Flag | wording only | check |  |  |
-| ACC-08 | 450 | 380 | number 450 / number 380 | structured-text | param side_walls_min = 600 mm (from rule) | D4: Fixed = Yes but practical differs. Stored as text in the Sheet; read as numbers |
+| ACC-08 | 450 | 380 | number 450 / number 380 | structured-text | param side_walls_min = 600 mm (from rule) | D4 decided: Fixed changed to No, so 380 is amber. Stored as text in the Sheet; read as numbers |
 | ACC-09 | By item | By item | wording only | structured-text |  |  |
 | ACC-10 | 600 | 690 | number 600 / number 690 | value, larger is tighter |  | D2: larger is tighter |
 | ACC-11 | Flag | Flag | wording only | check |  |  |
@@ -355,7 +355,7 @@ All tables now share one format: title and column headings exactly as on the Exc
 
 | Table ID | Tab | Rows | Columns (key: type) | Used by | Change from the seed JSON |
 |---|---|---|---|---|---|
-| insulation_pipe_bs5422_2023_mineral_wool | Insulation | 12 | od_mm: number, lthw_base_15a: number, lthw_enhanced_15b: number, chw_cond_t10: number, chw_cond_t5: number, chw_gain_t10: number, chw_gain_t5: number | PIP-11 | Same rows |
+| insulation_pipe_bs5422_2023_mineral_wool | Insulation | 12 | od_mm: number, lthw_base_15a: number, lthw_enhanced_15b: number, chw_cond_t10: number, chw_cond_t5: number, chw_gain_t10: number, chw_gain_t5: number | PIP-11, PIP-12 | Same rows |
 | insulation_dhw_bs5422_2023 | Insulation | 6 | nominal_mm: range, base_19a: number, enhanced_19b: number | PIP-11 | Same rows |
 | insulation_duct_tn1092_table9 | Insulation | 4 | lambda: range, dt10: number, dt25: number | DUC-21 | Same rows |
 | insulation_refrigerant_planning | Insulation | 2 | case: text, thickness_mm: number, basis: text | REF-03 | New in the JSON: it was only on the Excel Insulation tab |

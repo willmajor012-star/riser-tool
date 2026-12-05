@@ -78,29 +78,30 @@ function insulationThickness(s: Service, type: ServiceType, ctx: EngineContext, 
     b.why.push(`Insulation: ${fmt(req.rec)} (${src.rule} recommended).`);
     return req.rec;
   }
+  const via = src.cite ?? 'PIP-11';
   const t = R.table(src.table);
   if (src.key === 'od') {
     if (od === undefined) return 0;
     const keyCol = t.columns[0]!.key;
     const row = R.findRowAtLeast(src.table, keyCol, od);
     if (row < 0) {
-      b.use('PIP-11');
-      b.missing.push({ ruleId: 'PIP-11', what: `insulation for a ${fmt(od)} OD pipe (larger than the Insulation table)` });
-      b.why.push(`Insulation: the Insulation table stops below ${fmt(od)} OD, so PIP-11 needs a value for this size.`);
+      b.use(via);
+      b.missing.push({ ruleId: via, what: `insulation for a ${fmt(od)} OD pipe (larger than the Insulation table)` });
+      b.why.push(`Insulation: the Insulation table stops below ${fmt(od)} OD, so ${via} needs a value for this size.`);
       return 0;
     }
-    const keyCell = R.cell('PIP-11', src.table, row, keyCol)!;
-    const cells = src.columns.map((c) => R.cell('PIP-11', src.table, row, c));
+    const keyCell = R.cell(via, src.table, row, keyCol)!;
+    const cells = src.columns.map((c) => R.cell(via, src.table, row, c));
     const vals = cells.filter((c) => c !== null);
-    b.use('PIP-11', keyCell.source, ...vals.map((c) => c.source));
+    b.use(via, keyCell.source, ...vals.map((c) => c.source));
     if (vals.length < cells.length || !vals.length) {
-      b.missing.push({ ruleId: 'PIP-11', what: `insulation for a ${fmt(od)} OD pipe (blank in the Insulation table)` });
+      b.missing.push({ ruleId: via, what: `insulation for a ${fmt(od)} OD pipe (blank in the Insulation table)` });
       return 0;
     }
     const thickness = Math.max(...vals.map((c) => c.value));
     const labels = src.columns.map((c) => t.columns.find((x) => x.key === c)?.label ?? c);
     const rowNote = keyCell.value === od ? `OD ${fmt(od)} row` : `OD ${fmt(od)} is between table sizes, so the ${fmt(keyCell.value)} row (next larger)`;
-    b.why.push(`Insulation: ${fmt(thickness)} from the Insulation tab (PIP-11), ${rowNote}, ${labels.length > 1 ? `larger of ${labels.join(' and ')}` : labels[0]}.`);
+    b.why.push(`Insulation: ${fmt(thickness)} from the Insulation tab (${via}), ${rowNote}, ${labels.length > 1 ? `larger of ${labels.join(' and ')}` : labels[0]}.`);
     return thickness;
   }
   // Nominal size bands (DHW table)
@@ -109,20 +110,20 @@ function insulationThickness(s: Service, type: ServiceType, ctx: EngineContext, 
   const keyCol = t.columns[0]!.key;
   const row = R.findRow(src.table, keyCol, x);
   if (row < 0) {
-    b.use('PIP-11');
-    b.missing.push({ ruleId: 'PIP-11', what: `insulation for a ${fmt(x)} pipe (outside the Insulation table)` });
-    b.why.push(`Insulation: ${fmt(x)} is outside the ${t.title} table, so PIP-11 needs a value for this size.`);
+    b.use(via);
+    b.missing.push({ ruleId: via, what: `insulation for a ${fmt(x)} pipe (outside the Insulation table)` });
+    b.why.push(`Insulation: ${fmt(x)} is outside the ${t.title} table, so ${via} needs a value for this size.`);
     return 0;
   }
-  const cells = src.columns.map((c) => R.cell('PIP-11', src.table, row, c));
+  const cells = src.columns.map((c) => R.cell(via, src.table, row, c));
   const vals = cells.filter((c) => c !== null);
-  b.use('PIP-11', ...vals.map((c) => c.source));
+  b.use(via, ...vals.map((c) => c.source));
   if (!vals.length) {
-    b.missing.push({ ruleId: 'PIP-11', what: `insulation for a ${fmt(x)} pipe (blank in the Insulation table)` });
+    b.missing.push({ ruleId: via, what: `insulation for a ${fmt(x)} pipe (blank in the Insulation table)` });
     return 0;
   }
   const thickness = Math.max(...vals.map((c) => c.value));
-  b.why.push(`Insulation: ${fmt(thickness)} from the Insulation tab (PIP-11), size band ${R.text(src.table, row, keyCol)}, ${src.columns.map((c) => t.columns.find((y) => y.key === c)?.label ?? c).join(' / ')}.`);
+  b.why.push(`Insulation: ${fmt(thickness)} from the Insulation tab (${via}), size band ${R.text(src.table, row, keyCol)}, ${src.columns.map((c) => t.columns.find((y) => y.key === c)?.label ?? c).join(' / ')}.`);
   return thickness;
 }
 
@@ -162,10 +163,18 @@ function ductEnvelope(s: Service, type: ServiceType, ctx: EngineContext): Envelo
       b.why.push(`Joints: ${fmt(W)} dia isn't in the Duct data circular joints table; no joint allowance added.`);
     } else if (/flange/i.test(R.text(CIRCULAR_JOINTS, row, 'projection'))) {
       const req = R.requirement('DUC-25');
-      b.use('DUC-25', ...req.sources);
-      if (req.rec === null || req.needsValue) b.missing.push({ ruleId: 'DUC-25', what: 'flange projection of flanged circular ducts' });
-      projection = req.rec ?? 0;
-      b.why.push(`Joints: ${R.text(CIRCULAR_JOINTS, row, 'joint')} (DUC-19); flange projection ${req.rec === null ? 'needs a value (DUC-25)' : `${fmt(projection)} per side (DUC-25)`}.`);
+      const smallMax = R.param('DUC-25', 'small_max_dia');
+      const small = R.param('DUC-25', 'projection_small');
+      if (smallMax && small && W <= smallMax.value) {
+        b.use('DUC-25', smallMax.source, small.source);
+        projection = small.value;
+        b.why.push(`Joints: ${R.text(CIRCULAR_JOINTS, row, 'joint')} (DUC-19); ${fmt(W)} dia is up to ${fmt(smallMax.value)}, so the smaller flange: ${fmt(projection)} per side (DUC-25).`);
+      } else {
+        b.use('DUC-25', ...req.sources, ...(smallMax ? [smallMax.source] : []));
+        if (req.rec === null || req.needsValue) b.missing.push({ ruleId: 'DUC-25', what: 'flange projection of flanged circular ducts' });
+        projection = req.rec ?? 0;
+        b.why.push(`Joints: ${R.text(CIRCULAR_JOINTS, row, 'joint')} (DUC-19); flange projection ${req.rec === null ? 'needs a value (DUC-25)' : `${fmt(projection)} per side (DUC-25)`}.`);
+      }
     } else {
       b.why.push(`Joints: ${R.text(CIRCULAR_JOINTS, row, 'joint')} (DUC-19), no projection.`);
     }
