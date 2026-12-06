@@ -228,15 +228,17 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
     const t = typeOf(draft.type);
     const form = t?.form;
     const redraw = () => draw();
-    type NumKey = 'width' | 'depth' | 'diameter' | 'dn' | 'od' | 'rating' | 'cableDepth' | 'doorWidth' | 'trayWidth' | 'airflow' | 'flow';
+    type NumKey = 'width' | 'depth' | 'diameter' | 'dn' | 'od' | 'rating' | 'cableDepth' | 'doorWidth' | 'trayWidth' | 'airflow' | 'flow' | 'height' | 'mountHeight';
     const num = (k: NumKey, label: string, hint?: string) =>
       field(label, el('input', { type: 'number', min: 0, step: 'any', value: draft[k] ?? '', 'data-field': k, oninput: (e: Event) => (draft[k] = numOrUndef((e.target as HTMLInputElement).value)) }), hint);
     const tick = (label: string, on: boolean, set: (v: boolean) => void, testId?: string) =>
       el('label', { class: 'check-box' }, el('input', { type: 'checkbox', checked: on, 'data-field': testId, onchange: (e: Event) => set((e.target as HTMLInputElement).checked) }), label);
     const groups = DISCIPLINES.map(([d, label]) => {
-      const list = library.types.filter((x) => x.discipline === d);
+      const list = library.types.filter((x) => x.discipline === d && !x.atLevel);
       return list.length ? el('optgroup', { label }, ...list.map((x) => el('option', { value: x.id }, x.name))) : null;
     });
+    const kit = library.types.filter((x) => x.atLevel);
+    if (kit.length) groups.push(el('optgroup', { label: 'In-riser equipment (on each floor)' }, ...kit.map((x) => el('option', { value: x.id }, x.name))));
     const typeSel = el('select', { 'data-field': 'type', onchange: (e: Event) => ((draft.type = (e.target as HTMLSelectElement).value), redraw()) }, ...groups);
     typeSel.value = draft.type;
 
@@ -301,6 +303,16 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
       parts.push(el('div', { class: 'grid2' }, num('width', 'Width', 'Along the back wall'), num('depth', 'Depth', 'Towards the door')));
     } else if (form === 'panel') {
       parts.push(el('div', { class: 'grid2' }, num('width', 'Board width', 'Along the back wall'), num('depth', 'Board depth')), num('doorWidth', 'Door leaf width', 'Blank = the board width (ELE-06)'));
+    } else if (form === 'equipment') {
+      parts.push(el('div', { class: 'grid2' }, num('width', 'Width', 'Along the wall: valves, strainer, meter and PRV as laid out'), num('depth', 'Depth', 'Towards the door, including handwheels')));
+    }
+    if (t?.atLevel) {
+      const others = r.services.filter((x) => x.id && x.id !== draft.id && x !== original);
+      parts.push(
+        el('div', { class: 'grid2' }, num('height', 'Height', 'Blank = drawn floor to soffit in the section'), num('mountHeight', 'Height above the floor', 'Underside of the item; blank = on the floor')),
+        field('Branches off', select(draft.parent ?? '', [['', '(none)'], ...others.map((x): Opt => [x.id, `${x.id}${x.label ? ` - ${x.label}` : ''}`])], (v) => (draft.parent = v || undefined), { 'data-field': 'parent' }), 'The main it serves: placed next to it, and treated like it for segregation'),
+        onLevelsEditor(draft),
+      );
     }
     if (t?.classes.includes('data-cable')) {
       parts.push(field('Divider from power containment (ELE-13)', select(draft.divider ?? 'none', [['none', 'None'], ['steel', 'Steel divider'], ['aluminium', 'Aluminium divider']], (v) => (draft.divider = v === 'none' ? undefined : (v as Service['divider'])), { 'data-field': 'divider' })));
@@ -313,7 +325,7 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
         field('First level', select(draft.firstLevel ?? '', levelOpts, (v) => (draft.firstLevel = v || undefined))),
         field('Last level', select(draft.lastLevel ?? '', levelOpts, (v) => (draft.lastLevel = v || undefined))),
       ),
-      branchesEditor(draft, form, redraw),
+      t?.atLevel ? null : branchesEditor(draft, form, redraw),
     );
     if (r.mode === 'check') {
       parts.push(
@@ -387,6 +399,18 @@ function systemsEditor(draft: Service, redraw: () => void): HTMLElement {
 }
 
 /** Where the service branches off, and what is at each branch (dampers, valves, branch kits, tap-offs). */
+/** In-riser equipment: the levels it is on, within its first and last level (D76). */
+function onLevelsEditor(draft: Service): HTMLElement {
+  const levels = state.project.levels.map((l) => l.id);
+  const on = new Set(draft.onLevels ?? []);
+  const set = () => (draft.onLevels = on.size ? levels.filter((x) => on.has(x)) : undefined);
+  return field(
+    'Only on these levels',
+    el('div', { class: 'level-boxes', 'data-field': 'on-levels' }, ...levels.map((id) => el('label', {}, el('input', { type: 'checkbox', checked: on.has(id), onchange: (e: Event) => ((e.target as HTMLInputElement).checked ? on.add(id) : on.delete(id), set()) }), id))),
+    'None ticked = every level between the first and last level',
+  );
+}
+
 function branchesEditor(draft: Service, form: ServiceType['form'] | undefined, redraw: () => void): HTMLElement {
   const b = draft.branches;
   const at = b?.at ?? 'none';

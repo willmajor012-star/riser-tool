@@ -4,7 +4,7 @@
  * Busbar: size from the busbar table by rating (CAP-03), or entered.
  * Cable tray / ladder: width entered, flange from the Electrical data table
  * (ELE-04 tray envelope), cables standing proud if entered.
- * Trunking and distribution boards: width x depth entered.
+ * Trunking, distribution boards and in-riser equipment: width x depth entered.
  * VRF: each system's pipes insulated separately (REF-01, REF-03), laid in one
  * layer on a tray sized by REF-06 to REF-08 (two layers only if a chosen tray is
  * too narrow, REF-09).
@@ -25,7 +25,7 @@ function finish(s: Service, type: ServiceType, ctx: EngineContext, b: Builder, b
     round: false,
     body,
     outer,
-    facts: { service: s, type, classes: classesFor(type, undefined, ctx), insulation: 0, ...facts },
+    facts: { service: s, type, classes: classesFor(type, undefined, ctx), insulation: 0, ...(type.atLevel ? { atLevel: true } : {}), ...facts },
     why: b.why,
     sources: b.sources,
     ruleIds: [...b.ruleIds],
@@ -97,7 +97,8 @@ function busbar(s: Service, type: ServiceType, ctx: EngineContext): Envelope {
 function containment(s: Service, type: ServiceType, ctx: EngineContext): Envelope {
   const b = new Builder();
   const W = s.width ?? 0;
-  if (!(W > 0)) b.errors.push(`Enter the ${type.form === 'panel' ? 'board' : type.form} width (along the wall).`);
+  const noun = type.form === 'panel' ? 'board' : type.form === 'equipment' ? 'item' : type.form;
+  if (!(W > 0)) b.errors.push(`Enter the ${noun} width (along the wall).`);
   else b.input(s, 'width', W);
   let body = { w: W, d: 0 };
   let outer = body;
@@ -111,7 +112,7 @@ function containment(s: Service, type: ServiceType, ctx: EngineContext): Envelop
     b.why.push(cables > f ? `Cables stand ${fmt(cables)} proud of the tray (entered), more than the flange.` : `Depth taken as the flange height${cables ? '' : ' (enter the cable depth if cables stand proud of the flange)'}.`);
   } else {
     const D = s.depth ?? 0;
-    if (!(D > 0)) b.errors.push(type.form === 'ladder' ? 'Enter the ladder side-rail depth (or the cable depth, if more).' : `Enter the ${type.form === 'panel' ? 'board' : type.form} depth.`);
+    if (!(D > 0)) b.errors.push(type.form === 'ladder' ? 'Enter the ladder side-rail depth (or the cable depth, if more).' : `Enter the ${noun} depth.`);
     else b.input(s, 'depth', D);
     const cables = type.form === 'ladder' ? (s.cableDepth ?? 0) : 0;
     if (cables) b.input(s, 'cableDepth', cables);
@@ -121,6 +122,10 @@ function containment(s: Service, type: ServiceType, ctx: EngineContext): Envelop
   }
   const doorLeaf = type.form === 'panel' ? (s.doorWidth ?? W) : undefined;
   if (type.form === 'panel' && s.doorWidth) b.input(s, 'doorWidth', s.doorWidth);
+  if (type.atLevel) {
+    if (s.height) b.input(s, 'height', s.height);
+    b.why.push(`On the floor of each level it is on${s.mountHeight ? `, ${fmt(s.mountHeight)} above the floor` : ''}${s.height ? `, ${fmt(s.height)} high` : ' (enter its height to draw it to size in the section)'}; it does not pass through the slab (decision D76).`);
+  }
   return finish(s, type, ctx, b, body, outer, { doorLeaf });
 }
 

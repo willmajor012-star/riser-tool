@@ -140,7 +140,7 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
       const joints = Math.abs(p.outer.w - (p.insulated ?? p.body).w) > 0.5 || Math.abs(p.outer.d - (p.insulated ?? p.body).d) > 0.5;
       if (joints) g.append(shape(p.outer, round, { fill: 'none', stroke: '#5b6676', 'stroke-dasharray': '3 3', 'stroke-width': 1, ...ns, class: 'outline' }, e.oval));
       if (p.insulated) g.append(shape(p.insulated, round, { fill: colour, 'fill-opacity': 0.18, stroke: colour, 'stroke-width': 1, ...ns, class: joints ? '' : 'outline' }, e.oval));
-      const opacity = e.form === 'pipe' ? 0.75 : e.form === 'busbar' || e.form === 'panel' ? 0.5 : e.form === 'duct' ? 0.3 : 0.15;
+      const opacity = e.form === 'pipe' ? 0.75 : e.form === 'busbar' || e.form === 'panel' || e.form === 'equipment' ? 0.5 : e.form === 'duct' ? 0.3 : 0.15;
       g.append(shape(p.body, round, { fill: colour, 'fill-opacity': opacity, stroke: colour, 'stroke-width': 1.5, ...ns, class: joints || p.insulated ? '' : 'outline' }, e.oval));
     }
     if (e.form === 'duct' && !round && !e.oval) {

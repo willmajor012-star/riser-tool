@@ -75,6 +75,27 @@ describe('drawing model', () => {
   });
 });
 
+describe('in-riser equipment on the drawings (D76)', () => {
+  it('draws a valve and meter set as a box on each of its floors, with its own plan, and leaves it out of the slab opening', () => {
+    const b = bench('B2');
+    b.riser.services.push({ id: 'VMS', type: 'valve-meter-set', width: 400, depth: 250, height: 900, mountHeight: 300, parent: 'CHW-F', onLevels: ['L02', 'L03'] });
+    const run = runProject(b.project, builtIn, library);
+    const res = run.risers[0]!;
+    expect(res.services.find((p) => p.id === 'VMS')!.levels).toEqual(['L02', 'L03']);
+    for (const o of res.openings) expect(o.services).not.toContain('VMS');
+    const plans = planSheets({ project: b.project, riser: b.riser, res, library });
+    expect(plans.filter((s) => s.drawing.markups.some((m) => m.label === 'VMS' && m.layer.startsWith('svc-')))).toHaveLength(1);
+    const boxes = sectionSheets({ project: b.project, riser: b.riser, res, library }).flatMap((s) => s.drawing.markups.filter((m) => m.label === 'VMS' && m.layer.startsWith('svc-')));
+    expect(boxes.map((m) => m.key.split('@').pop())).toEqual(['L02', 'L03']);
+    // Room above the valves (VAL-02 for a DN that is above VAL-01's limit) drawn as a zone.
+    expect(sectionSheets({ project: b.project, riser: b.riser, res, library }).some((s) => s.drawing.markups.some((m) => m.label === 'VMS' && m.layer === 'zone-valves'))).toBe(true);
+    const l2 = b.project.levels.find((l) => l.id === 'L02')!;
+    const box = boxes[0]!.shape;
+    expect(box.type === 'rect' && box.y).toBe(l2.ffl + 300);
+    expect(box.type === 'rect' && box.h).toBe(900);
+  });
+});
+
 describe('Bluebeam PDF', () => {
   it('makes plans, sections, the schedule and the checks, with services and zones as markups on layers', async () => {
     const b = bench('B2');

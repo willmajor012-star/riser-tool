@@ -29,7 +29,8 @@ function sizeOnly(s: Service, form: ServiceForm | undefined): string {
     case 'ladder':
     case 'trunking':
     case 'panel':
-      return s.width || s.depth ? `${mm(s.width)} x ${mm(s.depth)}` : '';
+    case 'equipment':
+      return s.width || s.depth ? `${mm(s.width)} x ${mm(s.depth)}${s.height ? ` x ${mm(s.height)} high` : ''}` : '';
     default:
       return s.dn ? `DN${s.dn}${s.od ? ` (${mm(s.od)} OD)` : ''}` : s.od ? `${mm(s.od)} OD` : '';
   }
@@ -60,6 +61,6 @@ export function placedSizeText(p: PlacedService): string {
     case 'tray':
       return `${mm(e.body.w)} tray`;
     default:
-      return `${mm(e.body.w)} x ${mm(e.body.d)}`;
+      return `${mm(e.body.w)} x ${mm(e.body.d)}${e.facts.atLevel && s.height ? ` x ${mm(s.height)} high` : ''}`;
   }
 }

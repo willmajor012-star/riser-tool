@@ -106,7 +106,7 @@ export function slabOpenings(project: Project, riser: Riser, placed: PlacedServi
   sorted.forEach((lv, i) => {
     const below = sorted[i - 1];
     if (!below) return;
-    const items = placed.filter((p) => p.levels.includes(lv) && p.levels.includes(below));
+    const items = placed.filter((p) => !p.envelope.facts.atLevel && p.levels.includes(lv) && p.levels.includes(below));
     if (!items.length) return;
     const k = items.map((p) => p.id).join('|');
     const g = groups.get(k);

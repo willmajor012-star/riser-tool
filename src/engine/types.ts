@@ -13,7 +13,7 @@ export type InsulationSource =
   | { table: string; key: 'od' | 'nominal'; columns: string[]; /** Rule cited for the lookup (default PIP-11). */ cite?: string };
 
 /** How a service is built up in plan: each form has its own envelope and clearance rules. */
-export type ServiceForm = 'duct' | 'pipe' | 'vrf' | 'busbar' | 'tray' | 'ladder' | 'trunking' | 'panel';
+export type ServiceForm = 'duct' | 'pipe' | 'vrf' | 'busbar' | 'tray' | 'ladder' | 'trunking' | 'panel' | 'equipment';
 export const ELECTRICAL_FORMS: readonly ServiceForm[] = ['busbar', 'tray', 'ladder', 'trunking', 'panel'];
 
 export interface ServiceType {
@@ -31,6 +31,12 @@ export interface ServiceType {
   colour: string;
   /** Can be sized from capacity: airflow (ducts, CAP-01) or water flow (pipes, CAP-02). */
   capacity?: 'air' | 'water';
+  /**
+   * In-riser equipment (decision D76): sits on the floor of each level it is on
+   * (a branch valve and meter set, a control panel, a distribution board). It
+   * takes plan space on those levels only and does not pass through the slab.
+   */
+  atLevel?: boolean;
 }
 
 export type CombinationMap =
@@ -119,6 +125,7 @@ export const TIER_ORDER: readonly Tier[] = ['red', 'needs-value', 'amber', 'gree
 
 export type CheckName =
   | 'envelope'
+  | 'equipment'
   | 'wall gap'
   | 'service gap'
   | 'front access zone'
@@ -207,6 +214,10 @@ export interface ServiceFacts {
   mounting?: 'flat' | 'edgewise';
   /** Distribution board door leaf (ELE-06). */
   doorLeaf?: number;
+  /** In-riser equipment: on the floor of each of its levels, not through the slab (D76). */
+  atLevel?: boolean;
+  /** In-riser equipment: the service it branches off, if given and found. */
+  parent?: string;
   /** VRF tray: insulated pipe diameters on the tray and the edge margin used (REF-06 to REF-08). */
   vrf?: { pipes: { label: string; od: number; insulated: number }[]; edge: number; layers: number; flammable: string[] };
 }

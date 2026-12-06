@@ -184,6 +184,15 @@ export interface Service {
   trayWidth?: number;
   /** Branch take-offs per level. */
   branches?: Branches;
+  // In-riser equipment (decision D76)
+  /** Height of the item (section). Blank = drawn floor to soffit. */
+  height?: number;
+  /** Underside of the item above the finished floor (section). Blank = on the floor. */
+  mountHeight?: number;
+  /** Service this item branches off (e.g. the main a valve and meter set serves); auto-layout puts it next to that service. */
+  parent?: string;
+  /** Only on these levels (level IDs), within the first and last level. Blank = every level between them. */
+  onLevels?: string[];
   /** First and last level the service runs between (level IDs). Blank = all. */
   firstLevel?: string;
   lastLevel?: string;

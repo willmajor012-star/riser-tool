@@ -178,7 +178,7 @@ export function scheduleWorkbook(project: Project, run: ProjectRun, library: Ser
         p && p.envelope.facts.insulation ? round(p.envelope.facts.insulation) : null,
         lv[0] ?? s.firstLevel ?? '',
         lv[lv.length - 1] ?? s.lastLevel ?? '',
-        branchesText(s),
+        t?.atLevel ? [s.parent ? `Branches off ${s.parent}` : '', s.onLevels?.length ? `on ${s.onLevels.join(', ')} only` : 'on each level', s.height ? `${s.mountHeight ? `${s.mountHeight} to ${s.mountHeight + s.height}` : `0 to ${s.height}`} above the floor` : ''].filter(Boolean).join('; ') : branchesText(s),
         round(p?.cx),
         round(p?.cy),
         p ? { back: 'Back', left: 'Left', right: 'Right' }[p.wall] : '',

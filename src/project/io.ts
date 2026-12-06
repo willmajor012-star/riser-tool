@@ -23,7 +23,7 @@ export function projectToJson(p: Project): string {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const NUMBER_FIELDS_SERVICE = ['width', 'depth', 'diameter', 'dn', 'od', 'pn', 'rating', 'cableDepth', 'doorWidth', 'trayWidth', 'airflow', 'flow'] as const;
+const NUMBER_FIELDS_SERVICE = ['width', 'depth', 'diameter', 'dn', 'od', 'pn', 'rating', 'cableDepth', 'doorWidth', 'trayWidth', 'airflow', 'flow', 'height'] as const;
 const NUMBER_FIELDS_RISER = ['maxWidth', 'maxDepth', 'width', 'depth', 'frontZoneAvailable', 'futureAllowance', 'ladderWidth', 'areaServed', 'airSupply', 'airExtract'] as const;
 
 export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
@@ -68,6 +68,9 @@ export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
       if (s.position?.wall && !['back', 'left', 'right'].includes(s.position.wall)) err(ws, "Position wall should be 'back', 'left' or 'right'.");
       for (const f of ['firstLevel', 'lastLevel'] as const) if (s[f] && !levelIds.has(s[f])) warn(ws, `${f} '${s[f]}' isn't in the levels table.`);
       for (const id of s.branches?.levels ?? []) if (!levelIds.has(id)) warn(ws, `Branch level '${id}' isn't in the levels table.`);
+      for (const id of s.onLevels ?? []) if (!levelIds.has(id)) warn(ws, `Level '${id}' isn't in the levels table.`);
+      if (s.mountHeight !== undefined && (typeof s.mountHeight !== 'number' || !(s.mountHeight >= 0))) err(ws, 'mountHeight should be a number, 0 or more.');
+      if (s.parent && !r.services.some((x) => x.id === s.parent)) warn(ws, `Branches off '${s.parent}', which isn't in this riser.`);
       (s.systems ?? []).forEach((x, i) => {
         if (!['heat-pump', 'heat-recovery'].includes(x.kind)) err(ws, `VRF system ${i + 1}: kind should be 'heat-pump' or 'heat-recovery'.`);
         for (const f of ['liquid', 'gas', 'hpGas'] as const) if (x[f] !== undefined && (typeof x[f] !== 'number' || !(x[f] > 0))) err(ws, `VRF system ${i + 1}: ${f} should be a pipe OD above 0.`);

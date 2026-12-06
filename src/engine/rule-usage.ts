@@ -15,12 +15,12 @@ export interface RuleUsage {
 const WALL_GAP_RULES = [
   'DUC-01', 'DUC-03', 'DUC-05', 'DUC-07', 'DUC-10', 'DUC-11', 'DUC-12', 'DUC-13', 'DUC-14', 'DUC-15', 'DUC-16',
   'PIP-02', 'PIP-03', 'PIP-04', 'PIP-05', 'PIP-06', 'PIP-07', 'PIP-13',
-  'ELE-03', 'ELE-04', 'ELE-05', 'ELE-06', 'ELE-11', 'ACC-01', 'ACC-02', 'ACC-05', 'FIR-04', 'FIR-08',
+  'ELE-03', 'ELE-04', 'ELE-05', 'ELE-06', 'ELE-11', 'ACC-01', 'ACC-02', 'ACC-05', 'FIR-04', 'FIR-08', 'GEN-01',
 ];
 const SERVICE_GAP_RULES = [
   'GEN-05', 'DUC-02', 'DUC-04', 'DUC-06', 'DUC-08', 'DUC-10', 'DUC-11', 'DUC-12', 'DUC-13', 'DUC-14', 'DUC-15', 'DUC-16',
   'PIP-01', 'PIP-03', 'PIP-04', 'PIP-05', 'PIP-06', 'PIP-07', 'PIP-13',
-  'ELE-01', 'ELE-03', 'ELE-05', 'ELE-06', 'ELE-11', 'ELE-13', 'REF-12', 'REF-14', 'ACC-01', 'ACC-02', 'ACC-05', 'FIR-03', 'FIR-04', 'FIR-05', 'FIR-08', 'FIR-09', 'FIR-10', 'FIR-11',
+  'ELE-01', 'ELE-03', 'ELE-05', 'ELE-06', 'ELE-11', 'ELE-13', 'REF-12', 'REF-14', 'ACC-01', 'ACC-02', 'ACC-05', 'FIR-03', 'FIR-04', 'FIR-05', 'FIR-08', 'FIR-09', 'FIR-10', 'FIR-11', 'GEN-01',
 ];
 
 export const ENGINE_RULE_USAGE: RuleUsage[] = [
@@ -53,6 +53,8 @@ export const ENGINE_RULE_USAGE: RuleUsage[] = [
   { check: 'access panels', ruleIds: ['DUC-23', 'DUC-24'] },
   { check: 'supports', ruleIds: ['DUC-22', 'ELE-10'] },
   { check: 'end zone', ruleIds: ['PIP-09'] },
+  /** In-riser equipment (D76): room above a valve and meter set, and how often it needs access. */
+  { check: 'equipment', ruleIds: ['VAL-01', 'VAL-02', 'ACC-09'] },
   { check: 'valves', ruleIds: ['VAL-01', 'VAL-02', 'VAL-03', 'VAL-04', 'VAL-05'] },
   { check: 'refrigerant tray', ruleIds: ['REF-01', 'REF-02', 'REF-04', 'REF-05', 'REF-06', 'REF-07', 'REF-08', 'REF-09', 'REF-13'] },
   { check: 'ventilation', ruleIds: ['VEN-01', 'VEN-02', 'VEN-03', 'VEN-04'] },

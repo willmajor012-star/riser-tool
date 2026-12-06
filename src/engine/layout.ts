@@ -36,6 +36,34 @@ export function baseOrder(envs: Envelope[], order: 'listed' | 'grouped' | undefi
 }
 
 /**
+ * In-riser equipment that branches off a service (D76) takes that service's
+ * segregation classes too (a valve set on an LTHW main is a hot pipe), so the
+ * Combinations tab applies to it.
+ */
+export function linkParents(envs: Envelope[]): void {
+  for (const e of envs) {
+    const id = e.facts.service.parent;
+    const p = id && id !== e.serviceId ? envs.find((x) => x.serviceId === id) : undefined;
+    if (!e.facts.atLevel || !p) continue;
+    e.facts.parent = p.serviceId;
+    e.facts.classes = [...new Set([...e.facts.classes, ...p.facts.classes.filter((c) => c !== 'insulated')])];
+  }
+}
+
+/** Each item of equipment straight after the service it branches off, in list order (D76). */
+export function nextToParent(envs: Envelope[]): Envelope[] {
+  const kids = envs.filter((e) => e.facts.parent && envs.some((x) => x.serviceId === e.facts.parent));
+  const out: Envelope[] = [];
+  const put = (e: Envelope) => {
+    out.push(e);
+    for (const k of kids) if (k.facts.parent === e.serviceId && !out.includes(k)) put(k);
+  };
+  for (const e of envs) if (!kids.includes(e)) put(e);
+  for (const k of kids) if (!out.includes(k)) out.push(k);
+  return out;
+}
+
+/**
  * Order for the row: list order, changed as little as possible so "not
  * adjacent" pairs aren't next to each other on any level (a service that stops
  * part way up no longer separates the two above it).
