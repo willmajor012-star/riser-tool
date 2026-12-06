@@ -10,7 +10,7 @@ import { serviceSizeText } from '../project/describe.ts';
 import { createOverride } from '../rules/layers.ts';
 import { checksPanel } from './checks.ts';
 import { exportDrawings } from './drawings-export.ts';
-import { el, levelRange, mm } from './dom.ts';
+import { el, fold, levelRange, mm, tip } from './dom.ts';
 import { planSvg, TIER_COLOUR } from './plan.ts';
 import { addRiser, tierChip } from './risers-tab.ts';
 import { sectionSvg } from './section.ts';
@@ -110,7 +110,7 @@ function settings(r: Riser): HTMLElement {
   const stopped = r.fireStrategy === 'fire-stopped';
   return el(
     'details',
-    { class: 'panel settings', open: state.settingsOpen ?? !r.services.length, ontoggle: (e: Event) => (state.settingsOpen = (e.target as HTMLDetailsElement).open) },
+    { class: 'panel settings', open: state.settingsOpen ?? false, ontoggle: (e: Event) => (state.settingsOpen = (e.target as HTMLDetailsElement).open) },
     el('summary', {}, el('strong', {}, 'Riser settings'), ` - ${r.mode === 'size' ? 'size it' : 'check it'}, ${r.access === 'auto' ? 'access auto' : r.access === 'front' ? 'front access' : 'walk-in'}, ${stopped ? 'fire-stopped' : 'protected shaft'}`),
     el('div', { class: 'grid2' }, text('ID', 'id'), text('Name', 'name')),
     text('Location', 'location'),
@@ -472,6 +472,99 @@ function branchesEditor(draft: Service, form: ServiceType['form'] | undefined, r
 // Services list
 // ---------------------------------------------------------------------------
 
+/** Quick-add buttons (D80): common services in one click, flow and return as a pair. */
+const QUICK: { label: string; type: string; pair?: boolean }[] = [
+  { label: 'LTHW F & R', type: 'lthw', pair: true },
+  { label: 'CHW F & R', type: 'chw', pair: true },
+  { label: 'DCWS', type: 'dcws' },
+  { label: 'DHW', type: 'dhw' },
+  { label: 'Supply duct', type: 'supply' },
+  { label: 'Extract duct', type: 'extract' },
+  { label: 'Busbar', type: 'busbar' },
+  { label: 'Power tray', type: 'power-tray' },
+  { label: 'Data tray', type: 'data-tray' },
+  { label: 'Valve / meter set', type: 'valve-meter-set' },
+  { label: 'Distribution board', type: 'distribution-board' },
+];
+
+function quickAdd(r: Riser, q: (typeof QUICK)[number]): void {
+  const t = typeOf(q.type);
+  if (!t) return;
+  const free = (id: string) => !r.services.some((s) => s.id === id);
+  let ids: string[];
+  if (q.pair) {
+    let n = 1;
+    const base = () => `${t.short}${n === 1 ? '' : n}`;
+    while (!free(`${base()}-F`) || !free(`${base()}-R`)) n++;
+    ids = [`${base()}-F`, `${base()}-R`];
+  } else ids = [nextId(r, t.short)];
+  update((st) => {
+    ids.forEach((id, i) => r.services.push({ id, type: q.type, ...(q.pair ? { label: i ? 'Return' : 'Flow' } : {}) }));
+    st.editing = null;
+    inlineEdit = ids[0]!;
+  });
+}
+
+/** Service whose size is being typed in the table (screen state only). */
+let inlineEdit: string | null = null;
+
+/** The size fields for a service, typed straight into its row (D80). */
+type SizeKey = 'width' | 'depth' | 'diameter' | 'dn' | 'od' | 'rating';
+function sizeFields(s: Service, t: ServiceType | undefined): [SizeKey, string][] {
+  switch (t?.form) {
+    case 'pipe':
+      return (s.material ?? t.material) === 'steel' ? [['dn', 'DN']] : [['od', 'OD']];
+    case 'duct':
+      return s.shape === 'circular' ? [['diameter', 'Ø']] : [['width', 'W'], ['depth', 'D']];
+    case 'busbar':
+      return [['rating', 'A']];
+    case 'tray':
+      return [['width', 'W']];
+    case 'ladder':
+    case 'trunking':
+    case 'panel':
+    case 'equipment':
+      return [['width', 'W'], ['depth', 'D']];
+    default:
+      return [];
+  }
+}
+
+function sizeCell(r: Riser, s: Service, i: number, res?: RiserResult): HTMLElement {
+  const t = typeOf(s.type);
+  const keys = sizeFields(s, t);
+  const text = sizeText(s);
+  const sized = res?.sized[s.id] ? el('span', { class: 'sized', title: 'Sized from the airflow or flow (CAP-01, CAP-02)', 'data-testid': `sized-${s.id}` }, ` → ${res.sized[s.id]}`) : null;
+  if (!keys.length) return el('td', {}, text || el('button', { class: 'link', onclick: () => view((st) => (st.editing = i)) }, 'Set up...'), sized);
+  if (inlineEdit !== s.id && text) {
+    return el('td', {}, el('button', { class: 'size-text', title: 'Click to change the size', 'data-testid': `size-${s.id}`, onclick: () => view(() => (inlineEdit = s.id)) }, text), sized);
+  }
+  const inputs = keys.map(([k, label]) =>
+    el(
+      'label',
+      { class: 'inline-size' },
+      label,
+      el('input', {
+        type: 'number',
+        min: 0,
+        step: 'any',
+        value: s[k] ?? '',
+        'data-testid': `size-${s.id}-${k}`,
+        onchange: (e: Event) => {
+          const v = numOrUndef((e.target as HTMLInputElement).value);
+          update(() => {
+            inlineEdit = s.id;
+            if (v === undefined || !(v > 0)) delete s[k];
+            else s[k] = v as never;
+          });
+        },
+        onkeydown: (e: KeyboardEvent) => e.key === 'Enter' && (e.target as HTMLInputElement).blur(),
+      }),
+    ),
+  );
+  return el('td', { class: 'inline-sizes' }, ...inputs, el('button', { class: 'icon', title: 'Done', 'aria-label': `Done with ${s.id} size`, 'data-testid': `size-done-${s.id}`, onclick: () => view(() => (inlineEdit = null)) }, '✓'));
+}
+
 function servicesList(r: Riser, res?: RiserResult): HTMLElement {
   const levels = state.project.levels.map((l) => l.id);
   const move = (i: number, by: number) =>
@@ -490,7 +583,7 @@ function servicesList(r: Riser, res?: RiserResult): HTMLElement {
       el('td', {}, el('span', { class: 'swatch', style: `background:${t?.colour ?? '#999'}` })),
       el('td', { class: 'id' }, s.id),
       el('td', {}, t?.short ?? s.type),
-      el('td', {}, sizeText(s), res?.sized[s.id] ? el('span', { class: 'sized', title: 'Sized from the airflow or flow (CAP-01, CAP-02)', 'data-testid': `sized-${s.id}` }, ` → ${res.sized[s.id]}`) : null),
+      sizeCell(r, s, i, res),
       el('td', { class: 'muted' }, span, s.existing ? ' existing' : ''),
       el('td', {}, s.position ? el('button', { class: 'icon lock', title: `Locked${s.position.wall && s.position.wall !== 'back' ? ` on the ${s.position.wall}-hand wall` : ''} at x ${mm(s.position.x)}, y ${mm(s.position.y)} - click to unlock`, 'aria-label': `Unlock ${s.id}`, 'data-testid': `unlock-${s.id}`, onclick: () => update(() => void delete s.position) }, '🔒') : null),
       el(
@@ -506,11 +599,18 @@ function servicesList(r: Riser, res?: RiserResult): HTMLElement {
   return el(
     'section',
     { class: 'panel' },
-    el('h3', {}, `Services (${r.services.length})`),
-    el('p', { class: 'help' }, `${r.mode === 'size' ? 'The tool lays them out in this order' : 'The tool places them for you'}, keeping "not adjacent" services apart. Drag one on the plan to move it: it is then locked there (🔒) and the rest fit round it.`),
+    el('h3', {}, `Services (${r.services.length}) `, tip(`${r.mode === 'size' ? 'The tool lays them out in this order' : 'The tool places them for you'}, keeping "not adjacent" services apart. Drag one on the plan to move it: it is then locked there (🔒) and the rest fit round it.`)),
     r.services.length ? el('table', { class: 'grid services', 'data-testid': 'services-table' }, el('tbody', {}, ...rows)) : null,
     r.services.some((s) => s.position) ? el('button', { onclick: () => unlockAll(r), 'data-testid': 'unlock-all' }, 'Unlock all (re-layout)') : null,
-    state.editing === null ? el('button', { onclick: () => view((s) => (s.editing = 'new')), 'data-testid': 'add-service' }, '+ Add service') : null,
+    state.editing === null
+      ? el(
+          'div',
+          { class: 'quick-add', 'data-testid': 'quick-add' },
+          el('span', { class: 'muted' }, 'Add: '),
+          ...QUICK.filter((q) => typeOf(q.type)).map((q) => el('button', { class: 'chip-btn', onclick: () => quickAdd(r, q), 'data-testid': `quick-${q.type}` }, q.label)),
+          el('button', { onclick: () => view((s) => (s.editing = 'new')), 'data-testid': 'add-service' }, '+ Other service...'),
+        )
+      : null,
   );
 }
 
@@ -566,7 +666,7 @@ function sandboxBar(r: Riser, res: RiserResult): HTMLElement {
     return el(
       'div',
       { class: 'sandbox-bar', 'data-testid': 'sandbox-bar' },
-      el('span', { class: 'muted' }, 'Drag a service to move it - the checks update as you go. Click one to choose its wall or type its position; arrow keys nudge it.'),
+      el('span', { class: 'muted' }, 'Drag a service to move it ', tip('The checks update as you drag. Click a service to choose its wall or type its position; arrow keys nudge it (Shift for bigger steps).')),
       r.services.some((v) => v.position) ? el('button', { onclick: () => unlockAll(r) }, 'Unlock all (re-layout)') : null,
     );
   }
@@ -687,15 +787,19 @@ function spareLine(res: RiserResult, cfg: LevelPlan | undefined): HTMLElement | 
   const strip = (t: string) => t.replace(/^Spare capacity[^:]*: /, '');
   const whole = items.filter((x) => !x.key.split(':')[2]);
   const here = items.filter((x) => x.key.split(':')[2] && cfg && x.levels.some((l) => cfg.levels.includes(l)));
-  return el(
-    'div',
-    { class: 'spare-line', 'data-testid': 'spare-line' },
-    el('strong', {}, 'Spare capacity'),
-    `${res.configurations.length > 1 ? ' (full height)' : ''}: `,
-    whole.map((x) => strip(x.title)).join(' · '),
-    here.length ? el('div', {}, el('strong', {}, 'On these floors: '), here.map((x) => strip(x.title)).join(' · ')) : null,
-    ' ',
-    el('button', { class: `link${state.showSpare ? ' on' : ''}`, onclick: () => view((s) => (s.showSpare = !s.showSpare)), 'data-testid': 'show-spare' }, state.showSpare ? 'Hide on plan' : 'Show on plan'),
+  return fold(
+    'spare',
+    [el('strong', {}, 'Spare capacity'), el('span', { class: 'muted' }, ` - ${whole.map((x) => strip(x.title)).filter((t) => !/^no room/i.test(t)).join(' · ') || 'no room for more of the sizes tried'}`)],
+    el(
+      'div',
+      {},
+      `${res.configurations.length > 1 ? 'Full height' : 'All floors'}: `,
+      whole.map((x) => strip(x.title)).join(' · '),
+      here.length ? el('div', {}, el('strong', {}, 'On these floors: '), here.map((x) => strip(x.title)).join(' · ')) : null,
+      ' ',
+      el('button', { class: `link${state.showSpare ? ' on' : ''}`, onclick: () => view((s) => (s.showSpare = !s.showSpare)), 'data-testid': 'show-spare' }, state.showSpare ? 'Hide on plan' : 'Show on plan'),
+    ),
+    { class: 'fold spare-line', 'data-testid': 'spare-line' },
   );
 }
 
@@ -715,7 +819,7 @@ export function riserTab(): HTMLElement {
   const allLevels = state.project.levels.map((l) => l.id);
 
   const picker = select(r.id, risers.map((x): Opt => [x.id, `${x.id} - ${x.name}`]), (v) => view((s) => ((s.riserId = v), (s.configIndex = 0), (s.editing = null), (s.selected = null))), { 'aria-label': 'Riser' });
-  const left = el('div', { class: 'col-left' }, el('div', { class: 'riser-pick' }, picker, res ? tierChip(res.status) : null), settings(r), state.editing !== null ? serviceForm(r, state.editing) : null, servicesList(r, res));
+  const left = el('div', { class: 'col-left' }, el('div', { class: 'riser-pick' }, picker, res ? tierChip(res.status) : null), state.editing !== null ? serviceForm(r, state.editing) : null, servicesList(r, res), settings(r));
 
   let centre: HTMLElement;
   let right: HTMLElement;
@@ -739,10 +843,18 @@ export function riserTab(): HTMLElement {
     const look = onSides ? state.sectionLook : 'back';
     const drawing = section ? sectionSvg(state.project, r, res, state.sectionFit, look) : planSvg(state.project, r, res, cfg, squeezed, results, { selected: state.selected, spare: spareShown });
     const highlight = (ids: string[]) => wrapEl.querySelectorAll('.svc').forEach((g) => g.classList.toggle('hl', ids.includes(g.getAttribute('data-svc') ?? '')));
-    const wrapEl = el('div', { class: `plan-wrap${section ? ' section-wrap' : ''}${!section && !squeezed ? ' sandbox' : ''}` }, drawing);
+    const empty = !res.services.length;
+    const wrapEl = el(
+      'div',
+      { class: `plan-wrap${section ? ' section-wrap' : ''}${!section && !squeezed && !empty ? ' sandbox' : ''}` },
+      empty
+        ? el('div', { class: 'empty-plan', 'data-testid': 'empty-plan' }, el('p', {}, r.services.length ? 'Give the services their sizes (in the list on the left) to see the plan.' : 'Add services with the buttons on the left (LTHW F & R, Supply duct...) or "Other service".'), el('p', { class: 'muted' }, 'The plan, section and checks build up as you go.'))
+        : drawing,
+    );
 
-    const sizeLine =
-      res.mode === 'size'
+    const sizeLine = !res.services.length
+      ? 'Add services to size the riser.'
+      : res.mode === 'size'
         ? `Internal size needed: ${mm(res.width)} x ${mm(res.depth)} mm at recommended clearances${res.sizePractical ? `; ${mm(res.sizePractical.width)} x ${mm(res.sizePractical.depth)} squeezed to practical minimums` : ''}.`
         : `Existing internal size: ${mm(res.width)} x ${mm(res.depth)} mm.`;
     const openings = res.openings.filter((o) => o.mode !== 'shaft');
@@ -787,7 +899,7 @@ export function riserTab(): HTMLElement {
         : null,
     );
     const legendItem = (swatch: HTMLElement, text: string) => el('span', { class: 'legend-item' }, swatch, text);
-    const legend = section
+    const legendBody = section
       ? el(
           'div',
           { class: 'legend' },
@@ -814,9 +926,10 @@ export function riserTab(): HTMLElement {
           r.services.some((v) => v.position) ? legendItem(el('span', {}, '🔒'), 'locked where you put it') : null,
           spareShown.length ? legendItem(el('span', { class: 'lg-spare' }), 'spare capacity') : null,
         );
+    const legend = fold(section ? 'legend-section' : 'legend-plan', 'Key to the drawing', legendBody, { 'data-testid': 'legend' });
     const sizeEl = el('p', { class: 'size-line', 'data-testid': 'size-line' }, sizeLine, openingLine ? el('br') : null, openingLine ? el('span', { class: 'muted', 'data-testid': 'opening-line' }, openingLine) : null);
     const checksBox = el('div', {}, checksPanel(results, allLevels, highlight));
-    if (!section && !squeezed) {
+    if (!section && !squeezed && !empty) {
       attachSandbox(wrapEl, r, res, cfg, (tmp, tmpRes, frame, selected) => {
         const tcfg = tmpRes.configurations.find((c) => cfg && c.levels.some((l) => cfg.levels.includes(l))) ?? tmpRes.configurations[0];
         const tResults = tmpRes.results.filter((x) => !tcfg || !x.levels.length || x.levels.some((l) => tcfg.levels.includes(l)));

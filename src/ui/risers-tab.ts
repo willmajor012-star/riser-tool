@@ -3,7 +3,7 @@ import type { Tier } from '../engine/types.ts';
 import { scheduleWorkbook } from '../export/schedule.ts';
 import type { Riser } from '../project/schema.ts';
 import { writeXlsx } from '../rules/xlsx-io.ts';
-import { download, el, fileSafe, mm, XLSX_TYPE } from './dom.ts';
+import { download, el, fileSafe, mm, XLSX_TYPE, tip } from './dom.ts';
 import { exportDrawings } from './drawings-export.ts';
 import { fail } from './rulebook-files.ts';
 import { getRun, library, state, update, view } from './state.ts';
@@ -126,13 +126,11 @@ export function risersTab(): HTMLElement {
         { class: 'buttons' },
         el('button', { onclick: addRiser }, '+ Add riser'),
         risers.length ? el('button', { onclick: () => void exportSchedule(), 'data-testid': 'export-schedule' }, 'Riser schedule (Excel)') : null,
+        risers.length ? tip('Every riser, its size, the slab opening at each floor, the services and every check, with the rulebook version and the design-aid note.') : null,
         risers.length ? el('button', { onclick: () => void exportDrawings('pdf'), 'data-testid': 'export-pdf' }, 'Drawings (Bluebeam PDF)') : null,
         risers.length ? el('button', { onclick: () => void exportDrawings('dxf'), 'data-testid': 'export-dxf' }, 'Drawings (DXF)') : null,
+        risers.length ? tip('A3 sheets for every riser: a plan per floor arrangement and the section, true to scale, then the schedule and the checks (PDF). In Bluebeam each service and zone is a markup you can move, restyle and count, on layers by discipline and zone type; the measure tools read true mm. The DXF has the same sheets in model space at 1:1 mm, with the same layers.') : null,
       ),
-      risers.length ? el('p', { class: 'help' }, 'The schedule lists every riser, its size, the slab opening at each floor, the services and every check, with the rulebook version and the design-aid note.') : null,
-      risers.length
-        ? el('p', { class: 'help' }, 'The drawings are A3 sheets for every riser: a plan per floor arrangement and the section, true to scale, then the schedule and the checks (PDF). In Bluebeam each service and zone is a markup you can move, restyle and count, on layers by discipline and zone type; the measure tools read true mm. The DXF has the same sheets in model space at 1:1 mm, with the same layers.')
-        : null,
     ),
   );
 }

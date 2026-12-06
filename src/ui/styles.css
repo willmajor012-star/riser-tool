@@ -247,3 +247,28 @@ table.cells input { min-width: 70px; padding: 3px 5px; }
 table.cells input.changed { background: #e3f0ff; border-color: #6aa3e0; }
 table.cells input.invalid { background: #fdecea; border-color: #c62828; }
 .table-editor .buttons { margin: 8px 0; align-items: center; }
+
+/* ---- Simpler screens (D80) ---- */
+.tabs button.advanced { margin-left: auto; color: var(--muted); font-size: 13px; }
+.tabs button.advanced.on { color: var(--ink); }
+.tip { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); background: #eef1f5; color: var(--muted); font-size: 11px; font-weight: 600; cursor: help; vertical-align: middle; margin: 0 4px; }
+.tip:hover, .tip:focus { background: var(--accent); color: #fff; border-color: var(--accent); }
+.grid4 { display: grid; grid-template-columns: repeat(5, minmax(140px, 1fr)); gap: 8px 12px; }
+.quick-start { border-color: var(--accent); border-width: 2px; }
+.quick-start button.primary { margin-top: 4px; }
+details.fold { font-size: 13px; color: var(--muted); margin: 6px 0; }
+details.fold > summary { cursor: pointer; }
+details.fold[open] > summary { margin-bottom: 6px; }
+details.fold.spare-line { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; color: var(--ink); }
+.checks-headline { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.checks-headline.ok { color: #2e7d32; }
+.checks-headline.todo { color: var(--amber); }
+.checks-headline .muted { font-weight: 400; font-size: 12px; }
+.quick-add { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 8px; }
+.quick-add .chip-btn { font-size: 12px; padding: 3px 8px; border-radius: 12px; }
+td.inline-sizes { white-space: nowrap; }
+.inline-size { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.inline-size input { width: 62px; margin-left: 2px; padding: 2px 4px; font-size: 13px; }
+button.size-text { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; border-bottom: 1px dashed var(--line); }
+button.size-text:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.empty-plan { padding: 60px 24px; text-align: center; font-size: 15px; }

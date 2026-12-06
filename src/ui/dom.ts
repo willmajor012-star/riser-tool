@@ -80,3 +80,18 @@ export function pickFile(accept: string, testId: string, onFile: (name: string, 
   document.body.append(input);
   input.click();
 }
+
+/** A small "?" that explains on hover (desktop), so help text stays out of the way. */
+export function tip(text: string): HTMLElement {
+  return el('span', { class: 'tip', title: text, 'aria-label': text, tabindex: 0, role: 'note' }, '?');
+}
+
+/** Fold-away panels keep their open / closed state across redraws. */
+const openFolds = new Set<string>();
+
+/** A section folded away under a one-line summary; remembers whether it was opened. */
+export function fold(key: string, summary: Child | Child[], body: Child, attrs: Attrs = {}): HTMLDetailsElement {
+  const d = el('details', { class: 'fold', ...attrs, open: openFolds.has(key) }, el('summary', {}, ...(Array.isArray(summary) ? summary : [summary])), body);
+  d.addEventListener('toggle', () => (d.open ? openFolds.add(key) : openFolds.delete(key)));
+  return d;
+}
