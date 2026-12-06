@@ -50,17 +50,20 @@ export function linkParents(envs: Envelope[]): void {
   }
 }
 
-/** Each item of equipment straight after the service it branches off, in list order (D76). */
-export function nextToParent(envs: Envelope[]): Envelope[] {
-  const kids = envs.filter((e) => e.facts.parent && envs.some((x) => x.serviceId === e.facts.parent));
-  const out: Envelope[] = [];
-  const put = (e: Envelope) => {
-    out.push(e);
-    for (const k of kids) if (k.facts.parent === e.serviceId && !out.includes(k)) put(k);
+/**
+ * In-riser equipment goes at the end of the row (D78), after the services that
+ * run up through the slab, in the order of the mains it serves. Placed between
+ * the mains it would push them apart on every floor and widen the slab opening.
+ */
+export function equipmentLast(envs: Envelope[], through?: string[]): Envelope[] {
+  const main = envs.filter((e) => !e.facts.atLevel);
+  const order = through ?? main.map((e) => e.serviceId);
+  const rank = (e: Envelope) => {
+    const i = e.facts.parent ? order.indexOf(e.facts.parent) : -1;
+    return i < 0 ? order.length : i;
   };
-  for (const e of envs) if (!kids.includes(e)) put(e);
-  for (const k of kids) if (!out.includes(k)) out.push(k);
-  return out;
+  const kit = envs.map((e, i) => ({ e, i })).filter((x) => x.e.facts.atLevel).sort((x, y) => rank(x.e) - rank(y.e) || x.i - y.i).map((x) => x.e);
+  return [...main, ...kit];
 }
 
 /**
@@ -69,6 +72,11 @@ export function nextToParent(envs: Envelope[]): Envelope[] {
  * part way up no longer separates the two above it).
  */
 export function orderRow(envs: Envelope[], ctx: EngineContext, levelsOf?: Map<string, string[]>): string[] {
+  const through = orderThrough(envs.filter((e) => !e.facts.atLevel), ctx, levelsOf);
+  return [...through, ...equipmentLast(envs, through).filter((e) => e.facts.atLevel).map((e) => e.serviceId)];
+}
+
+function orderThrough(envs: Envelope[], ctx: EngineContext, levelsOf?: Map<string, string[]>): string[] {
   const n = envs.length;
   const items = envs.map((e) => ({ id: e.serviceId, envelope: e }));
   const clash = items.map((p) => items.map((q) => p !== q && mustNotTouch(ctx, p, q)));

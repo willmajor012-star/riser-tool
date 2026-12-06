@@ -298,6 +298,18 @@ test('in-riser equipment: a valve and meter set off a main, on some floors only,
   await expect(page.getByTestId('services-table')).toContainText('400 x 250 x 900 high');
   // A floor configuration with the set and one without it.
   await expect(page.getByTestId('config-select')).toContainText('8 services');
+  // Equipment goes after the mains, at the end of the row (D78).
+  await page.getByTestId('config-select').selectOption({ label: 'L02-L03 (8 services)' });
+  const right = async (id: string) => ((await page.locator(`svg.plan .svc[data-svc="${id}"]`).boundingBox())?.x ?? 0);
+  for (const id of ['LTHW-F', 'CHW-R', 'DCWS', 'SOIL', 'SPR']) expect(await right('VMS')).toBeGreaterThan(await right(id));
+  // A board with no ID typed gets one (D79); equipment has level ticks, not first and last level.
+  await page.getByTestId('add-service').click();
+  await form.locator('[data-field=type]').selectOption('distribution-board');
+  await expect(form.getByText('First level')).toHaveCount(0);
+  await form.locator('[data-field=width]').fill('600');
+  await form.locator('[data-field=depth]').fill('250');
+  await page.getByTestId('save-service').click();
+  await expect(page.getByTestId('services-table')).toContainText('DB-1');
   await page.getByTestId('show-section').click();
   await expect(page.locator('svg.section .svc[data-svc=VMS] rect.outline')).toHaveCount(2);
   expect(errors).toEqual([]);

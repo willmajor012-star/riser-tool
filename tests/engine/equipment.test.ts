@@ -30,12 +30,19 @@ describe('in-riser equipment', () => {
     expect(r.configurations.map((c) => c.serviceIds.includes('VMS'))).toEqual(expect.arrayContaining([true, false]));
   });
 
-  it('keeps tool access (GEN-01) beside a valve and meter set, and sits next to the main it branches off', () => {
-    const r = run([main, { id: 'SA', type: 'supply', width: 600, depth: 400 }, set()]);
-    expect(r.order.indexOf('VMS')).toBe(r.order.indexOf('CW') + 1);
-    const gap = r.results.find((x) => x.key === 'gap:CW:VMS' || x.key === 'gap:VMS:CW')!;
+  it('goes at the end of the row, after the mains, so the slab opening stays round the mains (D78)', () => {
+    const without = run([main, { id: 'SA', type: 'supply', width: 600, depth: 400 }], { fireStrategy: 'fire-stopped' });
+    const r = run([main, set(), { id: 'SA', type: 'supply', width: 600, depth: 400 }], { fireStrategy: 'fire-stopped' });
+    expect(r.order).toEqual(['CW', 'SA', 'VMS']);
+    expect(r.openings.map((o) => o.width)).toEqual(without.openings.map((o) => o.width));
+    const gap = r.results.find((x) => x.key === 'gap:SA:VMS' || x.key === 'gap:VMS:SA')!;
     expect(gap.ruleIds).toContain('GEN-01');
     expect(gap.achieved!).toBeGreaterThanOrEqual(R.requirement('GEN-01').rec!);
+  });
+
+  it('orders equipment by the mains it serves', () => {
+    const r = run([main, lthw, set({ id: 'V2', parent: 'LT' }), set({ id: 'V1', parent: 'CW' })]);
+    expect(r.order.slice(-2)).toEqual(['V1', 'V2']);
   });
 
   it('does not go through the slab: the opening and the seal gaps leave it out', () => {

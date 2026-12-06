@@ -12,7 +12,7 @@ import type { EngineContext } from './context.ts';
 import { envelopeOf } from './envelope.ts';
 import { acrossWalkway, depthBehindDoor, facingPairs, inside, localFace, rearOf, walkInSpace, wallFacings } from './geometry.ts';
 import type { Level } from './layout.ts';
-import { baseOrder, boundingSize, linkParents, nextToParent, chooseAnnexForRow, fitLayout, orderRow, rowLayout, sidesLayout } from './layout.ts';
+import { baseOrder, boundingSize, linkParents, equipmentLast, chooseAnnexForRow, fitLayout, orderRow, rowLayout, sidesLayout } from './layout.ts';
 import { PERCENT } from './num.ts';
 import { fireResults, slabOpenings } from './fire.ts';
 import { refrigerantResults, ventilationResults } from './special.ts';
@@ -183,7 +183,7 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
   }
   const walls: ServiceWall[] = sides ? ['left', 'right'] : ['back'];
   const positions = new Map(riser.services.filter((s) => s.position).map((s) => [s.id, s.position!]));
-  const listed = nextToParent(baseOrder(envs, riser.order));
+  const listed = equipmentLast(baseOrder(envs, riser.order));
 
   if (mode === 'size') {
     order = orderRow(listed, ctx, of);

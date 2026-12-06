@@ -243,7 +243,7 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
     typeSel.value = draft.type;
 
     const parts: (HTMLElement | null)[] = [
-      el('div', { class: 'grid2' }, field('ID', el('input', { type: 'text', value: draft.id, 'data-field': 'id', placeholder: 'e.g. LTHW-F', oninput: (e: Event) => (draft.id = (e.target as HTMLInputElement).value.trim()) })), field('Type', typeSel)),
+      el('div', { class: 'grid2' }, field('ID', el('input', { type: 'text', value: draft.id, 'data-field': 'id', placeholder: `Blank = ${nextId(r, t?.short ?? 'ID')}`, oninput: (e: Event) => (draft.id = (e.target as HTMLInputElement).value.trim()) })), field('Type', typeSel)),
     ];
     const ins = draft.insulation?.mode ?? 'default';
     const insOpts: Opt[] =
@@ -310,7 +310,7 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
       const others = r.services.filter((x) => x.id && x.id !== draft.id && x !== original);
       parts.push(
         el('div', { class: 'grid2' }, num('height', 'Height', 'Blank = drawn floor to soffit in the section'), num('mountHeight', 'Height above the floor', 'Underside of the item; blank = on the floor')),
-        field('Branches off', select(draft.parent ?? '', [['', '(none)'], ...others.map((x): Opt => [x.id, `${x.id}${x.label ? ` - ${x.label}` : ''}`])], (v) => (draft.parent = v || undefined), { 'data-field': 'parent' }), 'The main it serves: placed next to it, and treated like it for segregation'),
+        field('Branches off', select(draft.parent ?? '', [['', '(none)'], ...others.map((x): Opt => [x.id, `${x.id}${x.label ? ` - ${x.label}` : ''}`])], (v) => (draft.parent = v || undefined), { 'data-field': 'parent' }), 'The main it serves: treated like that main for segregation, and checked for room above its valves'),
         onLevelsEditor(draft),
       );
     }
@@ -318,14 +318,14 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
       parts.push(field('Divider from power containment (ELE-13)', select(draft.divider ?? 'none', [['none', 'None'], ['steel', 'Steel divider'], ['aluminium', 'Aluminium divider']], (v) => (draft.divider = v === 'none' ? undefined : (v as Service['divider'])), { 'data-field': 'divider' })));
     }
 
-    parts.push(
+    if (!t?.atLevel) parts.push(
       el(
         'div',
         { class: 'grid2' },
         field('First level', select(draft.firstLevel ?? '', levelOpts, (v) => (draft.firstLevel = v || undefined))),
         field('Last level', select(draft.lastLevel ?? '', levelOpts, (v) => (draft.lastLevel = v || undefined))),
       ),
-      t?.atLevel ? null : branchesEditor(draft, form, redraw),
+      branchesEditor(draft, form, redraw),
     );
     if (r.mode === 'check') {
       parts.push(
@@ -342,7 +342,18 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
 
     const err = el('p', { class: 'error', 'data-testid': 'form-error' });
     const save = () => {
-      if (!draft.id) return void (err.textContent = 'Give the service an ID.');
+      if (!draft.id) draft.id = nextId(r, t?.short ?? draft.type.toUpperCase());
+      if (t?.atLevel) {
+        // Equipment uses its level ticks only (D79): a first / last level from an older file becomes ticks.
+        if ((draft.firstLevel || draft.lastLevel) && !draft.onLevels?.length) {
+          const ids = state.project.levels.map((l) => l.id);
+          const a = draft.firstLevel ? ids.indexOf(draft.firstLevel) : 0;
+          const b = draft.lastLevel ? ids.indexOf(draft.lastLevel) : ids.length - 1;
+          if (a > 0 || b < ids.length - 1) draft.onLevels = ids.slice(Math.min(a, b), Math.max(a, b) + 1);
+        }
+        delete draft.firstLevel;
+        delete draft.lastLevel;
+      }
       if (r.services.some((s, i) => i !== index && s.id === draft.id)) return void (err.textContent = `ID '${draft.id}' is already used in this riser.`);
       if (draft.position && (draft.position.x === undefined || draft.position.y === undefined || Number.isNaN(draft.position.x) || Number.isNaN(draft.position.y))) delete draft.position;
       if (draft.insulation?.mode === 'default' && !draft.insulation.method) delete draft.insulation;
@@ -399,15 +410,22 @@ function systemsEditor(draft: Service, redraw: () => void): HTMLElement {
 }
 
 /** Where the service branches off, and what is at each branch (dampers, valves, branch kits, tap-offs). */
+/** Next free ID for a service type: its short name and a number, e.g. VMS-2. */
+function nextId(r: Riser, short: string): string {
+  let n = 1;
+  while (r.services.some((s) => s.id === `${short}-${n}`)) n++;
+  return `${short}-${n}`;
+}
+
 /** In-riser equipment: the levels it is on, within its first and last level (D76). */
 function onLevelsEditor(draft: Service): HTMLElement {
   const levels = state.project.levels.map((l) => l.id);
   const on = new Set(draft.onLevels ?? []);
   const set = () => (draft.onLevels = on.size ? levels.filter((x) => on.has(x)) : undefined);
   return field(
-    'Only on these levels',
+    'Levels',
     el('div', { class: 'level-boxes', 'data-field': 'on-levels' }, ...levels.map((id) => el('label', {}, el('input', { type: 'checkbox', checked: on.has(id), onchange: (e: Event) => ((e.target as HTMLInputElement).checked ? on.add(id) : on.delete(id), set()) }), id))),
-    'None ticked = every level between the first and last level',
+    'None ticked = on every level the riser serves',
   );
 }
 
