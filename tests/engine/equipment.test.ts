@@ -101,3 +101,25 @@ describe('in-riser equipment', () => {
     expect(env.title).toContain('item width');
   });
 });
+
+describe('branch valves on a pipe (D82)', () => {
+  const pipes = (valves: boolean): Service[] => [
+    { id: 'LF', type: 'lthw', dn: 50, branches: { at: 'every', valves: valves || undefined } },
+    { id: 'LR', type: 'lthw', dn: 50, branches: { at: 'every', valves: valves || undefined } },
+  ];
+
+  it('widens the riser: tool access (GEN-01) each side of a pipe with a valve set', () => {
+    const without = run(pipes(false));
+    const withV = run(pipes(true));
+    expect(withV.sizeRecommended!.width).toBeGreaterThan(without.sizeRecommended!.width);
+    const gap = withV.results.find((x) => x.key === 'gap:LF:LR' || x.key === 'gap:LR:LF')!;
+    expect(gap.ruleIds).toContain('GEN-01');
+    expect(gap.achieved!).toBeGreaterThanOrEqual(R.requirement('GEN-01').rec!);
+  });
+
+  it('takes no extra plan space for a branch without valves', () => {
+    const none = run(pipes(false).map((s) => ({ ...s, branches: undefined })));
+    const plain = run(pipes(false));
+    expect(plain.sizeRecommended!.width).toBe(none.sizeRecommended!.width);
+  });
+});

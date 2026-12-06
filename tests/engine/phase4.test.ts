@@ -203,16 +203,16 @@ describe("options when it doesn't fit (SPEC 6.3)", () => {
   };
 
   it('offers the other arrangement, two splits and a squeeze list', () => {
-    const r = r3({ maxWidth: 8200, maxDepth: 2000 });
+    const r = r3({ maxWidth: 8900, maxDepth: 2000 });
     expect(result(r, 'fit')!.tier).toBe('amber');
     expect(result(r, 'offer:arrangement')!.title).toContain('side walls');
     expect(result(r, 'offer:split')!.title).toContain('mechanical and electrical');
     const sq = result(r, 'offer:squeeze')!;
-    expect(sq.achieved!).toBeLessThanOrEqual(8200);
+    expect(sq.achieved!).toBeLessThanOrEqual(8900);
     expect(sq.ruleIds).toContain('DUC-02');
   });
 
   it('offers nothing when it fits', () => {
-    expect(r3({ maxWidth: 9000, maxDepth: 2500 }).results.some((x) => x.key.startsWith('offer:'))).toBe(false);
+    expect(r3({ maxWidth: 9400, maxDepth: 2500 }).results.some((x) => x.key.startsWith('offer:'))).toBe(false);
   });
 });

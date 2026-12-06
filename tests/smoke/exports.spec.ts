@@ -7,7 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFHexString, PDFName, type PDFRawStream } from 'pdf-lib';
+import { inflateSync } from 'node:zlib';
 import { readXlsx } from '../../src/rules/xlsx-io.ts';
 
 const file = resolve('dist/riser-tool.html');
@@ -44,6 +45,14 @@ for (const id of ['B1', 'B2', 'B3']) {
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(4);
     expect(doc.getSubject()).toBe(NOTE);
     expect(doc.getPage(0).node.Annots()?.size() ?? 0).toBeGreaterThan(0);
+    // Services are drawn in the page itself, not only as markups (D81): they show with markups hidden.
+    const first = doc.getPage(0).node;
+    const props = first.Resources()!.lookup(PDFName.of('Properties'), PDFDict);
+    const svcTags = props.entries().filter(([, ref]) => /^Services - /.test((doc.context.lookup(ref) as PDFDict).lookup(PDFName.of('Name'), PDFHexString).decodeText())).map(([k]) => k.asString());
+    expect(svcTags.length).toBeGreaterThan(0);
+    const contents = doc.context.lookup(first.get(PDFName.of('Contents'))) as PDFRawStream;
+    const ops = inflateSync(Buffer.from(contents.contents)).toString('latin1');
+    expect(svcTags.some((t) => ops.includes(`/OC ${t} BDC`))).toBe(true);
 
     const dxf = await save(page, 'export-dxf', info.outputPath('drawings.dxf'));
     expect(dxf.name).toMatch(/drawings\.dxf$/);

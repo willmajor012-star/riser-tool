@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.6.1 - 6 December 2026
+The PDF now shows the services and zones even when markups are hidden (they were only Bluebeam markups before), and a pipe with a valve set at its branches now gets tool access (GEN-01) either side, so the layout and riser size grow; a branch without valves still takes no extra plan space (decisions D81-D82).
+
 ## v0.6 - 6 December 2026
 In-riser equipment: add a branch valve and meter set (off a named main), a control panel / BMS outstation or a distribution board as a box that takes plan space on the floors it sits on (all of them or ones you tick), with its height and height above the floor drawn in the section, room above valve sets checked (VAL-01 / VAL-02) and tool access either side (GEN-01). Equipment goes at the end of the row so the slab openings stay round the mains, it never counts in the slab opening, distribution boards are now treated this way too, and a service left without an ID is given one. Simpler screens: a quick start that sets up all the levels and a first riser from a few numbers, one-click buttons for common services (flow and return pairs together) with sizes typed straight into the list, a plain "Nothing to fix" or "N items to look at" above the checks, help text tucked into "?" tips, and the rulebook moved to an advanced tab (decisions D76-D80).
 

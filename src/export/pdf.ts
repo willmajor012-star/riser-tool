@@ -10,6 +10,9 @@
  *    shows in Bluebeam's Markups List and can be moved, restyled and counted.
  *    Its appearance is the full drawing of the service (insulation, joints,
  *    label), so it looks the same as the screen until restyled.
+ *  - The same services and zones are also drawn in the page content, on the
+ *    same layers (D81), so viewers and prints that hide markups (Windows and
+ *    Outlook previews, phones, "document only" printing) still show them.
  *  - Each drawing sheet carries a viewport with its scale, so Bluebeam's
  *    measure tools read true millimetres.
  * Decision D73. Text is Helvetica (WinAnsi): characters outside it are
@@ -288,7 +291,10 @@ function drawingPage(w: Writer, page: PDFPage, sheet: Sheet, sheetNo: string, ve
   const legend = legendBlock(d.legend, servicesShown(d));
   const lx = p.w - MARGIN - LEGEND_W;
   const legendTf: Tf = { s: PT, x: lx * PT, y: (p.h - MARGIN) * PT };
-  const content = [itemOps(w, d.items, tf, true), itemOps(w, legend.items, legendTf, true), sheetOps(w, sheet.orientation, d.title, `1:${d.denom} at A3`, sheetNo, version)].join('\n');
+  // Services and zones are drawn on the page too (D81), on their layers, so every viewer and every print shows
+  // them - not only those that show markups. The Bluebeam markups sit exactly on top.
+  const drawn = d.markups.map((m) => itemOps(w, m.items, tf, true, { fillScale: m.layer.startsWith('zone-') ? ZONE_FILL_OPACITY : 1 }));
+  const content = [itemOps(w, d.items, tf, true), ...drawn, itemOps(w, legend.items, legendTf, true), sheetOps(w, sheet.orientation, d.title, `1:${d.denom} at A3`, sheetNo, version)].join('\n');
   page.node.set(PDFName.of('Contents'), w.doc.context.register(w.doc.context.flateStream(content)));
   const annots = d.markups.map((m) => annotation(w, page, m, tf, when));
   if (annots.length) page.node.set(PDFName.of('Annots'), w.doc.context.obj(annots));
