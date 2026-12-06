@@ -6,11 +6,11 @@
       "riser": "R3",
       "mode": "size",
       "size": {
-        "width": 8611,
+        "width": 9301,
         "depth": 1970
       },
       "squeezed": {
-        "width": 8007,
+        "width": 8783,
         "depth": 1520
       },
       "order": [
@@ -214,7 +214,7 @@
         {
           "key": "size",
           "tier": "info",
-          "achieved": 8611,
+          "achieved": 9301,
           "recommended": null,
           "practical": null,
           "rules": [
@@ -233,6 +233,7 @@
           "rules": [
             "DUC-02",
             "PIP-01",
+            "GEN-01",
             "FIR-05"
           ],
           "levels": 12
@@ -240,11 +241,12 @@
         {
           "key": "gap:LTHW-F:LTHW-R",
           "tier": "green",
-          "achieved": 50,
-          "recommended": 50,
-          "practical": 25,
+          "achieved": 250,
+          "recommended": 250,
+          "practical": 250,
           "rules": [
-            "PIP-01"
+            "PIP-01",
+            "GEN-01"
           ],
           "levels": 12
         },
@@ -256,6 +258,7 @@
           "practical": 300,
           "rules": [
             "PIP-01",
+            "GEN-01",
             "DUC-02",
             "FIR-05"
           ],
@@ -270,6 +273,7 @@
           "rules": [
             "DUC-02",
             "PIP-01",
+            "GEN-01",
             "FIR-05"
           ],
           "levels": 12
@@ -277,22 +281,24 @@
         {
           "key": "gap:CHW-F:CHW-R",
           "tier": "green",
-          "achieved": 50,
-          "recommended": 50,
-          "practical": 25,
+          "achieved": 250,
+          "recommended": 250,
+          "practical": 250,
           "rules": [
-            "PIP-01"
+            "PIP-01",
+            "GEN-01"
           ],
           "levels": 12
         },
         {
           "key": "gap:CHW-R:VRF-1",
           "tier": "green",
-          "achieved": 50,
-          "recommended": 50,
-          "practical": 25,
+          "achieved": 250,
+          "recommended": 250,
+          "practical": 250,
           "rules": [
-            "PIP-01"
+            "PIP-01",
+            "GEN-01"
           ],
           "levels": 12
         },
@@ -808,7 +814,7 @@
         {
           "key": "acc01",
           "tier": "green",
-          "achieved": 8611,
+          "achieved": 9301,
           "recommended": 600,
           "practical": 600,
           "rules": [
@@ -975,7 +981,7 @@
         {
           "key": "slab:EA|LTHW-F|LTHW-R|SA|CHW-F|CHW-R|VRF-1|VRF-2|VRF-3|BB|PT-1|PT-2|DT",
           "tier": "info",
-          "achieved": 8611,
+          "achieved": 9301,
           "recommended": null,
           "practical": null,
           "rules": [

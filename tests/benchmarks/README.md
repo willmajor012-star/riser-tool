@@ -12,7 +12,7 @@ Expected results are **provisional** until Will has reviewed them. After review,
   From Phase 3 the floor seal spacing applies (D44, D45): 1975 x 361, opening 1717 x 360
   at L01-L07.
 - B2 - mixed walk-in riser, 12 levels, protected shaft (Phase 3). Provisional.
-  8611 x 1970 at recommended clearances (8007 x 1520 squeezed), all green; the whole
+  9301 x 1970 at recommended clearances (8783 x 1520 squeezed; tool access at the branch valves, D82), all green; the whole
   shaft is open at each floor.
 - B3 - check mode: existing 1800 x 900 riser plus tenant CHW and VRF (Phases 1 and 3).
   Provisional. Now a protected shaft (D57).

@@ -71,8 +71,8 @@ describe('benchmark key results', () => {
 
   it('B2: mixed walk-in riser - ducts, pipes, three VRF trays, busbar and trays in one row, walkway in front', () => {
     const [r] = run('B2');
-    expect(r!.size).toEqual({ width: 8611, depth: 1970 });
-    expect(r!.squeezed).toEqual({ width: 8007, depth: 1520 });
+    expect(r!.size).toEqual({ width: 9301, depth: 1970 });
+    expect(r!.squeezed).toEqual({ width: 8783, depth: 1520 });
     expect(r!.counts.red).toBe(0);
     expect(r!.counts['needs-value']).toBe(0);
     const tier = (key: string) => r!.results.find((c) => c.key === key)?.tier;

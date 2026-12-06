@@ -292,6 +292,19 @@ function pairRules(a: Envelope, b: Envelope, ctx: EngineContext): Requirement[] 
   return out;
 }
 
+/**
+ * Valve sets at a pipe's branches (D82): the branch valves need tool access
+ * (GEN-01) beside the pipe, so the side gaps grow to it. A branch without
+ * valves leaves at high level and takes no extra plan space.
+ */
+function branchValveSide(e: Envelope, face: Face, ctx: EngineContext): Requirement[] {
+  const R = ctx.rules;
+  const b = e.facts.service.branches;
+  if (!b?.valves || (b.at ?? 'none') === 'none' || (b.at === 'listed' && !b.levels?.length)) return [];
+  if ((face !== 'left' && face !== 'right') || !R.isActive('GEN-01')) return [];
+  return [R.requirement('GEN-01', `${label(e)}: tool access at the branch valve set (GEN-01)`)];
+}
+
 // ---------------------------------------------------------------------------
 // Public
 // ---------------------------------------------------------------------------
@@ -303,7 +316,7 @@ function sideRequirements(e: Envelope, face: Face, toward: Toward, ctx: EngineCo
     if (opts.ductCheck === 'annex-b') return [...ductAnnex(e, face, toward, opts.annex?.get(e.serviceId) ?? { sides: 'one' }, ctx), ...extra];
     return [...ductSimple(e, toward, ctx), ...extra];
   }
-  if (e.form === 'pipe') return [...pipeSide(e, toward, ctx), ...extra];
+  if (e.form === 'pipe') return [...pipeSide(e, toward, ctx), ...branchValveSide(e, face, ctx), ...extra];
   return extra;
 }
 

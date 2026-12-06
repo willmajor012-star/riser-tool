@@ -11,7 +11,7 @@ import { readXlsx } from '../../src/rules/xlsx-io.ts';
 
 const file = resolve('dist/riser-tool.html');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
-const [major, minor] = pkg.version.split('.');
+const [major, minor, patch = '0'] = pkg.version.split('.');
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -40,7 +40,7 @@ test('the built file opens offline, shows the version, the design-aid note and t
   const { errors, outside } = watch(page);
   await page.goto(pathToFileURL(file).href);
 
-  await expect(page.getByTestId('version')).toHaveText(`v${major}.${minor}`);
+  await expect(page.getByTestId('version')).toHaveText(`v${major}.${minor}${patch === '0' ? '' : `.${patch}`}`);
   await expect(page.getByTestId('design-aid')).toHaveText("Design aid - verify against current standards and manufacturers' data.");
 
   await page.getByRole('tab', { name: 'Rulebook' }).click();
@@ -127,7 +127,7 @@ test('benchmark B2: walk-in riser with ducts, pipes, VRF, busbar and trays; sect
   await page.goto(pathToFileURL(file).href);
   await openExample(page, 'B2');
 
-  await expect(page.getByTestId('size-line')).toContainText('8611 x 1970');
+  await expect(page.getByTestId('size-line')).toContainText('9301 x 1970');
   await expect(page.getByTestId('opening-line')).toContainText('whole shaft is open');
   await expect(page.locator('svg.plan .svc')).toHaveCount(13);
   await expect(page.getByTestId('group-red')).toHaveCount(0);
@@ -156,7 +156,7 @@ test('benchmark B2: walk-in riser with ducts, pipes, VRF, busbar and trays; sect
   expect(wb.sheets.map((x) => x.name)).toEqual(['Risers', 'Levels', 'Services', 'Slab openings', 'Checks']);
   for (const sh of wb.sheets) expect(sh.rows[2]![0]).toBe("Design aid - verify against current standards and manufacturers' data.");
   expect(wb.sheets[0]!.rows[5]!.slice(0, 1)).toEqual(['R3']);
-  expect(wb.sheets[0]!.rows[5]).toEqual(expect.arrayContaining([8611, 1970, 'Walk-in', 'Protected shaft']));
+  expect(wb.sheets[0]!.rows[5]).toEqual(expect.arrayContaining([9301, 1970, 'Walk-in', 'Protected shaft']));
 
   expect(errors).toEqual([]);
   expect(outside).toEqual([]);
@@ -200,7 +200,7 @@ test('B2 on both side walls, section looking at a side wall, and options when it
   await openExample(page, 'B2');
   await page.locator('.settings > summary').click();
   await page.locator('[data-field="arrangement"]').selectOption('sides');
-  await expect(page.getByTestId('size-line')).toContainText('2235 x 4668');
+  await expect(page.getByTestId('size-line')).toContainText('2235 x 4898');
   await expect(page.getByTestId('group-red')).toHaveCount(0);
   await expect(page.locator('svg.plan .walkin-zone')).toHaveCount(1);
   await expect(page.locator('svg.plan')).toContainText('Walk-in walkway');
@@ -220,7 +220,7 @@ test('B2 on both side walls, section looking at a side wall, and options when it
 
   // Back to one row with an architect's limit it can't meet: the options appear.
   await page.locator('[data-field="arrangement"]').selectOption('row');
-  await page.locator('[data-field="maxWidth"]').fill('8200');
+  await page.locator('[data-field="maxWidth"]').fill('8900');
   await page.locator('[data-field="maxWidth"]').dispatchEvent('change');
   const offers = page.getByTestId('fit-options');
   await expect(offers).toContainText('services on both side walls');

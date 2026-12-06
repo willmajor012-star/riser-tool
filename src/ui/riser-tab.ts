@@ -461,7 +461,7 @@ function branchesEditor(draft: Service, form: ServiceType['form'] | undefined, r
           field('Branch duct height', el('input', { type: 'number', min: 0, value: b?.branchHeight ?? '', 'data-field': 'branchHeight', oninput: (e: Event) => set({ branchHeight: numOrUndef((e.target as HTMLInputElement).value) }) }), 'Blank = the smaller side of the duct'),
         ),
       );
-    if (form === 'pipe') items.push(tick('Valve set at each branch (VAL-01 / VAL-02)', 'valves'));
+    if (form === 'pipe') items.push(el('div', {}, tick('Valve set at each branch (VAL-01 / VAL-02)', 'valves'), ' ', tip('With valves: tool access (GEN-01) each side of the pipe, so the riser widens, and room above the valves in the section. Without valves the branch leaves at high level and takes no extra plan space.')));
     if (form === 'vrf') items.push(field('Branch kit', select(b?.kit ?? 'joint', [['joint', 'Joint (REFNET-type)'], ['header', 'Header']], (v) => set({ kit: v as Branches['kit'] }), { 'data-field': 'branch-kit' })));
     if (form === 'busbar') items.push(tick('Tap-off unit at each branch', 'tapOff'));
   }
