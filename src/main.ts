@@ -97,16 +97,17 @@ function messageBar(): HTMLElement | null {
   );
 }
 
+/** Everyday screens first; the rulebook sits at the far end as an advanced screen (D80). */
 const TABS: [Tab, string][] = [
   ['project', 'Project'],
   ['risers', 'Risers'],
   ['riser', 'Riser editor'],
-  ['rules', 'Rulebook'],
+  ['rules', 'Rulebook (advanced)'],
 ];
 
 function render(root: HTMLElement): void {
   document.title = `Riser tool ${version} - ${state.project.details.name}`;
-  const tabs = el('nav', { class: 'tabs', role: 'tablist' }, ...TABS.map(([id, label]) => el('button', { role: 'tab', 'aria-selected': String(state.tab === id), class: state.tab === id ? 'on' : '', onclick: () => view((s) => (s.tab = id)) }, label)));
+  const tabs = el('nav', { class: 'tabs', role: 'tablist' }, ...TABS.map(([id, label]) => el('button', { role: 'tab', 'aria-selected': String(state.tab === id), class: `${state.tab === id ? 'on' : ''}${id === 'rules' ? ' advanced' : ''}`, onclick: () => view((s) => (s.tab = id)) }, label)));
   const content = state.tab === 'project' ? projectTab() : state.tab === 'risers' ? risersTab() : state.tab === 'riser' ? riserTab() : rulebookTab();
   const book = currentRulebook().meta;
   const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version}, rulebook: ${book.name} ${book.version}${book.layer === 'company' ? ' (company)' : ''}. Ductwork, pipework, refrigerant, electrical, fire, slab openings and access checks, sizing from airflow and flow, outline check, drag-and-lock layout, spare capacity, and Excel, Bluebeam PDF and DXF exports.`);

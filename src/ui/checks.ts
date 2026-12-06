@@ -60,5 +60,11 @@ export function checksPanel(results: CheckResult[], allLevels: string[], highlig
     return el('details', { class: `group g-${t}`, open: t !== 'green' && t !== 'info', 'data-testid': `group-${t}` }, el('summary', {}, tierChip(t), ` ${items.length} ${items.length === 1 ? 'item' : 'items'}`), ...list);
   });
   const counts = GROUPS.filter((t) => t !== 'info').map((t) => tierChip(t, `${results.filter((r) => r.tier === t).length} ${TIER_LABEL[t].toLowerCase()}`));
-  return el('div', { class: 'checks', 'data-testid': 'checks' }, el('div', { class: 'check-counts' }, ...counts), ...groups);
+  // One plain line first: is there anything to deal with? (D80)
+  const todo = results.filter((r) => r.tier === 'red' || r.tier === 'amber' || r.tier === 'needs-value').length;
+  const checked = results.filter((r) => r.tier !== 'info').length;
+  const headline = todo
+    ? el('p', { class: 'checks-headline todo', 'data-testid': 'checks-headline' }, `${todo} ${todo === 1 ? 'item' : 'items'} to look at`, el('span', { class: 'muted' }, ' - listed first; green checks and notes are folded below.'))
+    : el('p', { class: 'checks-headline ok', 'data-testid': 'checks-headline' }, `Nothing to fix: all ${checked} checks meet the recommended values.`, el('span', { class: 'muted' }, ' Open the groups below for each check and why.'));
+  return el('div', { class: 'checks', 'data-testid': 'checks' }, headline, el('div', { class: 'check-counts' }, ...counts), ...groups);
 }

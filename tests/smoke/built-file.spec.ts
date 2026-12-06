@@ -205,8 +205,11 @@ test('B2 on both side walls, section looking at a side wall, and options when it
   await expect(page.locator('svg.plan .walkin-zone')).toHaveCount(1);
   await expect(page.locator('svg.plan')).toContainText('Walk-in walkway');
 
+  // Spare capacity is folded under its summary line (D80); open it, show it on the plan, and it stays open.
+  await page.getByTestId('spare-line').locator('summary').click();
   await page.getByTestId('show-spare').click();
   await expect(page.locator('svg.plan .spare-outline').first()).toBeVisible();
+  await expect(page.getByTestId('show-spare')).toHaveText('Hide on plan');
 
   await page.getByTestId('show-section').click();
   await page.getByTestId('look-left').click();
@@ -381,4 +384,46 @@ test('the built file loads nothing from outside: no external scripts, styles, fo
   expect(html).not.toMatch(/(fetch|import)\(\s*["'`]https?:/i);
   const hosts = [...new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]!.toLowerCase()))];
   expect(hosts.filter((h) => !TEXT_ONLY_HOSTS.includes(h))).toEqual([]);
+});
+
+test('a new user: quick start sets up the levels and a riser, quick-add puts in services, sizes are typed in the table (D80)', async ({ page }) => {
+  const { errors, outside } = watch(page);
+  await page.goto(pathToFileURL(file).href);
+  // A fresh browser opens on the Project screen with the quick start.
+  await expect(page.getByTestId('quick-start')).toBeVisible();
+  await page.getByTestId('qs-go').click();
+  await expect(page.getByTestId('qs-error')).toContainText('number of levels');
+  await page.locator('[data-field=qs-floors]').fill('8');
+  await page.locator('[data-field=qs-lowest]').fill('-1');
+  await page.locator('[data-field=qs-f2f]').fill('4000');
+  await page.locator('[data-field=qs-slab]').fill('300');
+  await page.getByTestId('qs-go').click();
+  await expect(page.getByRole('tab', { name: 'Riser editor' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('message')).toContainText('8 levels set up, B1 to L06');
+
+  // Quick-add: a flow and return pair, sized in the table.
+  await page.getByTestId('quick-lthw').click();
+  await expect(page.getByTestId('services-table')).toContainText('LTHW-F');
+  await expect(page.getByTestId('services-table')).toContainText('LTHW-R');
+  await page.getByTestId('size-LTHW-F-dn').fill('50');
+  await page.getByTestId('size-LTHW-F-dn').press('Enter');
+  await page.getByTestId('size-done-LTHW-F').click();
+  await page.getByTestId('size-LTHW-R-dn').fill('50');
+  await page.getByTestId('size-LTHW-R-dn').press('Enter');
+  await page.getByTestId('size-done-LTHW-R').click();
+  await expect(page.getByTestId('size-LTHW-F')).toHaveText('DN50');
+  await expect(page.getByTestId('checks-headline')).toContainText('Nothing to fix');
+  // Click a size to change it.
+  await page.getByTestId('size-LTHW-F').click();
+  await page.getByTestId('size-LTHW-F-dn').fill('65');
+  await page.getByTestId('size-LTHW-F-dn').press('Enter');
+  await page.getByTestId('size-done-LTHW-F').click();
+  await expect(page.getByTestId('size-LTHW-F')).toHaveText('DN65');
+
+  // The quick start is gone once there are levels; the rulebook is at the far end of the tabs.
+  await page.getByRole('tab', { name: 'Project' }).click();
+  await expect(page.getByTestId('quick-start')).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Rulebook (advanced)' })).toBeVisible();
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
 });
