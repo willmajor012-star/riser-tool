@@ -127,6 +127,17 @@ function vrfSide(e: Envelope, face: Face, toward: Toward, ctx: EngineContext): R
   return out;
 }
 
+/**
+ * In-riser equipment (D76), e.g. a branch valve and meter set: spanner room at
+ * the valves and fittings on each side (GEN-01). Its back is fixed to the wall
+ * or a frame; the front is the working space.
+ */
+function equipmentSide(e: Envelope, face: Face, toward: Toward, ctx: EngineContext): Requirement[] {
+  const R = ctx.rules;
+  if ((face === 'left' || face === 'right') && R.isActive('GEN-01')) return [R.requirement('GEN-01', `${e.serviceId}: tool access at the valves and fittings (GEN-01)`)];
+  return [];
+}
+
 /** Walk-in riser: what the door line (the far side of the working space) needs in front of a service. */
 function walkInFront(e: Envelope, ctx: EngineContext): Requirement[] {
   const R = ctx.rules;
@@ -166,12 +177,12 @@ export function mepSide(e: Envelope, face: Face, toward: Toward, ctx: EngineCont
     const R = ctx.rules;
     if (isDamper(e) && (toward.kind === 'wall' || opts.fireStopped) && R.isActive('FIR-04')) {
       extra.push(shifted(R.requirement('FIR-04', `${e.serviceId}: fire damper to the riser wall${opts.fireStopped ? ' and slab edge' : ''} (FIR-04)`), offset(e, e.body, face), 'measured from the damper (duct body)'));
-    } else if (opts.fireStopped && R.isActive('FIR-08')) {
+    } else if (opts.fireStopped && !e.facts.atLevel && R.isActive('FIR-08')) {
       extra.push(shifted(R.requirement('FIR-08', `${e.serviceId}: service to the edge of the floor seal, inside the riser walls (FIR-08)`), offset(e, sealOutline(e), face), 'measured from the service where it passes the seal'));
     }
   }
   if (e.form === 'duct' || e.form === 'pipe') return extra;
-  const own = e.form === 'vrf' ? vrfSide(e, face, toward, ctx) : electricalSide(e, face, toward, ctx);
+  const own = e.form === 'vrf' ? vrfSide(e, face, toward, ctx) : e.form === 'equipment' ? equipmentSide(e, face, toward, ctx) : electricalSide(e, face, toward, ctx);
   return [...own, ...extra];
 }
 
@@ -213,7 +224,7 @@ export function mepPairRules(a: Envelope, faceA: Face, b: Envelope, ctx: EngineC
   // Fire dampers (FIR-03, FIR-05): measured from the damper (duct body) to the other damper or penetration.
   const da = isDamper(a);
   const db = isDamper(b);
-  if (da || db) {
+  if ((da || db) && !a.facts.atLevel && !b.facts.atLevel) {
     const offA = offset(a, da ? a.body : sealOutline(a), faceA);
     const offB = offset(b, db ? b.body : sealOutline(b), faceB);
     const id = da && db ? 'FIR-03' : 'FIR-05';
@@ -221,7 +232,8 @@ export function mepPairRules(a: Envelope, faceA: Face, b: Envelope, ctx: EngineC
   }
 
   // Floor seals in a fire-stopped riser (FIR-08 to FIR-11).
-  if (opts.fireStopped && !(da && db)) {
+  // Items on the floor (D76) don't pass through the seal.
+  if (opts.fireStopped && !(da && db) && !a.facts.atLevel && !b.facts.atLevel) {
     const offA = offset(a, sealOutline(a), faceA);
     const offB = offset(b, sealOutline(b), faceB);
     const how = 'measured between the services where they pass through the seal';

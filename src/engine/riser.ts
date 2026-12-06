@@ -12,7 +12,7 @@ import type { EngineContext } from './context.ts';
 import { envelopeOf } from './envelope.ts';
 import { acrossWalkway, depthBehindDoor, facingPairs, inside, localFace, rearOf, walkInSpace, wallFacings } from './geometry.ts';
 import type { Level } from './layout.ts';
-import { baseOrder, boundingSize, chooseAnnexForRow, fitLayout, orderRow, rowLayout, sidesLayout } from './layout.ts';
+import { baseOrder, boundingSize, linkParents, equipmentLast, chooseAnnexForRow, fitLayout, orderRow, rowLayout, sidesLayout } from './layout.ts';
 import { PERCENT } from './num.ts';
 import { fireResults, slabOpenings } from './fire.ts';
 import { refrigerantResults, ventilationResults } from './special.ts';
@@ -47,7 +47,8 @@ export function serviceLevels(project: Project, riser: Riser): { riserLevels: st
       b = b < 0 ? all.length - 1 : b;
     }
     const [lo, hi] = a <= b ? [a, b] : [b, a];
-    of.set(s.id, riserLevels.filter((id) => all.indexOf(id) >= lo && all.indexOf(id) <= hi));
+    const only = s.onLevels?.length ? s.onLevels : null;
+    of.set(s.id, riserLevels.filter((id) => all.indexOf(id) >= lo && all.indexOf(id) <= hi && (!only || only.includes(id))));
   }
   return { riserLevels, of, problems };
 }
@@ -144,6 +145,7 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
   const riser: Riser = { ...input, services: capacity.services };
   for (const r of capacity.results) results.add(r);
   const allEnvs = riser.services.map((s) => envelopeOf(s, ctx));
+  linkParents(allEnvs);
   for (const e of allEnvs) results.add(envelopeResult(e, of.get(e.serviceId) ?? []));
   for (const p of problems) results.add({ key: `input:${p}`, check: 'fit', title: p, services: [], levels: riserLevels, unit: '-', tier: 'red', ruleIds: [], sources: [], why: [] });
   const envs = allEnvs.filter((e) => e.outer.w > 0 && e.outer.d > 0);
@@ -181,7 +183,7 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
   }
   const walls: ServiceWall[] = sides ? ['left', 'right'] : ['back'];
   const positions = new Map(riser.services.filter((s) => s.position).map((s) => [s.id, s.position!]));
-  const listed = baseOrder(envs, riser.order);
+  const listed = equipmentLast(baseOrder(envs, riser.order));
 
   if (mode === 'size') {
     order = orderRow(listed, ctx, of);

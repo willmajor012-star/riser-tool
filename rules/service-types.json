@@ -1,7 +1,7 @@
 {
   "format": "riser-service-types",
-  "version": "2026-12-05.2",
-  "note": "Service type library (SPEC 4). Data, not code: which insulation table and column each service uses, its default material and joint, its segregation classes for the Combinations tab, and refrigerant safety classes. No clearance values live here - those are all in the rulebook. Class 'vent-exempt' marks the contents BS 8313 lets a small duct (VEN-01) go unventilated.",
+  "version": "2026-12-06.1",
+  "note": "Service type library (SPEC 4). Data, not code: which insulation table and column each service uses, its default material and joint, its segregation classes for the Combinations tab, and refrigerant safety classes. No clearance values live here - those are all in the rulebook. Class 'vent-exempt' marks the contents BS 8313 lets a small duct (VEN-01) go unventilated. 'atLevel' marks in-riser equipment (decision D76): on the floor of each level it is on, not through the slab.",
   "defaults": {
     "pressureClass": "A",
     "pn": 16,
@@ -385,6 +385,20 @@
       "colour": "#78909c"
     },
     {
+      "id": "valve-meter-set",
+      "name": "Branch valve and meter set (wet)",
+      "short": "VMS",
+      "discipline": "pipework",
+      "form": "equipment",
+      "classes": [
+        "pipe",
+        "wet"
+      ],
+      "insulated": false,
+      "colour": "#00838f",
+      "atLevel": true
+    },
+    {
       "id": "vrf",
       "name": "VRF refrigerant pipes (on tray)",
       "short": "VRF",
@@ -478,7 +492,23 @@
         "vent-exempt"
       ],
       "insulated": false,
-      "colour": "#4a148c"
+      "colour": "#4a148c",
+      "atLevel": true
+    },
+    {
+      "id": "control-panel",
+      "name": "Control panel / BMS outstation",
+      "short": "CP",
+      "discipline": "electrical",
+      "form": "panel",
+      "classes": [
+        "electrical",
+        "electrical-equipment",
+        "vent-exempt"
+      ],
+      "insulated": false,
+      "colour": "#6a1b9a",
+      "atLevel": true
     },
     {
       "id": "data-tray",

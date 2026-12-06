@@ -36,11 +36,47 @@ export function baseOrder(envs: Envelope[], order: 'listed' | 'grouped' | undefi
 }
 
 /**
+ * In-riser equipment that branches off a service (D76) takes that service's
+ * segregation classes too (a valve set on an LTHW main is a hot pipe), so the
+ * Combinations tab applies to it.
+ */
+export function linkParents(envs: Envelope[]): void {
+  for (const e of envs) {
+    const id = e.facts.service.parent;
+    const p = id && id !== e.serviceId ? envs.find((x) => x.serviceId === id) : undefined;
+    if (!e.facts.atLevel || !p) continue;
+    e.facts.parent = p.serviceId;
+    e.facts.classes = [...new Set([...e.facts.classes, ...p.facts.classes.filter((c) => c !== 'insulated')])];
+  }
+}
+
+/**
+ * In-riser equipment goes at the end of the row (D78), after the services that
+ * run up through the slab, in the order of the mains it serves. Placed between
+ * the mains it would push them apart on every floor and widen the slab opening.
+ */
+export function equipmentLast(envs: Envelope[], through?: string[]): Envelope[] {
+  const main = envs.filter((e) => !e.facts.atLevel);
+  const order = through ?? main.map((e) => e.serviceId);
+  const rank = (e: Envelope) => {
+    const i = e.facts.parent ? order.indexOf(e.facts.parent) : -1;
+    return i < 0 ? order.length : i;
+  };
+  const kit = envs.map((e, i) => ({ e, i })).filter((x) => x.e.facts.atLevel).sort((x, y) => rank(x.e) - rank(y.e) || x.i - y.i).map((x) => x.e);
+  return [...main, ...kit];
+}
+
+/**
  * Order for the row: list order, changed as little as possible so "not
  * adjacent" pairs aren't next to each other on any level (a service that stops
  * part way up no longer separates the two above it).
  */
 export function orderRow(envs: Envelope[], ctx: EngineContext, levelsOf?: Map<string, string[]>): string[] {
+  const through = orderThrough(envs.filter((e) => !e.facts.atLevel), ctx, levelsOf);
+  return [...through, ...equipmentLast(envs, through).filter((e) => e.facts.atLevel).map((e) => e.serviceId)];
+}
+
+function orderThrough(envs: Envelope[], ctx: EngineContext, levelsOf?: Map<string, string[]>): string[] {
   const n = envs.length;
   const items = envs.map((e) => ({ id: e.serviceId, envelope: e }));
   const clash = items.map((p) => items.map((q) => p !== q && mustNotTouch(ctx, p, q)));

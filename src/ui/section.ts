@@ -5,7 +5,7 @@
  * vertical zones from the engine (dampers, valve sets, branch kits, tap-offs,
  * end zones, access panels).
  */
-import { levelGeometry, type LevelGeom } from '../engine/levels.ts';
+import { equipmentBand, levelGeometry, type LevelGeom } from '../engine/levels.ts';
 import type { PlacedService, Rect, RiserResult, SectionZone } from '../engine/types.ts';
 import type { Project, Riser, ServiceWall } from '../project/schema.ts';
 import { DESIGN_AID_NOTE } from './constants.ts';
@@ -122,6 +122,19 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
     const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
     const colour = type?.colour ?? '#555';
     const g = svg('g', { class: 'svc', 'data-svc': p.id });
+    if (p.envelope.facts.atLevel) {
+      // In-riser equipment: a box on each floor it is on (D76).
+      for (const l of on) {
+        const b = equipmentBand(p.envelope.facts.service, l);
+        g.append(svg('rect', { x: sx(p.outer), y: Y(b.top), width: sw(p.outer), height: b.top - b.bottom, fill: colour, 'fill-opacity': 0.35, stroke: colour, 'stroke-width': 1.2, ...ns, class: 'outline' }));
+        const lx = mid(p) + fs * 0.2;
+        const ly = Y(b.bottom) - fs * 0.3;
+        g.append(svg('text', { x: lx, y: ly, 'font-size': fs * 0.5, transform: `rotate(-90 ${lx} ${ly})`, fill: '#1d2430', 'font-weight': 600 }, p.id));
+      }
+      g.append(svg('title', {}, `${p.id}: ${type?.name ?? ''}, on ${on.map((l) => l.id).join(', ')}`));
+      root.append(g);
+      continue;
+    }
     if (Math.abs(sw(p.outer) - sw(p.body)) > 0.5) g.append(svg('rect', { x: sx(p.outer), y: Y(top), width: sw(p.outer), height: top - bottom, fill: 'none', stroke: '#5b6676', 'stroke-dasharray': '3 3', 'stroke-width': 1, ...ns }));
     g.append(svg('rect', { x: sx(p.body), y: Y(top), width: sw(p.body), height: top - bottom, fill: colour, 'fill-opacity': p.envelope.form === 'pipe' ? 0.55 : 0.25, stroke: colour, 'stroke-width': 1.2, ...ns, class: 'outline' }));
     const lx = mid(p) + fs * 0.25;

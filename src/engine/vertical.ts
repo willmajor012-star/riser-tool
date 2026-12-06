@@ -2,8 +2,8 @@
  * Vertical checks for the section view (SPEC 6.2, 6.6, 7): branch take-offs at
  * each floor (dampers FIR-04, valve sets VAL-01 to VAL-05, refrigerant branch
  * kits REF-10 / REF-11, busbar tap-offs ELE-10 / ELE-15), access panels
- * (DUC-23, DUC-24), pipe end zones (PIP-09) and vertical duct supports
- * (DUC-22). Zones are measured up from each level's finished floor.
+ * (DUC-23, DUC-24), pipe end zones (PIP-09), vertical duct supports
+ * (DUC-22) and in-riser equipment heights (D76). Zones are measured up from each level's finished floor.
  */
 import type { Project, Riser } from '../project/schema.ts';
 import type { EngineContext } from './context.ts';
@@ -150,6 +150,34 @@ export function verticalResults(project: Project, riser: Riser, placed: PlacedSe
     if (e.form === 'busbar') {
       if (R.isActive('ELE-10')) add({ key: `ele10:${s.id}`, check: 'supports', title: `${s.id}: busbar supports at least ${fmt(R.requirement('ELE-10').rec ?? 0)} from a joint, never at a joint block`, services: [s.id], levels: on, unit: 'mm', tier: 'info', recommended: R.requirement('ELE-10').rec ?? undefined, ruleIds: ['ELE-10'], sources: R.requirement('ELE-10').sources, why: [`ELE-10: ${R.get('ELE-10').rule.rule}.`] });
       if (R.isActive('ELE-09')) add({ key: `ele09:${s.id}`, check: 'take-off zone', title: `${s.id}: where the busbar runs horizontally out of the riser, ${fmt(R.requirement('ELE-09').rec ?? 0)} to the soffit (${fmt(R.requirement('ELE-09').prac ?? 0)} at least)`, services: [s.id], levels: on, unit: 'mm', tier: 'info', recommended: R.requirement('ELE-09').rec ?? undefined, practical: R.requirement('ELE-09').prac ?? undefined, ruleIds: ['ELE-09'], sources: R.requirement('ELE-09').sources, why: [`ELE-09: ${R.get('ELE-09').rule.rule}.`] });
+    }
+
+    // In-riser equipment (D76): it must fit under the soffit, with room above a valve and meter set (VAL-01 / VAL-02).
+    if (e.facts.atLevel && s.height) {
+      const base = s.mountHeight ?? 0;
+      const topOf = base + s.height;
+      const src: ValueSource[] = [{ kind: 'input', serviceId: s.id, field: 'height', value: s.height }, ...(s.mountHeight ? [{ kind: 'input' as const, serviceId: s.id, field: 'mountHeight', value: s.mountHeight }] : [])];
+      const parent = placed.find((x) => x.id === e.facts.parent);
+      const valves = e.form === 'equipment';
+      const size = parent?.envelope.facts.dn ?? parent?.envelope.facts.od;
+      const id = size !== undefined && size <= dnLimit(ctx) ? 'VAL-01' : 'VAL-02';
+      const req: Requirement | null = valves && R.isActive(id) ? R.requirement(id, `${s.id}: clear above the valves${size === undefined ? ' (size of the main not known: larger valves assumed)' : ''} (${id})`) : null;
+      if (req) valveRules.add(id);
+      for (const g of groupBy(on, (lv) => geo.get(lv)?.clear ?? 0)) {
+        const room = g.key - topOf;
+        if (room < 0) {
+          add({ key: `eq:${s.id}`, check: 'equipment', title: `${s.id} is ${fmt(-room)} too tall for the ${fmt(g.key)} storey (top at ${fmt(topOf)} above the floor)`, services: [s.id], levels: g.levels, achieved: room, tier: 'red', ruleIds: [], sources: src, why: [`${s.id}: ${fmt(base)} above the floor + ${fmt(s.height)} high = ${fmt(topOf)}; floor to soffit ${fmt(g.key)}.`] });
+        } else if (req) {
+          const ev = evaluate(room, [req]);
+          add({ key: `eq:${s.id}`, check: 'equipment', title: `${s.id}: ${fmt(room)} clear above the valve and meter set`, services: [s.id], levels: g.levels, achieved: room, ...ev, sources: [...ev.sources, ...src], why: [...ev.why, `Top of the set ${fmt(topOf)} above the floor; floor to soffit ${fmt(g.key)}.`] });
+        } else {
+          add({ key: `eq:${s.id}`, check: 'equipment', title: `${s.id} fits under the soffit: ${fmt(room)} clear above it`, services: [s.id], levels: g.levels, achieved: room, unit: 'mm', tier: 'info', ruleIds: [], sources: src, why: [`Top ${fmt(topOf)} above the floor; floor to soffit ${fmt(g.key)}.`] });
+        }
+        if (req) zone({ serviceId: s.id, levels: g.levels, kind: 'valves', bottom: topOf, top: topOf + (req.rec ?? 0), label: `valves +${fmt(req.rec ?? 0)}`, tier: 'info' });
+      }
+    }
+    if (e.form === 'equipment' && R.isActive('ACC-09')) {
+      add({ key: `acc09:${s.id}`, check: 'equipment', title: `${s.id}: meters read and strainers cleaned often - keep clear, immediate access from the door`, services: [s.id], levels: on, unit: '-', tier: 'info', ruleIds: ['ACC-09'], sources: [], why: [`ACC-09: ${R.get('ACC-09').rule.rule}.`] });
     }
 
     // Pipe end zones for air vents and drains (PIP-09), top and bottom of each run.

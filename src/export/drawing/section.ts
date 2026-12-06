@@ -5,7 +5,7 @@
  * several sheets at a readable scale; services and slabs carry on past the
  * window's edges.
  */
-import { levelGeometry, type LevelGeom } from '../../engine/levels.ts';
+import { equipmentBand, levelGeometry, type LevelGeom } from '../../engine/levels.ts';
 import type { PlacedService, Rect, RiserResult, SectionZone, ServiceLibrary } from '../../engine/types.ts';
 import { placedSizeText } from '../../project/describe.ts';
 import type { Project, Riser, ServiceWall } from '../../project/schema.ts';
@@ -151,6 +151,27 @@ export function sectionDrawing(input: SectionDrawingInput): Drawing {
     const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
     const colour = type?.colour ?? '#555555';
     const layer = DISCIPLINE_LAYER[type?.discipline ?? ''] ?? 'svc-pipework';
+    if (p.envelope.facts.atLevel) {
+      // In-riser equipment: a box on each floor it is on (D76), one markup each.
+      for (const l of on) {
+        const b = equipmentBand(p.envelope.facts.service, l);
+        const box = { x: sx(p.outer), y: b.bottom, w: sw(p.outer), h: b.top - b.bottom };
+        markups.push({
+          key: `${tag}/${p.id}@${l.id}`,
+          subject: type?.name ?? p.envelope.facts.service.type,
+          label: p.id,
+          contents: `${p.id} - ${type?.name ?? p.envelope.facts.service.type}, ${placedSizeText(p)}; on ${l.id}.`,
+          layer,
+          colour,
+          shape: { type: 'rect', ...box },
+          items: [
+            { layer, shape: { type: 'rect', ...box }, stroke: pen(colour, 1.2), fill: { colour, opacity: 0.35 } },
+            text(layer, mid(p) + fs * 0.2, b.bottom + fs * 0.3, p.id, fs * 0.5, { angle: 90, bold: true }),
+          ],
+        });
+      }
+      continue;
+    }
     const body = { x: sx(p.body), y: bottom, w: sw(p.body), h: top - bottom };
     const its: Item[] = [];
     if (Math.abs(sw(p.outer) - sw(p.body)) > 0.5) its.push({ layer, shape: { type: 'rect', x: sx(p.outer), y: bottom, w: sw(p.outer), h: top - bottom }, stroke: pen('#5b6676', 1, [3, 3]) });

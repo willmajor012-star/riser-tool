@@ -48,3 +48,13 @@ export function groupBy<T>(levels: string[], key: (id: string) => T): { key: T; 
   }
   return out.map(({ key: k, levels: l }) => ({ key: k, levels: l }));
 }
+
+/**
+ * Where an item of in-riser equipment sits in the section on one level (D76):
+ * from its height above the floor, its own height up (floor to soffit if no
+ * height is given). Millimetres above datum.
+ */
+export function equipmentBand(s: { height?: number; mountHeight?: number }, l: LevelGeom): { bottom: number; top: number } {
+  const bottom = l.ffl + (s.mountHeight ?? 0);
+  return { bottom, top: s.height ? bottom + s.height : l.ffl + l.clear };
+}
