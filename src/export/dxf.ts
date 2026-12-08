@@ -36,6 +36,7 @@ const LAYER_ACI: Record<LayerId, number> = {
   gaps: 3,
   notes: 7,
   sheet: 7,
+  static: 8,
   'svc-ductwork': 5,
   'svc-pipework': 1,
   'svc-refrigerant': 4,

@@ -169,20 +169,31 @@ export function planDrawing(input: PlanDrawingInput): Drawing {
     [0, D],
     [0, 0],
   ];
-  items.push(line('walls', outline, pen(INK, 1.5), true));
+  // The walls are one markup (D98), so they can be moved or restyled in Bluebeam like everything else.
+  const wallItems: Item[] = [line('walls', outline, pen(INK, 1.5), true)];
   for (const r of [
     { x: -wall, y: 0, w: wall, h: D + wall },
     { x: 0, y: D, w: W, h: wall },
     { x: W, y: 0, w: wall, h: D + wall },
   ])
-    for (const l of hatchLines(r, fs * 0.5, 1)) items.push(line('hatch', l, pen('#5b6676', 0.7)));
-  items.push(
+    for (const l of hatchLines(r, fs * 0.5, 1)) wallItems.push(line('hatch', l, pen('#5b6676', 0.7)));
+  wallItems.push(
     line('walls', [
       [-wall, 0],
       [W + wall, 0],
     ], pen(INK, 1.5, [10, 5])),
     text('notes', W - fs * 0.3, -fs * 0.9, 'Door line (riser front)', fs * 0.65, { anchor: 'end' }),
   );
+  markups.push({
+    key: key('walls'),
+    subject: 'Riser walls',
+    label: 'Walls',
+    contents: `Riser ${riser.id} walls: internal ${mm(W)} x ${mm(D)}, door line at the front${where ? `, ${where}` : ''}.`,
+    layer: 'walls',
+    colour: INK,
+    shape: { type: 'poly', pts: outline },
+    items: wallItems,
+  });
 
   // Services.
   for (const p of shown) markups.push(serviceMarkup(p, input, fs, Y, R, key, where));
@@ -222,31 +233,63 @@ export function planDrawing(input: PlanDrawingInput): Drawing {
     const t = fs * 0.35;
     const [x1, y1, x2, y2] = [d.x1, Y(d.y1), d.x2, Y(d.y2)];
     const horiz = y1 === y2;
-    items.push(
-      line('gaps', [
+    const result = results.find((r) => r.key === d.key);
+    // Each gap is a Bluebeam length measurement (D98): stretch it and Bluebeam re-measures it.
+    markups.push({
+      key: key(`gap/${d.key}`),
+      subject: `Gap - ${d.tier === 'green' ? 'meets recommended' : d.tier === 'amber' ? 'squeezed' : d.tier === 'red' ? 'below practical' : d.tier}`,
+      label: mm(d.value),
+      contents: `${mm(d.value)} mm: ${result?.title ?? d.key}${result?.recommended !== undefined ? ` (recommended ${mm(result.recommended)}${result.practical !== undefined && result.practical !== result.recommended ? `, practical ${mm(result.practical)}` : ''})` : ''}.`,
+      layer: 'gaps',
+      colour: c,
+      kind: 'dimension',
+      ends: [
         [x1, y1],
         [x2, y2],
-      ], p),
-      ...(horiz
-        ? [line('gaps', [[x1, y1 - t], [x1, y1 + t]], p), line('gaps', [[x2, y2 - t], [x2, y2 + t]], p)]
-        : [line('gaps', [[x1 - t, y1], [x1 + t, y1]], p), line('gaps', [[x2 - t, y2], [x2 + t, y2]], p)]),
-      text('gaps', spots[i]!.x, Y(spots[i]!.y), mm(d.value), fs * 0.6, { anchor: 'middle', middle: true, halo: true }, c),
-    );
+      ],
+      shape: { type: 'poly', pts: [[x1, y1], [x2, y2]] },
+      items: [
+        line('gaps', [
+          [x1, y1],
+          [x2, y2],
+        ], p),
+        ...(horiz
+          ? [line('gaps', [[x1, y1 - t], [x1, y1 + t]], p), line('gaps', [[x2, y2 - t], [x2, y2 + t]], p)]
+          : [line('gaps', [[x1 - t, y1], [x1 + t, y1]], p), line('gaps', [[x2 - t, y2], [x2 + t, y2]], p)]),
+        text('gaps', spots[i]!.x, Y(spots[i]!.y), mm(d.value), fs * 0.6, { anchor: 'middle', middle: true, halo: true }, c),
+      ],
+    });
   });
 
   // Overall dimensions.
   const dimY = D + wall + fs * 1.2;
   const dimX = -wall - fs * 1.2;
   const dp = pen(INK, 1);
-  items.push(
-    line('dims', [[0, dimY], [W, dimY]], dp),
-    line('dims', [[0, dimY - fs * 0.4], [0, dimY + fs * 0.4]], dp),
-    line('dims', [[W, dimY - fs * 0.4], [W, dimY + fs * 0.4]], dp),
-    text('dims', W / 2, dimY + fs * 0.4, mm(W), fs * 0.85, { anchor: 'middle', bold: true }),
-    line('dims', [[dimX, 0], [dimX, D]], dp),
-    line('dims', [[dimX - fs * 0.4, 0], [dimX + fs * 0.4, 0]], dp),
-    line('dims', [[dimX - fs * 0.4, D], [dimX + fs * 0.4, D]], dp),
-    text('dims', dimX - fs * 0.4, D / 2, mm(D), fs * 0.85, { anchor: 'middle', bold: true, angle: 90 }),
+  const overall = (name: string, value: number, ends: [Pt, Pt], parts: Item[]): Markup => ({
+    key: key(`size/${name}`),
+    subject: 'Riser internal size',
+    label: mm(value),
+    contents: `Internal ${name} ${mm(value)} mm.`,
+    layer: 'dims',
+    colour: INK,
+    kind: 'dimension',
+    ends,
+    shape: { type: 'poly', pts: ends },
+    items: parts,
+  });
+  markups.push(
+    overall('width', W, [[0, dimY], [W, dimY]], [
+      line('dims', [[0, dimY], [W, dimY]], dp),
+      line('dims', [[0, dimY - fs * 0.4], [0, dimY + fs * 0.4]], dp),
+      line('dims', [[W, dimY - fs * 0.4], [W, dimY + fs * 0.4]], dp),
+      text('dims', W / 2, dimY + fs * 0.4, mm(W), fs * 0.85, { anchor: 'middle', bold: true }),
+    ]),
+    overall('depth', D, [[dimX, 0], [dimX, D]], [
+      line('dims', [[dimX, 0], [dimX, D]], dp),
+      line('dims', [[dimX - fs * 0.4, 0], [dimX + fs * 0.4, 0]], dp),
+      line('dims', [[dimX - fs * 0.4, D], [dimX + fs * 0.4, D]], dp),
+      text('dims', dimX - fs * 0.4, D / 2, mm(D), fs * 0.85, { anchor: 'middle', bold: true, angle: 90 }),
+    ]),
   );
 
   // Scale bar under the drawing.

@@ -45,14 +45,17 @@ for (const id of ['B1', 'B2', 'B3']) {
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(4);
     expect(doc.getSubject()).toBe(NOTE);
     expect(doc.getPage(0).node.Annots()?.size() ?? 0).toBeGreaterThan(0);
-    // Services are drawn in the page itself, not only as markups (D81): they show with markups hidden.
+    // A copy of the drawing is in the page itself for viewers that hide markups (D81), on its own layer that starts
+    // off, so a markup moved in Bluebeam leaves nothing behind (D98).
     const first = doc.getPage(0).node;
     const props = first.Resources()!.lookup(PDFName.of('Properties'), PDFDict);
-    const svcTags = props.entries().filter(([, ref]) => /^Services - /.test((doc.context.lookup(ref) as PDFDict).lookup(PDFName.of('Name'), PDFHexString).decodeText())).map(([k]) => k.asString());
-    expect(svcTags.length).toBeGreaterThan(0);
+    const tagsFor = (re: RegExp) => props.entries().filter(([, ref]) => re.test((doc.context.lookup(ref) as PDFDict).lookup(PDFName.of('Name'), PDFHexString).decodeText())).map(([k]) => k.asString());
+    const copyTags = tagsFor(/^Drawing copy without markups/);
+    expect(copyTags.length).toBe(1);
     const contents = doc.context.lookup(first.get(PDFName.of('Contents'))) as PDFRawStream;
     const ops = inflateSync(Buffer.from(contents.contents)).toString('latin1');
-    expect(svcTags.some((t) => ops.includes(`/OC ${t} BDC`))).toBe(true);
+    expect(ops.includes(`/OC ${copyTags[0]} BDC`)).toBe(true);
+    for (const t of tagsFor(/^Services - /)) expect(ops.includes(`/OC ${t} BDC`)).toBe(false);
     // Spare capacity starts hidden, so it is a markup only, never drawn in the page itself.
     const spareTags = props.entries().filter(([, ref]) => /spare capacity/i.test((doc.context.lookup(ref) as PDFDict).lookup(PDFName.of('Name'), PDFHexString).decodeText())).map(([k]) => k.asString());
     for (const t of spareTags) expect(ops.includes(`/OC ${t} BDC`)).toBe(false);

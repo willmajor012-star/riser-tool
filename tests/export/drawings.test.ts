@@ -108,7 +108,7 @@ describe('Bluebeam PDF', () => {
     const oc = doc.catalog.lookup(PDFName.of('OCProperties'), PDFDict);
     const names = oc.lookup(PDFName.of('OCGs'), PDFArray).asArray().map((r) => text((doc.context.lookup(r) as PDFDict).get(PDFName.of('Name'))));
     expect(names).toEqual(expect.arrayContaining(['Walls and slabs', 'Services - ductwork', 'Services - electrical', 'Zones - walk-in working space', 'Zones - fire dampers']));
-    expect(oc.lookup(PDFName.of('D'), PDFDict).lookup(PDFName.of('OFF'), PDFArray).size()).toBe(1);
+    expect(oc.lookup(PDFName.of('D'), PDFDict).lookup(PDFName.of('OFF'), PDFArray).size()).toBe(2); // spare capacity, and the copy without markups (D98)
 
     // First page: the plan, one markup per service and zone, each on a layer, with a unique name.
     const page = doc.getPage(0);
@@ -116,7 +116,7 @@ describe('Bluebeam PDF', () => {
     const subj = annots.map((a) => text(a.get(PDFName.of('Subj'))));
     expect(subj).toEqual(expect.arrayContaining(['Supply air duct', 'Rising busbar', 'Walk-in working space']));
     for (const a of annots) {
-      expect(['/Square', '/Circle', '/Polygon']).toContain(String(a.get(PDFName.of('Subtype'))));
+      expect(['/Square', '/Circle', '/Polygon', '/Line']).toContain(String(a.get(PDFName.of('Subtype'))));
       expect(a.get(PDFName.of('OC'))).toBeDefined();
       expect(a.get(PDFName.of('AP'))).toBeDefined();
     }
@@ -129,6 +129,24 @@ describe('Bluebeam PDF', () => {
     const vp = (page.node.lookup(PDFName.of('VP'), PDFArray).lookup(0) as PDFDict).lookup(PDFName.of('Measure'), PDFDict);
     const x = (vp.lookup(PDFName.of('X'), PDFArray).lookup(0) as PDFDict).get(PDFName.of('C'))!.toString();
     expect(Number(x)).toBeCloseTo((50 * 25.4) / 72, 3);
+  });
+
+  it('walls and dimensions are markups too; dimensions are Bluebeam length measurements (D98)', async () => {
+    const b = bench('B1');
+    const doc = await PDFDocument.load(await drawingsPdf(b.input));
+    const annots = doc.getPage(0).node.Annots()!.asArray().map((r) => doc.context.lookup(r) as PDFDict);
+    const subj = annots.map((a) => text(a.get(PDFName.of('Subj'))));
+    expect(subj).toEqual(expect.arrayContaining(['Riser walls', 'Riser internal size', 'Gap - meets recommended']));
+    const lines = annots.filter((a) => String(a.get(PDFName.of('Subtype'))) === '/Line');
+    expect(lines.length).toBeGreaterThan(5);
+    for (const l of lines) {
+      expect(String(l.get(PDFName.of('IT')))).toBe('/LineDimension');
+      expect(l.lookup(PDFName.of('Measure'), PDFDict).get(PDFName.of('Subtype'))!.toString()).toBe('/RL');
+    }
+    // The copy of the drawing in the page is on its own layer, switched off.
+    const oc = doc.catalog.lookup(PDFName.of('OCProperties'), PDFDict);
+    const off = oc.lookup(PDFName.of('D'), PDFDict).lookup(PDFName.of('OFF'), PDFArray).asArray().map((r) => text((doc.context.lookup(r) as PDFDict).get(PDFName.of('Name'))));
+    expect(off).toContain('Drawing copy without markups (switch on if markups are hidden)');
   });
 
   it('adds sections looking at each side wall when services are on them', async () => {

@@ -12,9 +12,10 @@ const STEPS: [string, string][] = [
   ['Set up the levels', 'On the Project tab, Quick start makes every level from the number of floors, floor-to-floor height and slab depth. Change any level afterwards; changing a floor-to-floor height moves the levels above it. You can also paste levels from Excel.'],
   ['Add the services', 'In the Riser editor, the buttons add common services (flow and return pairs together). Type each size straight into the list. "Other service" has every type and option: insulation, joints, levels served, branches, dampers and valves.'],
   ['Read the checks', 'The panel on the right lists what to look at first. Click a check to show its services on the plan. Each check says which rules drove it and why ("Why").'],
-  ['Arrange', 'The tool lays the services out for you. Drag one to move it: it locks there and the rest fit round it. Arrow keys nudge the selected service (Shift for bigger steps). Undo takes back any change.'],
+  ['Arrange', 'The tool lays the services out for you, at the recommended gaps or "Squeezed" to the practical minimums. Drag a service to move it (it locks there and the rest fit round it), or click any gap dimension and type the gap you want. Click the overall width or depth to type the riser size: the services are fitted into it. Arrow keys nudge the selected service (Shift for bigger steps). Undo takes back any change.'],
+  ['Tighter on site?', 'Under the plan, "Clearances in this riser" lists the rules that set the gaps. Type a different value for this project (with a reason) and the layout follows.'],
   ['Size it or check it', 'In Riser settings, "Size it" works out the internal size and slab openings; "Check it" tests an existing riser size and shows what is squeezed and what spare room is left.'],
-  ['Export', 'From the Riser editor or the Risers tab: Bluebeam PDF (every service is a markup you can move and count), DXF for CAD, and the Excel riser schedule.'],
+  ['Export', 'From the Riser editor or the Risers tab: Bluebeam PDF (services, zones, walls and dimensions are all markups you can move, restyle and count; dimensions re-measure when stretched), DXF for CAD, and the Excel riser schedule.'],
   ['Save', 'Save writes a .riser.json project file. This browser also keeps your latest work, and the header shows when there are changes you have not saved to a file.'],
 ];
 
@@ -34,6 +35,7 @@ const SHORTCUTS: [string, string][] = [
   ['Esc', 'Deselect on the plan, or close this panel'],
   ['Click a check', 'Show its services on the plan (and switch to its floors)'],
   ['Click a service ID', 'Select it and list only its checks'],
+  ['Click a dimension', 'Type the gap (or the riser width or depth); Enter applies it, Esc leaves it'],
   ['Ctrl + mouse wheel', 'Zoom the plan (or use − Fit + above it)'],
   ['?', 'Open this help'],
 ];

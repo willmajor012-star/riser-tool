@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.1 - 8 December 2026
+Squeezed is now a riser setting you can drag and edit like the recommended layout, and it uses the practical 10% future allowance. A new "Clearances in this riser" panel lets you set tighter values for the project (with a reason). Click any gap dimension to type the gap, or the overall width or depth to type the riser size, and the services move to suit. In the Bluebeam PDF the walls and dimensions are now markups too (dimensions re-measure when stretched), and moving a markup no longer leaves a copy behind (decisions D93-D98).
+
 ## v1.0.1 - 8 December 2026 (QA fixes)
 A click or Tab straight after typing now works first time (it used to need a second click), Ctrl+S straight after typing saves what was typed, and the message bar's Undo can no longer undo the wrong change. The levels table turns down a blank, zero or metres value instead of taking 0, renaming or deleting a level carries the services that use it, and pasting levels without a header or with a "Ceiling height" column now reads correctly (decisions D90-D92).
 

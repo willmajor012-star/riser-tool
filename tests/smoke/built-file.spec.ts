@@ -75,9 +75,10 @@ test('benchmark B1 sizes the riser, with nothing missing from the rulebook', asy
   await expect(page.locator('svg.plan .svc')).toHaveCount(7);
   await expect(page.locator('svg.plan .opening')).toHaveCount(1);
 
-  // Squeezed view redraws at practical minimums
+  // Squeezed lays it out at practical minimums: only the future allowance drops to the practical 10% (D93)
   await page.getByTestId('view-squeezed').click();
-  await expect(page.getByTestId('plan-width')).toHaveText('1975');
+  await expect(page.getByTestId('plan-width')).toHaveText('1889');
+  await page.getByTestId('view-recommended').click();
 
   // A rule chip opens that rule in the rulebook
   await page.getByTestId('group-green').locator('summary').first().click();

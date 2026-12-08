@@ -77,6 +77,13 @@ export interface Markup {
   dash?: number[];
   /** What it looks like: the full drawing of the service or zone, labels included. */
   items: Item[];
+  /**
+   * How the PDF makes it (D98): a shape markup (default), or a length
+   * measurement between `ends` that Bluebeam reads in mm at the drawing scale
+   * and re-measures when it is stretched.
+   */
+  kind?: 'shape' | 'dimension';
+  ends?: [Pt, Pt];
 }
 
 export interface LegendEntry {
@@ -110,6 +117,7 @@ export const LAYERS = {
   gaps: { name: 'Gap dimensions (RAG)', dxf: 'RT-DIMS-GAPS' },
   notes: { name: 'Notes', dxf: 'RT-NOTES' },
   sheet: { name: 'Title block and legend', dxf: 'RT-TITLE' },
+  static: { name: 'Drawing copy without markups (switch on if markups are hidden)', dxf: 'RT-STATIC' },
   'svc-ductwork': { name: 'Services - ductwork', dxf: 'M-SVC-DUCTWORK' },
   'svc-pipework': { name: 'Services - pipework', dxf: 'M-SVC-PIPEWORK' },
   'svc-refrigerant': { name: 'Services - refrigerant', dxf: 'M-SVC-REFRIGERANT' },
@@ -131,7 +139,7 @@ export const LAYERS = {
 export type LayerId = keyof typeof LAYERS;
 
 /** Layers hidden when the file opens (shown on screen only when asked for). */
-export const LAYERS_OFF: LayerId[] = ['zone-spare'];
+export const LAYERS_OFF: LayerId[] = ['zone-spare', 'static'];
 
 export const TIER_COLOUR: Record<Tier, string> = { red: '#c62828', 'needs-value': '#7b1fa2', amber: '#e08a00', green: '#2e7d32', info: '#607d8b' };
 
