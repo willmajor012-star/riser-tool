@@ -29,6 +29,9 @@ function fileName(): string {
 }
 
 function save(): void {
+  // A value still being typed (Ctrl+S straight after typing) goes in first: leaving the box commits it.
+  const typingIn = document.activeElement as HTMLElement | null;
+  if (typingIn && ['INPUT', 'TEXTAREA'].includes(typingIn.tagName)) typingIn.blur();
   download(fileName(), projectToJson(state.project));
   markSaved();
 }
@@ -135,12 +138,54 @@ function render(root: HTMLElement): void {
   const footer = el('footer', {}, `${DESIGN_AID_NOTE} Riser tool ${version} · rulebook ${book.name} ${book.version}${book.layer === 'company' ? ' (company)' : ''} · works offline, nothing leaves this computer.`);
   const scroll = { x: window.scrollX, y: window.scrollY };
   const active = document.activeElement as HTMLElement | null;
-  const focusKey = active?.getAttribute('data-testid') ?? active?.getAttribute('data-field');
+  const focusKey = active?.getAttribute('data-testid') ?? active?.getAttribute('data-field') ?? active?.getAttribute('aria-label');
   root.replaceChildren(header(), el('p', { class: 'disclaimer', 'data-testid': 'design-aid' }, DESIGN_AID_NOTE), tabs, messageBar() ?? '', el('main', { class: `tab-${state.tab}` }, content), footer, state.help ? helpPanel() : '');
   window.scrollTo(scroll.x, scroll.y);
-  // Keep the keyboard where it was (e.g. on the plan after a nudge), when the same control is still there.
-  if (focusKey && active !== document.body) (root.querySelector(`[data-testid="${focusKey}"], [data-field="${focusKey}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+  // Keep the keyboard where it was (e.g. on the plan after a nudge, or the box Tab moved to), when the same control is still there.
+  if (!focusKey || active === document.body) return;
+  const key = CSS.escape(focusKey);
+  const again = root.querySelector(`[data-testid="${key}"], [data-field="${key}"], [aria-label="${key}"]`) as HTMLElement | null;
+  if (!again) return;
+  again.focus({ preventScroll: true });
+  // The cursor or selection in a text box stays put; a number box is selected, as Tab does, so typing replaces it.
+  if (again instanceof HTMLInputElement && active instanceof HTMLInputElement) {
+    if (again.type === 'number') again.select();
+    else if (active.selectionStart !== null) again.setSelectionRange(active.selectionStart, active.selectionEnd);
+  }
 }
+
+/**
+ * A typed value goes in when its box loses the cursor: a click elsewhere, Tab
+ * or Enter. Redrawing the page at that moment would swallow the click (the
+ * button under the mouse is replaced mid-click) and lose the cursor, so a
+ * redraw caused by a typed change waits until the click or Tab has landed
+ * (QA, D92). A held mouse button still gets the redraw after a moment.
+ */
+function redrawAfterTyping(draw: () => void): () => void {
+  let changing = false;
+  let pointerDown = false;
+  let waiting = false;
+  const flush = () => waiting && drawNow();
+  const drawNow = () => {
+    waiting = false;
+    draw();
+  };
+  document.addEventListener('change', () => (changing = true), true);
+  document.addEventListener('change', () => (changing = false));
+  document.addEventListener('pointerdown', () => (pointerDown = true), true);
+  for (const ev of ['pointerup', 'pointercancel'] as const)
+    window.addEventListener(ev, () => {
+      pointerDown = false;
+      if (waiting) setTimeout(flush, 0);
+    }, true);
+  return () => {
+    if (!changing) return drawNow();
+    waiting = true;
+    setTimeout(flush, pointerDown ? HELD_CLICK_MS : 0);
+  };
+}
+/** How long a held mouse button can keep a typed change's redraw waiting. Screen behaviour, not a rule value. */
+const HELD_CLICK_MS = 1500;
 
 /** Typing in a box keeps the browser's own undo and keys. */
 function typing(e: KeyboardEvent): boolean {
@@ -205,8 +250,9 @@ if (root) {
       recovery(root, e);
     }
   };
-  setRenderer(draw);
-  draw();
+  const redraw = redrawAfterTyping(draw);
+  setRenderer(redraw);
+  redraw();
   document.addEventListener('keydown', shortcuts);
   // Closing the tab with changes not in a file: the browser asks first (the work is also kept in this browser).
   window.addEventListener('beforeunload', (e) => {

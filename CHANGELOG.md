@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.1 - 8 December 2026 (QA fixes)
+A click or Tab straight after typing now works first time (it used to need a second click), Ctrl+S straight after typing saves what was typed, and the message bar's Undo can no longer undo the wrong change. The levels table turns down a blank, zero or metres value instead of taking 0, renaming or deleting a level carries the services that use it, and pasting levels without a header or with a "Ceiling height" column now reads correctly (decisions D90-D92).
+
 ## v1.0 - 8 December 2026 (production release)
 Undo and redo for every change (header buttons, Ctrl+Z and Ctrl+Y), an "Unsaved changes" marker with Ctrl+S to save, deletes that offer Undo instead of asking first, a Help panel with the steps, colours and shortcuts, and a recovery screen if anything fails to draw. Levels now stay consistent (a floor-to-floor change moves the levels above), can be inserted or added below, and can be pasted straight from Excel (metres converted); the Risers tab shows levels, fire strategy, access, slab openings and total plan area; in the riser editor you can click a check to see it on the plan, click a service to list only its checks, duplicate a service, delete with the Delete key and zoom the plan, and gap figures no longer print over each other on screen or in the PDF and DXF (decisions D83-D89).
 

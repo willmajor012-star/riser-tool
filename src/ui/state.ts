@@ -236,9 +236,13 @@ function saveCompany(): string | null {
 export function changeRules(label: string, fn: (s: UiState) => void): void {
   const before = snapshot(getRun().run?.risers ?? []);
   const beforeJson = projectToJson(state.project);
+  const messageBefore = state.message;
   fn(state);
   stampRulebook();
-  if (beforeJson !== projectToJson(state.project)) record(beforeJson, label);
+  // Undo covers the project (overrides, fire-stopping system), not the company rulebook: a new rulebook stamp alone is no undo step.
+  const was = JSON.parse(beforeJson) as Project;
+  was.rules.rulebook = state.project.rules.rulebook;
+  record(projectToJson(was), label, messageBefore);
   const storageProblem = saveCompany();
   run = null;
   runError = null;
@@ -256,14 +260,25 @@ export function changeRules(label: string, fn: (s: UiState) => void): void {
 
 /** Project snapshots before each change (oldest first), and the ones undone. Screen behaviour, not a rule value. */
 const HISTORY = 200;
-const past: { json: string; what: string }[] = [];
+/** The same change again within this time (arrow-key nudges, a held key) is one undo step. Screen behaviour, not a rule value. */
+const SAME_STEP_MS = 1000;
+const past: { json: string; what: string; at?: number }[] = [];
 const future: { json: string; what: string }[] = [];
 
-function record(before: string, what: string): void {
+/**
+ * Keep the project as it was before a change. A message with a button (Undo
+ * after a delete) belongs to the change before this one, so it goes unless
+ * this change put up its own message.
+ */
+function record(before: string, what: string, messageBefore: Message | null): void {
   if (before === projectToJson(state.project)) return;
-  past.push({ json: before, what });
+  const last = past[past.length - 1];
+  const now = Date.now();
+  if (last && last.what === what && last.at !== undefined && now - last.at < SAME_STEP_MS && !future.length) last.at = now;
+  else past.push({ json: before, what, at: now });
   if (past.length > HISTORY) past.shift();
   future.length = 0;
+  if (state.message?.action && state.message === messageBefore) state.message = null;
 }
 
 export function canUndo(): boolean {
@@ -290,7 +305,7 @@ function restoreSnapshot(json: string): void {
 function step(from: typeof past, to: typeof past, verb: string): void {
   const prev = from.pop();
   if (!prev) return;
-  to.push({ json: projectToJson(state.project), what: prev.what });
+  to.push({ json: projectToJson(state.project), what: prev.what }); // no time: a redone step never merges with the next change
   restoreSnapshot(prev.json);
   state.message = { kind: 'info', text: `${verb}: ${prev.what}.` };
   renderer();
@@ -325,12 +340,12 @@ function setSaved(): void {
   }
 }
 
-/** Remove something with an Undo button in the message bar instead of an "are you sure?" (D83). */
-export function removeWithUndo(what: string, fn: (s: UiState) => void): void {
+/** Remove something with an Undo button in the message bar instead of an "are you sure?" (D83). `fn` can say more about what followed. */
+export function removeWithUndo(what: string, fn: (s: UiState) => string | void): void {
   update(
     (s) => {
-      fn(s);
-      s.message = { kind: 'info', text: `${what}.`, action: { label: 'Undo', run: undo } };
+      const more = fn(s);
+      s.message = { kind: 'info', text: `${what}.${more ? ` ${more}` : ''}`, action: { label: 'Undo', run: undo } };
     },
     { what },
   );
@@ -349,9 +364,10 @@ export function markSaved(): void {
 export function update(fn: (s: UiState) => void, opts: { projectChanged?: boolean; what?: string } = { projectChanged: true }): void {
   const changes = opts.projectChanged !== false;
   const before = changes ? projectToJson(state.project) : '';
+  const messageBefore = state.message;
   fn(state);
   if (changes) {
-    record(before, opts.what ?? 'last change');
+    record(before, opts.what ?? 'last change', messageBefore);
     run = null;
     runError = null;
     autosave();

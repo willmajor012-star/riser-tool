@@ -1,13 +1,24 @@
 /** Project screen (SPEC 8.1): details and the levels table. */
-import { insertAbove, insertBelow, parseLevels, setFfl, setFloorToFloor } from '../project/levels-edit.ts';
+import { deleteLevel, insertAbove, insertBelow, levelValueProblem, parseLevels, renameLevel, setFfl, setFloorToFloor } from '../project/levels-edit.ts';
 import type { Level } from '../project/schema.ts';
 import type { Riser } from '../project/schema.ts';
 import { el, fold, tip } from './dom.ts';
-import { removeWithUndo, state, update } from './state.ts';
+import { removeWithUndo, state, update, view } from './state.ts';
 
 function num(v: string): number {
   const n = Number(v);
   return v.trim() === '' || Number.isNaN(n) ? 0 : n;
+}
+
+/** What happened to the services when a level went (D91). */
+function levelDeleted(r: { moved: string[]; stranded: string[] }, id: string): string {
+  const list = (ids: string[]) => (ids.length > 6 ? `${ids.slice(0, 6).join(', ')} and ${ids.length - 6} more` : ids.join(', '));
+  return [
+    r.moved.length ? `${list(r.moved)} named ${id}: moved to the next level.` : '',
+    r.stranded.length ? `${list(r.stranded)} ${r.stranded.length === 1 ? 'was' : 'were'} only on ${id}: give ${r.stranded.length === 1 ? 'it' : 'them'} new levels.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** Level ID and name for a floor number: -1 is B1 (Basement 1), 0 is L00 (Ground), 3 is L03 (Level 3). */
@@ -41,7 +52,7 @@ function quickStart(): HTMLElement {
       s.riserId = p.risers[0]!.id;
       s.tab = 'riser';
       s.message = { kind: 'info', text: `${p.levels.length} levels set up, ${p.levels[0]!.id} to ${p.levels[p.levels.length - 1]!.id}. Add the services with the buttons on the left; change levels or heights on the Project tab.` };
-    });
+    }, { what: 'quick start levels' });
   };
   return el(
     'section',
@@ -102,7 +113,7 @@ function pastePanel(): HTMLElement {
     el(
       'div',
       {},
-      el('p', { class: 'help' }, 'Columns, if there is no header row: ID, Name, FFL, Floor to floor, Slab depth, Ceiling void. With a header row, any order. FFLs in metres (e.g. 4.500) are converted to mm; blank floor-to-floor heights are worked out from the FFLs.'),
+      el('p', { class: 'help' }, 'Columns, if there is no header row: Name (or ID and Name), then FFL, Floor to floor, Slab depth, Ceiling void. With a header row, any order. FFLs in metres (e.g. 4.500) are converted to mm; blank floor-to-floor heights are worked out from the FFLs.'),
       area,
       out,
     ),
@@ -114,14 +125,14 @@ export function projectTab(): HTMLElement {
   const p = state.project;
   const d = p.details;
   const field = (label: string, key: keyof typeof d, type = 'text') =>
-    el('label', { class: 'field' }, el('span', {}, label), el('input', { type, value: d[key], 'data-field': key, onchange: (e: Event) => update(() => (d[key] = (e.target as HTMLInputElement).value)) }));
+    el('label', { class: 'field' }, el('span', {}, label), el('input', { type, value: d[key], 'data-field': key, onchange: (e: Event) => update(() => (d[key] = (e.target as HTMLInputElement).value), { what: label.toLowerCase() }) }));
 
   const details = el(
     'section',
     { class: 'panel' },
     el('h2', {}, 'Project'),
     el('div', { class: 'grid2' }, field('Project name', 'name'), field('Project number', 'number'), field('Client', 'client'), field('Author', 'author'), field('Date', 'date', 'date')),
-    el('label', { class: 'field' }, el('span', {}, 'Notes'), el('textarea', { rows: 3, value: d.notes, onchange: (e: Event) => update(() => (d.notes = (e.target as HTMLTextAreaElement).value)) })),
+    el('label', { class: 'field' }, el('span', {}, 'Notes'), el('textarea', { rows: 3, value: d.notes, onchange: (e: Event) => update(() => (d.notes = (e.target as HTMLTextAreaElement).value), { what: 'project notes' }) })),
     el('p', { class: 'help' }, `Rulebook: ${p.rules.rulebook.name}, version ${p.rules.rulebook.version}. Project overrides: ${p.rules.overrides.length} (see the Rulebook tab).`),
   );
 
@@ -136,12 +147,18 @@ export function projectTab(): HTMLElement {
         'data-field': `level-${i}-${key}`,
         onchange: (e: Event) => {
           const v = (e.target as HTMLInputElement).value;
+          // A value that can't be used is not taken: the old one stays and the message says why (no silent 0).
+          const problem = levelValueProblem(p.levels, i, key, v);
+          if (problem) return view((s) => (s.message = { kind: 'error', text: `${l.id}: ${problem} It stays at ${l[key] ?? 'blank'}.` }));
           update(
-            () => {
+            (s) => {
               if (key === 'ceilingVoid') l.ceilingVoid = v.trim() === '' ? undefined : num(v);
               else if (key === 'floorToFloor') setFloorToFloor(p.levels, i, num(v));
               else if (key === 'ffl') setFfl(p.levels, i, num(v));
-              else if (type === 'number') (l[key] as number) = num(v);
+              else if (key === 'id') {
+                const was = l.id;
+                if (renameLevel(p, was, v.trim())) s.message = { kind: 'info', text: `Level ${was} is now ${v.trim()}; the services that named it follow.` };
+              } else if (type === 'number') (l[key] as number) = num(v);
               else (l[key] as string) = v.trim();
             },
             { what: `${l.id} ${key === 'ffl' ? 'FFL' : key === 'floorToFloor' ? 'floor to floor' : key === 'slabDepth' ? 'slab depth' : key === 'ceilingVoid' ? 'ceiling void' : key}` },
@@ -166,7 +183,7 @@ export function projectTab(): HTMLElement {
           'td',
           { class: 'actions' },
           el('button', { class: 'icon', title: 'Insert a level above this one (the levels above move up)', 'aria-label': `Insert a level above ${l.id}`, 'data-testid': `insert-above-${l.id}`, onclick: () => update(() => void insertAbove(p.levels, i), { what: `insert a level above ${l.id}` }) }, '+'),
-          el('button', { class: 'icon danger', title: 'Delete level', 'aria-label': `Delete level ${l.id}`, 'data-testid': `delete-level-${l.id}`, onclick: () => removeWithUndo(`Deleted level ${l.id}`, () => void p.levels.splice(i, 1)) }, '✕'),
+          el('button', { class: 'icon danger', title: 'Delete level', 'aria-label': `Delete level ${l.id}`, 'data-testid': `delete-level-${l.id}`, onclick: () => removeWithUndo(`Deleted level ${l.id}`, () => levelDeleted(deleteLevel(p, i), l.id)) }, '✕'),
         ),
       ),
     )

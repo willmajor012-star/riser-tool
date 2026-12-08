@@ -66,7 +66,7 @@ function settings(r: Riser): HTMLElement {
       }
       if (v === undefined) delete r[k];
       else r[k] = v;
-    });
+    }, { what: `${r.id} settings` });
   const text = (label: string, k: 'id' | 'name' | 'location') => field(label, el('input', { type: 'text', value: r[k], 'data-field': k, onchange: (e: Event) => set(k, (e.target as HTMLInputElement).value) }));
   const number = (label: string, k: 'maxWidth' | 'maxDepth' | 'width' | 'depth' | 'frontZoneAvailable' | 'futureAllowance' | 'areaServed' | 'airSupply' | 'airExtract', hint?: string, placeholder = '') =>
     field(label, el('input', { type: 'number', min: 0, step: 'any', value: r[k] ?? '', placeholder, 'data-field': k, onchange: (e: Event) => set(k, numOrUndef((e.target as HTMLInputElement).value)) }), hint);
@@ -105,7 +105,7 @@ function settings(r: Riser): HTMLElement {
       else d[k] = v;
       if (Object.keys(d).length) r.door = d as Riser['door'];
       else delete r.door;
-    });
+    }, { what: `${r.id} door` });
   const doorNum = (label: string, k: 'width' | 'height') => field(label, el('input', { type: 'number', min: 0, value: door[k] ?? '', 'data-field': `door-${k}`, onchange: (e: Event) => setDoor(k, numOrUndef((e.target as HTMLInputElement).value)) }));
   const stopped = r.fireStrategy === 'fire-stopped';
   return el(
@@ -364,7 +364,7 @@ function serviceForm(r: Riser, index: number | 'new'): HTMLElement {
         if (index === 'new') r.services.push(draft);
         else r.services[index] = draft;
         s.editing = null;
-      });
+      }, { what: index === 'new' ? `add ${draft.id}` : `edit ${draft.id}` });
     };
     box.replaceChildren(
       el('h3', {}, index === 'new' ? 'Add service' : `Edit ${original?.id}`),
@@ -507,7 +507,7 @@ function quickAdd(r: Riser, q: (typeof QUICK)[number]): void {
     ids.forEach((id, i) => r.services.push({ id, type: q.type, ...(q.pair ? { label: i ? 'Return' : 'Flow' } : {}) }));
     st.editing = null;
     inlineEdit = ids[0]!;
-  });
+  }, { what: `add ${ids.join(' and ')}` });
 }
 
 /** Service whose size is being typed in the table (screen state only). */
@@ -561,7 +561,7 @@ function sizeCell(r: Riser, s: Service, i: number, res?: RiserResult): HTMLEleme
             inlineEdit = s.id;
             if (v === undefined || !(v > 0)) delete s[k];
             else s[k] = v as never;
-          });
+          }, { what: `${s.id} size` });
         },
         onkeydown: (e: KeyboardEvent) => e.key === 'Enter' && (e.target as HTMLInputElement).blur(),
       }),
@@ -578,7 +578,7 @@ function servicesList(r: Riser, res?: RiserResult): HTMLElement {
       if (j < 0 || j >= r.services.length) return;
       const [s] = r.services.splice(i, 1);
       r.services.splice(j, 0, s!);
-    });
+    }, { what: 'reorder services' });
   const rows = r.services.map((s, i) => {
     const t = typeOf(s.type);
     const span = s.firstLevel || s.lastLevel ? `${s.firstLevel ?? levels[0] ?? ''}-${s.lastLevel ?? levels[levels.length - 1] ?? ''}` : '';
@@ -589,7 +589,7 @@ function servicesList(r: Riser, res?: RiserResult): HTMLElement {
       el('td', { class: 'id' }, el('button', { class: `link svc-pick${state.selected === s.id ? ' on' : ''}`, title: `Select ${s.id} on the plan and show its checks`, 'data-testid': `pick-${s.id}`, onclick: () => view((st) => ((st.selected = st.selected === s.id ? null : s.id), (st.drawing = 'plan'), (st.focusCheck = null))) }, s.id)),
       el('td', { class: 'type' }, t?.short ?? s.type, span || s.existing ? el('div', { class: 'sub muted' }, [span, s.existing ? 'existing' : ''].filter(Boolean).join(' · ')) : null),
       sizeCell(r, s, i, res),
-      el('td', {}, s.position ? el('button', { class: 'icon lock', title: `Locked${s.position.wall && s.position.wall !== 'back' ? ` on the ${s.position.wall}-hand wall` : ''} at x ${mm(s.position.x)}, y ${mm(s.position.y)} - click to unlock`, 'aria-label': `Unlock ${s.id}`, 'data-testid': `unlock-${s.id}`, onclick: () => update(() => void delete s.position) }, '🔒') : null),
+      el('td', {}, s.position ? el('button', { class: 'icon lock', title: `Locked${s.position.wall && s.position.wall !== 'back' ? ` on the ${s.position.wall}-hand wall` : ''} at x ${mm(s.position.x)}, y ${mm(s.position.y)} - click to unlock`, 'aria-label': `Unlock ${s.id}`, 'data-testid': `unlock-${s.id}`, onclick: () => update(() => void delete s.position, { what: `unlock ${s.id}` }) }, '🔒') : null),
       el(
         'td',
         { class: 'actions' },
@@ -661,7 +661,7 @@ function unlockAll(r: Riser): void {
   update((st) => {
     for (const s of r.services) delete s.position;
     st.message = { kind: 'info', text: `${r.id}: every service unlocked and laid out again.` };
-  });
+  }, { what: `unlock all in ${r.id}` });
 }
 
 /** Drag snaps to this many mm; arrow keys nudge by it (Shift: by NUDGE_BIG). Screen behaviour, not a rule value. */
@@ -682,7 +682,7 @@ function lockAt(r: Riser, id: string, x: number, y: number, wall: ServiceWall): 
     if (!s) return;
     s.position = { x: Math.round(x), y: Math.round(y), ...(wall !== 'back' ? { wall } : {}) };
     st.selected = id;
-  });
+  }, { what: `move ${id}` });
 }
 
 /** Put a service against another wall, at the gap it needs from that wall, keeping its place along the riser. */
@@ -728,7 +728,7 @@ function sandboxBar(r: Riser, res: RiserResult): HTMLElement {
     el('strong', {}, p.id),
     el('div', { class: 'toggle', role: 'group', 'aria-label': 'Wall' }, wallBtn('back', 'Back wall'), wallBtn('left', 'Left wall'), wallBtn('right', 'Right wall')),
     el('label', { class: 'pos' }, 'Centre x ', num('x'), ' y ', num('y'), ' mm'),
-    s.position ? el('button', { onclick: () => update((st) => ((st.selected = p.id), void delete s.position)), 'data-testid': 'unlock-selected' }, '🔒 Unlock') : el('span', { class: 'muted' }, 'Placed by the tool'),
+    s.position ? el('button', { onclick: () => update((st) => ((st.selected = p.id), void delete s.position), { what: `unlock ${p.id}` }), 'data-testid': 'unlock-selected' }, '🔒 Unlock') : el('span', { class: 'muted' }, 'Placed by the tool'),
     el('button', { class: 'icon', title: 'Close', 'aria-label': 'Deselect', onclick: () => view((st) => (st.selected = null)) }, '✕'),
   );
 }
