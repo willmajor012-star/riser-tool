@@ -27,7 +27,7 @@ const TIERS: [string, string, string][] = [
 
 const SHORTCUTS: [string, string][] = [
   ['Ctrl + S', 'Save the project file'],
-  ['Ctrl + Z', 'Undo'],
+  ['Ctrl + Z', 'Undo a change to the project (company rulebook edits are reset in the Rulebook tab)'],
   ['Ctrl + Y or Ctrl + Shift + Z', 'Redo'],
   ['Arrow keys', 'Nudge the selected service 5 mm (Shift: 50 mm)'],
   ['Delete', 'Remove the selected service (Undo brings it back)'],

@@ -30,7 +30,7 @@ export function addRiser(): void {
     s.configIndex = 0;
     s.selected = null;
     s.editing = null;
-  });
+  }, { what: 'add a riser' });
 }
 
 /** Riser schedule (SPEC 10): every riser, level, service, slab opening and check in one workbook. */
@@ -110,7 +110,7 @@ export function risersTab(): HTMLElement {
                 copy.id = newRiserId();
                 copy.name = `${r.name} (copy)`;
                 s.project.risers.splice(i + 1, 0, copy);
-              }),
+              }, { what: `duplicate riser ${r.id}` }),
           },
           'Duplicate',
         ),

@@ -8,7 +8,7 @@
  * Pure functions on a copy of the levels; no rule values involved.
  */
 import type { Issue } from '../rules/schema.ts';
-import type { Level } from './schema.ts';
+import type { Level, Project } from './schema.ts';
 
 /** New floor-to-floor height for level i: the levels above move with it. */
 export function setFloorToFloor(levels: Level[], i: number, value: number): void {
@@ -78,9 +78,14 @@ export function insertBelow(levels: Level[]): Level {
   return add;
 }
 
-/** Warnings where an FFL isn't the one below plus its floor-to-floor height, or levels aren't bottom first. */
+/** Warnings where an FFL isn't the one below plus its floor-to-floor height, levels aren't bottom first, or a height is missing. */
 export function levelWarnings(levels: Level[]): Issue[] {
   const out: Issue[] = [];
+  const none = (k: 'floorToFloor' | 'slabDepth') => levels.filter((l) => !(l[k] > 0)).map((l) => l.id);
+  const noF2f = none('floorToFloor');
+  const noSlab = none('slabDepth');
+  if (noF2f.length) out.push({ severity: 'warning', where: 'Levels', message: `No floor-to-floor height on ${noF2f.join(', ')}: enter it in the levels table.` });
+  if (noSlab.length) out.push({ severity: 'warning', where: 'Levels', message: `No slab depth on ${noSlab.join(', ')}: enter it in the levels table.` });
   for (let i = 0; i + 1 < levels.length; i++) {
     const a = levels[i]!;
     const b = levels[i + 1]!;
@@ -90,12 +95,101 @@ export function levelWarnings(levels: Level[]): Issue[] {
   return out;
 }
 
+/**
+ * Why a value typed into the levels table can't be used (the table keeps the
+ * old value), or null. Heights in mm: a decimal FFL or a height under 20 is
+ * taken as metres typed by mistake.
+ */
+export function levelValueProblem(levels: Level[], i: number, key: keyof Level, raw: string): string | null {
+  const v = raw.trim();
+  const n = Number(v);
+  if (key === 'id') {
+    if (!v) return 'A level needs an ID.';
+    if (levels.some((l, j) => j !== i && l.id === v)) return `${v} is already used by another level.`;
+    return null;
+  }
+  if (key === 'name') return null;
+  if (key === 'ceilingVoid') {
+    if (!v) return null; // no ceiling void
+    if (!Number.isFinite(n) || n < 0) return 'Ceiling void is a number of mm, 0 or more (leave it blank if there is none).';
+    return null;
+  }
+  const what = key === 'ffl' ? 'FFL' : key === 'floorToFloor' ? 'Floor to floor' : 'Slab depth';
+  if (!v || !Number.isFinite(n)) return `${what} needs a number in mm.`;
+  if (key === 'ffl') return Number.isInteger(n) ? null : `${what} is in mm: ${v} looks like metres (${Math.round(n * 1000)}).`; // not-a-rule: mm per m
+  if (n <= 0) return `${what} must be more than 0 mm.`;
+  if (n < 20) return `${what} is in mm: ${v} looks like metres (${Math.round(n * 1000)}).`; // not-a-rule: a height under 20 mm is a slip
+  return null;
+}
+
+/** Give a level a new ID, and every service and riser that names it follows. Returns how many places changed. */
+export function renameLevel(p: Project, from: string, to: string): number {
+  let changed = 0;
+  const swap = (ids: string[] | undefined) =>
+    ids?.forEach((id, k) => {
+      if (id === from) (ids[k] = to), changed++;
+    });
+  for (const l of p.levels) if (l.id === from) l.id = to;
+  for (const r of p.risers) {
+    swap(r.levels);
+    for (const s of r.services) {
+      if (s.firstLevel === from) (s.firstLevel = to), changed++;
+      if (s.lastLevel === from) (s.lastLevel = to), changed++;
+      swap(s.onLevels);
+      swap(s.branches?.levels);
+    }
+  }
+  return changed;
+}
+
+/**
+ * Delete level i. Services that started or finished there move to the next
+ * level (start: the one above; finish: the one below) and lists of levels drop
+ * it. Returns the services moved, and the ones only on that level (left for
+ * the user to fix: deleting them is not the tool's call).
+ */
+export function deleteLevel(p: Project, i: number): { moved: string[]; stranded: string[] } {
+  const gone = p.levels[i];
+  if (!gone) return { moved: [], stranded: [] };
+  const id = gone.id;
+  const below = p.levels[i - 1]?.id;
+  const above = p.levels[i + 1]?.id;
+  p.levels.splice(i, 1);
+  const moved = new Set<string>();
+  const stranded = new Set<string>();
+  // A list that would be left empty means "all levels" once blank, so it is left as it was.
+  const drop = (ids: string[] | undefined, who: string): void => {
+    if (!ids?.includes(id)) return;
+    const keep = ids.filter((x) => x !== id);
+    if (keep.length) ids.splice(0, ids.length, ...keep), moved.add(who);
+    else stranded.add(who);
+  };
+  for (const r of p.risers) {
+    drop(r.levels, r.id);
+    for (const s of r.services) {
+      if (s.firstLevel === id && s.lastLevel === id) stranded.add(s.id);
+      else {
+        const to = { first: above ?? below, last: below ?? above };
+        if (s.firstLevel === id && to.first) (s.firstLevel = to.first), moved.add(s.id);
+        if (s.lastLevel === id && to.last) (s.lastLevel = to.last), moved.add(s.id);
+      }
+      drop(s.onLevels, s.id);
+      drop(s.branches?.levels, s.id);
+    }
+  }
+  for (const x of stranded) moved.delete(x);
+  return { moved: [...moved], stranded: [...stranded] };
+}
+
 // ---------------------------------------------------------------------------
 // Paste from a spreadsheet
 // ---------------------------------------------------------------------------
 
 type Col = 'id' | 'name' | 'ffl' | 'floorToFloor' | 'slabDepth' | 'ceilingVoid';
-const ORDER: Col[] = ['id', 'name', 'ffl', 'floorToFloor', 'slabDepth', 'ceilingVoid'];
+/** Without a header: the number columns, in the levels table's order. */
+const NUMBERS: Col[] = ['ffl', 'floorToFloor', 'slabDepth', 'ceilingVoid'];
+/** Headers that look like a level column but aren't one (a ceiling height isn't a floor-to-floor height or a void). */
+const NOT_USED = /ceiling\s*height|floor.?to.?ceiling|clear\s*height|headroom|notes?|comments?|remarks?/i;
 const HEADERS: [Col, RegExp][] = [
   ['floorToFloor', /floor.?to.?floor|f2f|storey|height/i],
   ['ceilingVoid', /ceiling|void/i],
@@ -112,8 +206,11 @@ export interface PastedLevels {
   notes: string[];
 }
 
+/** A cell left blank in a spreadsheet often holds a dash or n/a. */
+const BLANK = /^(-+|–|—|n\/?a|none)$/i;
+
 const numberOf = (v: string | undefined): number | undefined => {
-  if (v === undefined) return undefined;
+  if (v === undefined || BLANK.test(v.trim())) return undefined;
   const t = v.replace(/[,\s]/g, '').replace(/^\+/, '').replace(/mm$/i, '');
   if (t === '') return undefined;
   const n = Number(t);
@@ -139,10 +236,11 @@ function idFromName(name: string, used: Set<string>): string {
 
 /**
  * Levels copied from Excel (tab separated) or typed as CSV. With a header row
- * the columns are found by name; without one they are in the levels table's
- * order (ID, Name, FFL, Floor to floor, Slab depth, Ceiling void). Levels in
- * metres (e.g. +4.500) are converted to mm; missing floor-to-floor heights
- * come from the FFLs; a missing slab depth or ceiling void takes the row above.
+ * the columns are found by name. Without one, the text columns on the left are
+ * the ID and name (or just the name), and the number columns after them are in
+ * the levels table's order: FFL, floor to floor, slab depth, ceiling void.
+ * Levels in metres (e.g. +4.500) are converted to mm; missing floor-to-floor
+ * heights come from the FFLs; a missing slab depth takes the row below.
  */
 export function parseLevels(text: string): PastedLevels {
   const issues: Issue[] = [];
@@ -154,18 +252,30 @@ export function parseLevels(text: string): PastedLevels {
   if (!rows.length) return { levels: [], issues: [{ severity: 'error', where: 'Paste', message: 'Nothing to read: copy the rows from Excel and paste them here.' }], notes };
 
   // Header row: any cell that isn't a number and matches a column name.
-  let cols: (Col | null)[] = ORDER;
+  let cols: (Col | null)[];
   const first = rows[0]!;
   const looksHeader = first.filter((c) => numberOf(c) === undefined).length >= Math.max(2, Math.ceil(first.length / 2)) && first.some((c) => HEADERS.some(([, re]) => re.test(c)));
   if (looksHeader) {
     const taken = new Set<Col>();
+    const unused: string[] = [];
     cols = first.map((c) => {
-      const hit = HEADERS.find(([k, re]) => !taken.has(k) && re.test(c));
+      const hit = NOT_USED.test(c) ? undefined : HEADERS.find(([k, re]) => !taken.has(k) && re.test(c));
       if (hit) taken.add(hit[0]);
+      else if (c) unused.push(`"${c}"`);
       return hit ? hit[0] : null;
     });
     rows.shift();
-    if (!cols.includes('ffl')) issues.push({ severity: 'error', where: 'Paste, header row', message: 'No FFL column found. Name it "FFL" (or paste without a header in the table order).' });
+    if (unused.length) notes.push(`Not used: ${unused.join(', ')}.`);
+    if (!cols.includes('ffl')) issues.push({ severity: 'error', where: 'Paste, header row', message: 'No FFL column found. Name it "FFL" (or paste without a header: name, FFL, floor to floor, slab depth).' });
+  } else {
+    // No header: count the text columns on the left (a number ID followed by a text name counts as text).
+    const width = Math.max(...rows.map((r) => r.length));
+    const hasText = (j: number) => rows.some((r) => r[j] !== undefined && r[j] !== '' && numberOf(r[j]) === undefined && !BLANK.test(r[j]!));
+    let lead = 0;
+    while (lead < width && hasText(lead)) lead++;
+    if (lead === 0 && hasText(1)) for (lead = 1; lead < width && hasText(lead); ) lead++;
+    const names: (Col | null)[] = lead === 0 ? [] : lead === 1 ? ['name'] : ['id', 'name', ...Array<null>(lead - 2).fill(null)];
+    cols = [...names, ...NUMBERS];
   }
 
   type Raw = Partial<Record<Col, string>>;
@@ -209,14 +319,14 @@ export function parseLevels(text: string): PastedLevels {
     if (Number.isNaN(l.floorToFloor)) l.floorToFloor = above ? above.ffl - l.ffl : (levels[i - 1]?.floorToFloor ?? 0);
   });
   if (missingF2f) notes.push(`Floor-to-floor heights worked out from the FFLs${levels.length > 1 ? '; the top level takes the one below' : ''}.`);
+  // A missing slab depth takes the level below's (the lowest ones, the level above's); none at all stays 0 with a warning.
   const missingSlab = levels.filter((l) => Number.isNaN(l.slabDepth)).length;
   levels.forEach((l, i) => {
-    if (Number.isNaN(l.slabDepth)) l.slabDepth = i > 0 ? levels[i - 1]!.slabDepth : NaN;
+    if (Number.isNaN(l.slabDepth) && i > 0) l.slabDepth = levels[i - 1]!.slabDepth;
   });
-  if (levels.some((l) => Number.isNaN(l.slabDepth))) {
-    issues.push({ severity: 'warning', where: 'Paste', message: 'No slab depth given: enter it in the table after pasting.' });
-    levels.forEach((l) => Number.isNaN(l.slabDepth) && (l.slabDepth = 0));
-  } else if (missingSlab) notes.push('Rows without a slab depth take the one below.');
+  for (let i = levels.length - 2; i >= 0; i--) if (Number.isNaN(levels[i]!.slabDepth)) levels[i]!.slabDepth = levels[i + 1]!.slabDepth;
+  levels.forEach((l) => Number.isNaN(l.slabDepth) && (l.slabDepth = 0));
+  if (missingSlab && levels.some((l) => l.slabDepth > 0)) notes.push('Rows without a slab depth take the next one given.');
   const ids = new Set<string>();
   for (const l of levels) {
     if (ids.has(l.id)) issues.push({ severity: 'error', where: `Paste, ${l.id}`, message: `Level ID ${l.id} is used twice.` });

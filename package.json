@@ -1,6 +1,6 @@
 {
   "name": "riser-tool",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Building services riser sizing and checking tool - single offline HTML file.",
   "type": "module",

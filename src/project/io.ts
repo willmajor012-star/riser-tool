@@ -96,6 +96,8 @@ export function projectFromJson(text: string, library: ServiceLibrary): { projec
   }
   const project = data as unknown as Project;
   project.rules.overrides ??= [];
+  // The levels table works bottom first (D85); a file written top first, or with a basement added last, is put in FFL order.
+  if (project.levels.every((l) => typeof l?.ffl === 'number')) project.levels.sort((a, b) => a.ffl - b.ffl);
   const issues = checkProject(project, library);
   return { project: issues.some((i) => i.severity === 'error') ? null : project, issues };
 }
