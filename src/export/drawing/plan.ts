@@ -8,7 +8,7 @@ import type { CheckResult, LevelPlan, PlacedService, RiserResult, ServiceLibrary
 import { placedSizeText } from '../../project/describe.ts';
 import type { Project, Riser } from '../../project/schema.ts';
 import { levelRange } from '../../ui/dom.ts';
-import { visibleGapDims } from './gaps.ts';
+import { labelSpots, visibleGapDims } from './gaps.ts';
 import { hatchLines, INK, OPENING_COLOUR, pen, stadium, TIER_COLOUR, type Drawing, type Item, type LayerId, type LegendEntry, type Markup, type PlanRect, type Pt } from './model.ts';
 
 /** Paper text unit for plans, mm (labels are 0.6 to 0.85 of it). */
@@ -214,7 +214,9 @@ export function planDrawing(input: PlanDrawingInput): Drawing {
   }
 
   // Gap dimensions, coloured by result.
-  for (const d of visibleGapDims(results, shown, W, D, squeezed)) {
+  const gapDims = visibleGapDims(results, shown, W, D, squeezed);
+  const spots = labelSpots(gapDims, fs, (d) => mm(d.value));
+  gapDims.forEach((d, i) => {
     const c = TIER_COLOUR[d.tier];
     const p = pen(c, 1.4);
     const t = fs * 0.35;
@@ -228,11 +230,9 @@ export function planDrawing(input: PlanDrawingInput): Drawing {
       ...(horiz
         ? [line('gaps', [[x1, y1 - t], [x1, y1 + t]], p), line('gaps', [[x2, y2 - t], [x2, y2 + t]], p)]
         : [line('gaps', [[x1 - t, y1], [x1 + t, y1]], p), line('gaps', [[x2 - t, y2], [x2 + t, y2]], p)]),
-      horiz
-        ? text('gaps', (x1 + x2) / 2, y1 + fs * 0.35, mm(d.value), fs * 0.6, { anchor: 'middle', halo: true }, c)
-        : text('gaps', x1 - fs * 0.25, (y1 + y2) / 2, mm(d.value), fs * 0.6, { anchor: 'end', middle: true, halo: true }, c),
+      text('gaps', spots[i]!.x, Y(spots[i]!.y), mm(d.value), fs * 0.6, { anchor: 'middle', middle: true, halo: true }, c),
     );
-  }
+  });
 
   // Overall dimensions.
   const dimY = D + wall + fs * 1.2;

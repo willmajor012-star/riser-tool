@@ -21,6 +21,8 @@ export interface Message {
   kind: 'info' | 'warning' | 'error';
   text: string;
   issues?: Issue[];
+  /** A button in the message, e.g. Undo after a delete. */
+  action?: { label: string; run: () => void };
 }
 
 export type RulesSection = 'rules' | 'tables' | 'combinations' | 'overrides' | 'log';
@@ -83,10 +85,18 @@ export interface UiState {
   /** Layer 2: the company rulebook saved in this browser (null: the built-in is used). */
   company: RulebookDoc | null;
   rules: RulesUi;
+  /** The help panel is open. */
+  help: boolean;
+  /** Check picked in the checks panel, shown on the plan (its key). */
+  focusCheck: string | null;
+  /** Plan zoom: 1 fits the panel. */
+  zoom: number;
 }
 
 const STORAGE_KEY = 'riser-tool.project';
 const COMPANY_KEY = 'riser-tool.company-rulebook';
+/** Fingerprint of the project as last saved to (or opened from) a file, to tell whether there are unsaved changes. */
+const SAVED_KEY = 'riser-tool.saved';
 
 export const builtIn: RulebookDoc = loadBuiltIn();
 export const library: ServiceLibrary = loadLibrary();
@@ -122,6 +132,25 @@ function restoreCompany(): { company: RulebookDoc | null; message: Message | nul
 
 const start = restore();
 const startCompany = restoreCompany();
+
+/** A short fingerprint of a project file's text (FNV-1a), so the saved state needn't be stored twice. */
+export function fingerprint(text: string): string {
+  let h = 0x811c9dc5; // not-a-rule: FNV offset basis
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193); // not-a-rule: FNV prime
+  }
+  return `${text.length}:${(h >>> 0).toString(16)}`;
+}
+
+function readSaved(): string {
+  try {
+    return localStorage.getItem(SAVED_KEY) ?? fingerprint(projectToJson(start.project));
+  } catch {
+    return fingerprint(projectToJson(start.project));
+  }
+}
+let savedPrint = readSaved();
 export const state: UiState = {
   project: start.project,
   tab: start.project.risers.length ? 'risers' : 'project',
@@ -139,6 +168,9 @@ export const state: UiState = {
   message: startCompany.message ?? start.message,
   company: startCompany.company,
   rules: { section: 'rules', selected: null, form: null, filters: { ...NO_FILTERS }, tableId: null, logFilter: '', moves: null, importPreview: null, error: null, identity: false },
+  help: false,
+  focusCheck: null,
+  zoom: 1,
 };
 
 /** The rulebook in use before project overrides: the company rulebook, else the built-in. */
@@ -203,8 +235,10 @@ function saveCompany(): string | null {
  */
 export function changeRules(label: string, fn: (s: UiState) => void): void {
   const before = snapshot(getRun().run?.risers ?? []);
+  const beforeJson = projectToJson(state.project);
   fn(state);
   stampRulebook();
+  if (beforeJson !== projectToJson(state.project)) record(beforeJson, label);
   const storageProblem = saveCompany();
   run = null;
   runError = null;
@@ -216,10 +250,108 @@ export function changeRules(label: string, fn: (s: UiState) => void): void {
   renderer();
 }
 
-/** Change the state; the project is re-checked, autosaved and redrawn. */
-export function update(fn: (s: UiState) => void, opts: { projectChanged?: boolean } = { projectChanged: true }): void {
+// ---------------------------------------------------------------------------
+// Undo / redo and unsaved changes (D83)
+// ---------------------------------------------------------------------------
+
+/** Project snapshots before each change (oldest first), and the ones undone. Screen behaviour, not a rule value. */
+const HISTORY = 200;
+const past: { json: string; what: string }[] = [];
+const future: { json: string; what: string }[] = [];
+
+function record(before: string, what: string): void {
+  if (before === projectToJson(state.project)) return;
+  past.push({ json: before, what });
+  if (past.length > HISTORY) past.shift();
+  future.length = 0;
+}
+
+export function canUndo(): boolean {
+  return past.length > 0;
+}
+export function canRedo(): boolean {
+  return future.length > 0;
+}
+
+/** Put a snapshot back and keep the screen pointing at things that still exist. */
+function restoreSnapshot(json: string): void {
+  const p = JSON.parse(json) as Project;
+  state.project = p;
+  if (!p.risers.some((r) => r.id === state.riserId)) state.riserId = p.risers[0]?.id ?? null;
+  const r = p.risers.find((x) => x.id === state.riserId);
+  if (typeof state.editing === 'number' && (!r || state.editing >= r.services.length)) state.editing = null;
+  if (state.selected && !r?.services.some((s) => s.id === state.selected)) state.selected = null;
+  stampRulebook();
+  run = null;
+  runError = null;
+  autosave();
+}
+
+function step(from: typeof past, to: typeof past, verb: string): void {
+  const prev = from.pop();
+  if (!prev) return;
+  to.push({ json: projectToJson(state.project), what: prev.what });
+  restoreSnapshot(prev.json);
+  state.message = { kind: 'info', text: `${verb}: ${prev.what}.` };
+  renderer();
+}
+
+export function undo(): void {
+  step(past, future, 'Undone');
+}
+export function redo(): void {
+  step(future, past, 'Redone');
+}
+
+/** What the next undo would take back, for the button's tooltip. */
+export function undoLabel(): string | null {
+  return past[past.length - 1]?.what ?? null;
+}
+export function redoLabel(): string | null {
+  return future[future.length - 1]?.what ?? null;
+}
+
+/** True when the project differs from the file it was last saved to or opened from. */
+export function isDirty(): boolean {
+  return fingerprint(projectToJson(state.project)) !== savedPrint;
+}
+
+function setSaved(): void {
+  savedPrint = fingerprint(projectToJson(state.project));
+  try {
+    localStorage.setItem(SAVED_KEY, savedPrint);
+  } catch {
+    // Storage blocked: the indicator is then only right for this visit.
+  }
+}
+
+/** Remove something with an Undo button in the message bar instead of an "are you sure?" (D83). */
+export function removeWithUndo(what: string, fn: (s: UiState) => void): void {
+  update(
+    (s) => {
+      fn(s);
+      s.message = { kind: 'info', text: `${what}.`, action: { label: 'Undo', run: undo } };
+    },
+    { what },
+  );
+}
+
+/** The project has just been written to a file. */
+export function markSaved(): void {
+  setSaved();
+  renderer();
+}
+
+/**
+ * Change the state; the project is re-checked, autosaved and redrawn. A change
+ * to the project can be undone; `what` names it in the Undo button's tooltip.
+ */
+export function update(fn: (s: UiState) => void, opts: { projectChanged?: boolean; what?: string } = { projectChanged: true }): void {
+  const changes = opts.projectChanged !== false;
+  const before = changes ? projectToJson(state.project) : '';
   fn(state);
-  if (opts.projectChanged !== false) {
+  if (changes) {
+    record(before, opts.what ?? 'last change');
     run = null;
     runError = null;
     autosave();
@@ -232,6 +364,7 @@ export function view(fn: (s: UiState) => void): void {
   update(fn, { projectChanged: false });
 }
 
+/** Open a project (a file, an example or a new one): history starts again and it counts as saved. */
 export function openProject(project: Project, message: Message | null): void {
   const was = project.rules.rulebook;
   const now = currentRulebook().meta;
@@ -247,8 +380,14 @@ export function openProject(project: Project, message: Message | null): void {
     s.view = 'rec';
     s.editing = null;
     s.selected = null;
+    s.focusCheck = null;
+    s.zoom = 1;
     s.message = message;
     s.rules.moves = null;
     stampRulebook();
-  });
+  }, { projectChanged: true });
+  past.length = 0;
+  future.length = 0;
+  setSaved();
+  renderer();
 }

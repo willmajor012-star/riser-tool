@@ -53,6 +53,9 @@ for (const id of ['B1', 'B2', 'B3']) {
     const contents = doc.context.lookup(first.get(PDFName.of('Contents'))) as PDFRawStream;
     const ops = inflateSync(Buffer.from(contents.contents)).toString('latin1');
     expect(svcTags.some((t) => ops.includes(`/OC ${t} BDC`))).toBe(true);
+    // Spare capacity starts hidden, so it is a markup only, never drawn in the page itself.
+    const spareTags = props.entries().filter(([, ref]) => /spare capacity/i.test((doc.context.lookup(ref) as PDFDict).lookup(PDFName.of('Name'), PDFHexString).decodeText())).map(([k]) => k.asString());
+    for (const t of spareTags) expect(ops.includes(`/OC ${t} BDC`)).toBe(false);
 
     const dxf = await save(page, 'export-dxf', info.outputPath('drawings.dxf'));
     expect(dxf.name).toMatch(/drawings\.dxf$/);

@@ -87,3 +87,51 @@ export function visibleGapDims(results: CheckResult[], shown: PlacedService[], W
     return true;
   });
 }
+
+/** Where a gap's figure goes: the centre of its text, in engine plan coordinates (y down from the back wall). */
+export interface LabelSpot {
+  x: number;
+  y: number;
+}
+
+/**
+ * Places each gap figure so neighbouring figures don't print over each other
+ * (D87): beside its dimension line first, then on the other side, then a
+ * step further out. `fs` is the drawing's text unit (figures are 0.6 of it).
+ * Display only, no rule values.
+ */
+export function labelSpots(dims: Dim[], fs: number, text: (d: Dim) => string): LabelSpot[] {
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  const h = fs * 0.7;
+  const clash = (b: (typeof placed)[number]) => placed.some((p) => b.x0 < p.x1 && b.x1 > p.x0 && b.y0 < p.y1 && b.y1 > p.y0);
+  const order = dims.map((d, i) => i).sort((a, b) => Math.min(dims[a]!.x1, dims[a]!.x2) - Math.min(dims[b]!.x1, dims[b]!.x2));
+  const out: LabelSpot[] = new Array(dims.length);
+  for (const i of order) {
+    const d = dims[i]!;
+    const w = text(d).length * fs * 0.36 + fs * 0.1;
+    const horiz = d.y1 === d.y2;
+    const cx = (d.x1 + d.x2) / 2;
+    const cy = (d.y1 + d.y2) / 2;
+    const left = Math.min(d.x1, d.x2);
+    const candidates: LabelSpot[] = horiz
+      ? [
+          { x: cx, y: d.y1 - fs * 0.55 },
+          { x: cx, y: d.y1 + fs * 0.55 },
+          { x: cx, y: d.y1 - fs * 1.25 },
+          { x: cx, y: d.y1 + fs * 1.25 },
+          { x: cx, y: d.y1 - fs * 1.95 },
+        ]
+      : [
+          { x: left - fs * 0.25 - w / 2, y: cy },
+          { x: left + fs * 0.25 + w / 2, y: cy },
+          { x: left - fs * 0.25 - w / 2, y: cy + fs * 0.8 },
+          { x: left + fs * 0.25 + w / 2, y: cy + fs * 0.8 },
+          { x: left - fs * 0.25 - w / 2, y: cy + fs * 1.6 },
+        ];
+    const box = (s: LabelSpot) => ({ x0: s.x - w / 2, x1: s.x + w / 2, y0: s.y - h / 2, y1: s.y + h / 2 });
+    const spot = candidates.find((s) => !clash(box(s))) ?? candidates[0]!;
+    placed.push(box(spot));
+    out[i] = spot;
+  }
+  return out;
+}

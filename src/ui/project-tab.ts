@@ -1,18 +1,13 @@
 /** Project screen (SPEC 8.1): details and the levels table. */
+import { insertAbove, insertBelow, parseLevels, setFfl, setFloorToFloor } from '../project/levels-edit.ts';
 import type { Level } from '../project/schema.ts';
 import type { Riser } from '../project/schema.ts';
-import { el, tip } from './dom.ts';
-import { state, update } from './state.ts';
+import { el, fold, tip } from './dom.ts';
+import { removeWithUndo, state, update } from './state.ts';
 
 function num(v: string): number {
   const n = Number(v);
   return v.trim() === '' || Number.isNaN(n) ? 0 : n;
-}
-
-function nextLevelId(prev: string | undefined, count: number): string {
-  const m = prev?.match(/^(.*?)(\d+)$/);
-  if (!m) return `L${String(count).padStart(2, '0')}`;
-  return `${m[1]}${String(Number(m[2]) + 1).padStart(m[2]!.length, '0')}`;
 }
 
 /** Level ID and name for a floor number: -1 is B1 (Basement 1), 0 is L00 (Ground), 3 is L03 (Level 3). */
@@ -67,6 +62,54 @@ function quickStart(): HTMLElement {
   );
 }
 
+/** Paste levels copied from Excel (D85): read, preview what was understood, then replace the table. */
+let pasteText = '';
+function pastePanel(): HTMLElement {
+  const p = state.project;
+  const out = el('div', { class: 'paste-result', 'data-testid': 'paste-result' });
+  const area = el('textarea', { rows: 6, placeholder: 'Name\tFFL\tFloor to floor\tSlab depth\nGround\t0\t4500\t300\nLevel 1\t4500\t3800\t300', 'data-testid': 'paste-levels', value: pasteText, oninput: (e: Event) => ((pasteText = (e.target as HTMLTextAreaElement).value), show()) }) as HTMLTextAreaElement;
+  const show = () => {
+    if (!pasteText.trim()) return void out.replaceChildren();
+    const r = parseLevels(pasteText);
+    const errors = r.issues.filter((x) => x.severity === 'error');
+    out.replaceChildren(
+      r.levels.length ? el('p', {}, `${r.levels.length} levels read: ${r.levels[0]!.id} (${r.levels[0]!.ffl}) to ${r.levels[r.levels.length - 1]!.id} (${r.levels[r.levels.length - 1]!.ffl}).`, ...r.notes.map((n) => el('span', { class: 'muted' }, ` ${n}`))) : '',
+      r.issues.length ? el('ul', { class: errors.length ? 'error' : 'warn' }, ...r.issues.map((x) => el('li', {}, `${x.where}: ${x.message}`))) : '',
+      el(
+        'button',
+        {
+          class: 'primary',
+          disabled: !!errors.length || !r.levels.length,
+          'data-testid': 'paste-apply',
+          onclick: () =>
+            update(
+              (s) => {
+                s.project.levels = r.levels;
+                pasteText = '';
+                s.message = { kind: 'info', text: `Levels replaced: ${r.levels.length} levels from the paste.${r.notes.length ? ` ${r.notes.join(' ')}` : ''} Services keep their first and last levels where those IDs still exist.` };
+              },
+              { what: 'paste levels' },
+            ),
+        },
+        p.levels.length ? `Replace the ${p.levels.length} levels with these` : 'Use these levels',
+      ),
+    );
+  };
+  show();
+  return fold(
+    'paste-levels',
+    [el('strong', {}, 'Paste levels from Excel'), el('span', { class: 'muted' }, ' - copy the rows (with or without a header row) and paste them here')],
+    el(
+      'div',
+      {},
+      el('p', { class: 'help' }, 'Columns, if there is no header row: ID, Name, FFL, Floor to floor, Slab depth, Ceiling void. With a header row, any order. FFLs in metres (e.g. 4.500) are converted to mm; blank floor-to-floor heights are worked out from the FFLs.'),
+      area,
+      out,
+    ),
+    { class: 'fold paste-levels' },
+  );
+}
+
 export function projectTab(): HTMLElement {
   const p = state.project;
   const d = p.details;
@@ -82,57 +125,73 @@ export function projectTab(): HTMLElement {
     el('p', { class: 'help' }, `Rulebook: ${p.rules.rulebook.name}, version ${p.rules.rulebook.version}. Project overrides: ${p.rules.overrides.length} (see the Rulebook tab).`),
   );
 
-  const cell = (l: Level, key: keyof Level, type: 'text' | 'number') =>
+  const cell = (l: Level, i: number, key: keyof Level, type: 'text' | 'number') =>
     el(
       'td',
       {},
       el('input', {
         type,
         value: l[key] ?? '',
-        'aria-label': key,
+        'aria-label': `${l.id} ${key}`,
+        'data-field': `level-${i}-${key}`,
         onchange: (e: Event) => {
           const v = (e.target as HTMLInputElement).value;
-          update(() => {
-            if (key === 'ceilingVoid') l.ceilingVoid = v.trim() === '' ? undefined : num(v);
-            else if (type === 'number') (l[key] as number) = num(v);
-            else (l[key] as string) = v.trim();
-          });
+          update(
+            () => {
+              if (key === 'ceilingVoid') l.ceilingVoid = v.trim() === '' ? undefined : num(v);
+              else if (key === 'floorToFloor') setFloorToFloor(p.levels, i, num(v));
+              else if (key === 'ffl') setFfl(p.levels, i, num(v));
+              else if (type === 'number') (l[key] as number) = num(v);
+              else (l[key] as string) = v.trim();
+            },
+            { what: `${l.id} ${key === 'ffl' ? 'FFL' : key === 'floorToFloor' ? 'floor to floor' : key === 'slabDepth' ? 'slab depth' : key === 'ceilingVoid' ? 'ceiling void' : key}` },
+          );
         },
       }),
     );
 
-  const rows = p.levels.map((l, i) =>
-    el(
-      'tr',
-      {},
-      cell(l, 'id', 'text'),
-      cell(l, 'name', 'text'),
-      cell(l, 'ffl', 'number'),
-      cell(l, 'floorToFloor', 'number'),
-      cell(l, 'slabDepth', 'number'),
-      cell(l, 'ceilingVoid', 'number'),
-      el('td', {}, el('button', { class: 'icon', title: 'Delete level', 'aria-label': `Delete level ${l.id}`, onclick: () => update(() => p.levels.splice(i, 1)) }, '✕')),
-    ),
-  );
+  // Top level first on screen, like a section; the data stays bottom first.
+  const rows = p.levels
+    .map((l, i) =>
+      el(
+        'tr',
+        { 'data-level': l.id },
+        cell(l, i, 'id', 'text'),
+        cell(l, i, 'name', 'text'),
+        cell(l, i, 'ffl', 'number'),
+        cell(l, i, 'floorToFloor', 'number'),
+        cell(l, i, 'slabDepth', 'number'),
+        cell(l, i, 'ceilingVoid', 'number'),
+        el(
+          'td',
+          { class: 'actions' },
+          el('button', { class: 'icon', title: 'Insert a level above this one (the levels above move up)', 'aria-label': `Insert a level above ${l.id}`, 'data-testid': `insert-above-${l.id}`, onclick: () => update(() => void insertAbove(p.levels, i), { what: `insert a level above ${l.id}` }) }, '+'),
+          el('button', { class: 'icon danger', title: 'Delete level', 'aria-label': `Delete level ${l.id}`, 'data-testid': `delete-level-${l.id}`, onclick: () => removeWithUndo(`Deleted level ${l.id}`, () => void p.levels.splice(i, 1)) }, '✕'),
+        ),
+      ),
+    )
+    .reverse();
 
-  const addLevel = () =>
-    update(() => {
-      const last = p.levels[p.levels.length - 1];
-      const id = nextLevelId(last?.id, p.levels.length);
-      p.levels.push({ id, name: id, ffl: last ? last.ffl + last.floorToFloor : 0, floorToFloor: last?.floorToFloor ?? 0, slabDepth: last?.slabDepth ?? 0 });
-    });
+  const addTop = () => update(() => void insertAbove(p.levels, p.levels.length - 1), { what: 'add a level at the top' });
+  const addBottom = () => update(() => void insertBelow(p.levels), { what: 'add a level at the bottom' });
 
   const levels = el(
     'section',
     { class: 'panel' },
-    el('h2', {}, 'Levels ', tip('Bottom level first. Services run between a first and last level; each different set of services gets its own plan. Heights draw the section and check headroom; the ceiling void sets the space for dampers at the branches. All dimensions in mm.')),
+    el('h2', {}, 'Levels ', tip('Top level first. Changing a floor-to-floor height moves the levels above it; changing an FFL moves only that level (the heights either side follow). Services run between a first and last level; each different set of services gets its own plan. The ceiling void sets the space for dampers at the branches. All dimensions in mm.')),
+    el(
+      'div',
+      { class: 'buttons' },
+      el('button', { onclick: addTop, 'data-testid': 'add-level' }, '+ Add level at the top'),
+      p.levels.length ? el('button', { onclick: addBottom, 'data-testid': 'add-level-bottom' }, '+ Add level at the bottom') : null,
+    ),
     el(
       'table',
-      { class: 'grid', 'data-testid': 'levels-table' },
+      { class: 'grid levels', 'data-testid': 'levels-table' },
       el('thead', {}, el('tr', {}, ...['ID', 'Name', 'FFL', 'Floor to floor', 'Slab depth', 'Ceiling void (optional)', ''].map((h) => el('th', {}, h)))),
       el('tbody', {}, ...rows),
     ),
-    el('button', { onclick: addLevel }, '+ Add level'),
+    pastePanel(),
   );
 
   return el('div', { class: 'page' }, p.levels.length ? null : quickStart(), details, levels);
