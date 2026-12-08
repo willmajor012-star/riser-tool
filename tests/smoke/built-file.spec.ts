@@ -377,7 +377,7 @@ const TEXT_ONLY_HOSTS = ['www.w3.org', 'schemas.openxmlformats.org', 'schemas.mi
 test('the built file loads nothing from outside: no external scripts, styles, fonts or fetches', () => {
   const html = readFileSync(file, 'utf8');
   expect(html).not.toMatch(/<script[^>]+src=/i);
-  expect(html).not.toMatch(/<link[^>]+href=/i);
+  expect(html).not.toMatch(/<link[^>]+href=(?!["']data:)/i); // only the embedded favicon
   expect(html).not.toMatch(/(src|href)\s*=\s*["'`]https?:/i);
   expect(html).not.toMatch(/url\(\s*["']?https?:/i);
   expect(html).not.toMatch(/@import\s/i);

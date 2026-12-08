@@ -4,7 +4,7 @@
  */
 import { partOffset, walkInSpace } from '../engine/geometry.ts';
 import type { CheckResult, LevelPlan, Rect, RiserResult, SpareResult } from '../engine/types.ts';
-import { visibleGapDims } from '../export/drawing/gaps.ts';
+import { labelSpots, visibleGapDims } from '../export/drawing/gaps.ts';
 import { OPENING_COLOUR, TIER_COLOUR } from '../export/drawing/model.ts';
 import { placedSizeText } from '../project/describe.ts';
 import type { Project, Riser } from '../project/schema.ts';
@@ -217,7 +217,9 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
   }
 
   // Gap dimensions, coloured by result (only those worth drawing: see visibleGapDims).
-  for (const d of visibleGapDims(results, shown, W, D, squeezed)) {
+  const gapDims = visibleGapDims(results, shown, W, D, squeezed);
+  const spots = labelSpots(gapDims, fs, (d) => mm(d.value));
+  gapDims.forEach((d, i) => {
     const c = TIER_COLOUR[d.tier];
     const horiz = d.y1 === d.y2;
     const t = fs * 0.35;
@@ -229,12 +231,12 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
         : svg('path', { d: `M ${d.x1 - t} ${d.y1} H ${d.x1 + t} M ${d.x2 - t} ${d.y2} H ${d.x2 + t}`, stroke: c, 'stroke-width': 1.4, ...ns }),
       svg(
         'text',
-        { ...(horiz ? { x: (d.x1 + d.x2) / 2, y: d.y1 - fs * 0.35, 'text-anchor': 'middle' } : { x: d.x1 - fs * 0.25, y: (d.y1 + d.y2) / 2, 'text-anchor': 'end', 'dominant-baseline': 'middle' }), 'font-size': fs * 0.6, fill: c, stroke: '#fff', 'stroke-width': fs * 0.15, 'paint-order': 'stroke' },
+        { x: spots[i]!.x, y: spots[i]!.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': fs * 0.6, fill: c, stroke: '#fff', 'stroke-width': fs * 0.15, 'paint-order': 'stroke' },
         mm(d.value),
       ),
     );
     root.append(g);
-  }
+  });
 
   // Overall dimensions
   const dimY = -wall - fs * 1.2;

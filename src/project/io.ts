@@ -3,6 +3,7 @@
  * problems. Nothing is loaded if the file has errors.
  */
 import type { ServiceLibrary } from '../engine/types.ts';
+import { levelWarnings } from './levels-edit.ts';
 import type { Issue } from '../rules/schema.ts';
 import type { Level, Project, Riser, Service } from './schema.ts';
 import { PROJECT_FORMAT, PROJECT_SCHEMA_VERSION } from './schema.ts';
@@ -40,6 +41,7 @@ export function checkProject(p: Project, library: ServiceLibrary): Issue[] {
     levelIds.add(l.id);
     for (const f of ['ffl', 'floorToFloor', 'slabDepth'] as const) if (typeof l[f] !== 'number' || Number.isNaN(l[f])) err(w, `${f} should be a number (mm).`);
   });
+  issues.push(...levelWarnings(p.levels));
 
   const riserIds = new Set<string>();
   p.risers.forEach((r: Riser, ri) => {

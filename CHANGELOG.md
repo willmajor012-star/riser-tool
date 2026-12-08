@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0 - 8 December 2026 (production release)
+Undo and redo for every change (header buttons, Ctrl+Z and Ctrl+Y), an "Unsaved changes" marker with Ctrl+S to save, deletes that offer Undo instead of asking first, a Help panel with the steps, colours and shortcuts, and a recovery screen if anything fails to draw. Levels now stay consistent (a floor-to-floor change moves the levels above), can be inserted or added below, and can be pasted straight from Excel (metres converted); the Risers tab shows levels, fire strategy, access, slab openings and total plan area; in the riser editor you can click a check to see it on the plan, click a service to list only its checks, duplicate a service, delete with the Delete key and zoom the plan, and gap figures no longer print over each other on screen or in the PDF and DXF (decisions D83-D89).
+
 ## v0.6.1 - 6 December 2026
 The PDF now shows the services and zones even when markups are hidden (they were only Bluebeam markups before), and a pipe with a valve set at its branches now gets tool access (GEN-01) either side, so the layout and riser size grow; a branch without valves still takes no extra plan space (decisions D81-D82).
 

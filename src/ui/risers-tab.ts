@@ -3,10 +3,10 @@ import type { Tier } from '../engine/types.ts';
 import { scheduleWorkbook } from '../export/schedule.ts';
 import type { Riser } from '../project/schema.ts';
 import { writeXlsx } from '../rules/xlsx-io.ts';
-import { download, el, fileSafe, mm, XLSX_TYPE, tip } from './dom.ts';
+import { download, el, fileSafe, levelRange, mm, XLSX_TYPE, tip } from './dom.ts';
 import { exportDrawings } from './drawings-export.ts';
 import { fail } from './rulebook-files.ts';
-import { getRun, library, state, update, view } from './state.ts';
+import { getRun, library, removeWithUndo, state, update, view } from './state.ts';
 
 export const TIER_LABEL: Record<Tier, string> = { red: 'Red', 'needs-value': 'Needs a value', amber: 'Amber', green: 'Green', info: 'Info' };
 
@@ -45,6 +45,20 @@ export async function exportSchedule(): Promise<void> {
   }
 }
 
+/** One line over the table: how many risers need attention and the plan area they take (D86). */
+function summary(): HTMLElement | null {
+  const run = getRun().run;
+  const results = run?.risers.filter((r) => r.services.length) ?? [];
+  if (!results.length) return null;
+  const area = results.reduce((a, r) => a + (r.width * r.depth) / 1e6, 0); // not-a-rule: mm² to m²
+  const attention = results.filter((r) => r.status === 'red' || r.status === 'needs-value' || r.status === 'amber').length;
+  return el(
+    'p',
+    { class: 'help', 'data-testid': 'risers-summary' },
+    `${results.length} riser${results.length === 1 ? '' : 's'} with services, ${attention ? `${attention} with items to look at` : 'all green'}. Internal plan area: ${area.toFixed(2)} m² in total (each riser's size on its largest floor).`,
+  );
+}
+
 export function risersTab(): HTMLElement {
   const { run, error } = getRun();
   const risers = state.project.risers;
@@ -60,20 +74,29 @@ export function risersTab(): HTMLElement {
       { projectChanged: false },
     );
 
+  const allLevels = state.project.levels.map((l) => l.id);
   const rows = risers.map((r, i) => {
     const res = run?.risers.find((x) => x.riserId === r.id);
-    const size = res ? `${mm(res.width)} x ${mm(res.depth)}${res.mode === 'size' ? ' needed' : ' existing'}` : '';
-    const counts = res ? (['red', 'needs-value', 'amber', 'green'] as Tier[]).filter((t) => res.counts[t]).map((t) => tierChip(t, `${res.counts[t]} ${TIER_LABEL[t].toLowerCase()}`)) : [];
+    const size = res && res.services.length ? `${mm(res.width)} x ${mm(res.depth)}` : '';
+    const sizeNote = res && res.services.length ? (res.mode === 'size' ? `needed${res.sizePractical ? `; ${mm(res.sizePractical.width)} x ${mm(res.sizePractical.depth)} squeezed` : ''}` : 'existing') : 'no services yet';
+    const served = res ? [...new Set(res.configurations.flatMap((c) => c.levels))] : [];
+    const openings = res?.openings.filter((o) => o.mode !== 'shaft') ?? [];
+    const opening = !res ? '' : openings.length ? openings.map((o) => `${mm(o.width)} x ${mm(o.depth)} (${levelRange(o.levels, allLevels)})`).join('; ') : res.openings.length ? 'Whole shaft open' : '';
+    const issues = res ? (['red', 'needs-value', 'amber'] as Tier[]).filter((t) => res.counts[t]).map((t) => tierChip(t, `${res.counts[t]} ${TIER_LABEL[t].toLowerCase()}`)) : [];
+    const status = !res ? '' : !res.services.length ? el('span', { class: 'muted' }, '-') : issues.length ? issues : tierChip('green', `All ${res.counts.green} green`);
+    const access = res ? (res.walkInZone ? 'Walk-in' : 'Front access') : '';
     return el(
       'tr',
-      {},
+      { class: 'clickable', 'data-riser': r.id, title: `Open ${r.id} in the riser editor`, onclick: (e: Event) => !(e.target as Element).closest('button, a') && open(r.id) },
       el('td', { class: 'id' }, el('a', { href: '#', onclick: (e: Event) => (e.preventDefault(), open(r.id)) }, r.id)),
-      el('td', {}, r.name),
-      el('td', {}, r.location),
+      el('td', {}, r.name, r.location ? el('div', { class: 'muted' }, r.location) : null),
       el('td', {}, r.mode === 'size' ? 'Size it' : 'Check it'),
-      el('td', {}, String(r.services.length)),
-      el('td', {}, size),
-      el('td', { class: 'status' }, res ? tierChip(res.status) : '', ' ', ...counts),
+      el('td', {}, served.length ? levelRange(served, allLevels) : ''),
+      el('td', {}, r.fireStrategy === 'protected-shaft' ? 'Protected shaft' : 'Fire-stopped', el('div', { class: 'muted' }, access)),
+      el('td', { class: 'num' }, String(r.services.length)),
+      el('td', {}, size, el('div', { class: 'muted' }, sizeNote)),
+      el('td', {}, opening),
+      el('td', { class: 'status' }, ...(Array.isArray(status) ? status : [status])),
       el(
         'td',
         { class: 'actions' },
@@ -95,9 +118,8 @@ export function risersTab(): HTMLElement {
           'button',
           {
             class: 'danger',
-            onclick: () => {
-              if (confirm(`Delete riser ${r.id} (${r.name})?`)) update((s) => void s.project.risers.splice(i, 1));
-            },
+            'data-testid': `delete-riser-${r.id}`,
+            onclick: () => removeWithUndo(`Deleted riser ${r.id} (${r.name})`, (s) => void s.project.risers.splice(i, 1)),
           },
           'Delete',
         ),
@@ -112,12 +134,13 @@ export function risersTab(): HTMLElement {
       'section',
       { class: 'panel' },
       el('h2', {}, 'Risers'),
+      summary(),
       error ? el('p', { class: 'error' }, `The checks could not run: ${error}`) : null,
       risers.length
         ? el(
             'table',
             { class: 'grid', 'data-testid': 'risers-table' },
-            el('thead', {}, el('tr', {}, ...['ID', 'Name', 'Location', 'Mode', 'Services', 'Internal size (mm)', 'Status', ''].map((h) => el('th', {}, h)))),
+            el('thead', {}, el('tr', {}, ...['ID', 'Name', 'Mode', 'Levels', 'Fire / access', 'Services', 'Internal size (mm)', 'Slab opening (mm)', 'To look at', ''].map((h) => el('th', {}, h)))),
             el('tbody', {}, ...rows),
           )
         : el('p', { class: 'help' }, 'No risers yet. Add one, or open an example from the Examples menu.'),

@@ -293,7 +293,8 @@ function drawingPage(w: Writer, page: PDFPage, sheet: Sheet, sheetNo: string, ve
   const legendTf: Tf = { s: PT, x: lx * PT, y: (p.h - MARGIN) * PT };
   // Services and zones are drawn on the page too (D81), on their layers, so every viewer and every print shows
   // them - not only those that show markups. The Bluebeam markups sit exactly on top.
-  const drawn = d.markups.map((m) => itemOps(w, m.items, tf, true, { fillScale: m.layer.startsWith('zone-') ? ZONE_FILL_OPACITY : 1 }));
+  // Layers that start off (spare capacity) stay markups only, so a viewer that ignores layers doesn't show them.
+  const drawn = d.markups.filter((m) => !LAYERS_OFF.includes(m.layer)).map((m) => itemOps(w, m.items, tf, true, { fillScale: m.layer.startsWith('zone-') ? ZONE_FILL_OPACITY : 1 }));
   const content = [itemOps(w, d.items, tf, true), ...drawn, itemOps(w, legend.items, legendTf, true), sheetOps(w, sheet.orientation, d.title, `1:${d.denom} at A3`, sheetNo, version)].join('\n');
   page.node.set(PDFName.of('Contents'), w.doc.context.register(w.doc.context.flateStream(content)));
   const annots = d.markups.map((m) => annotation(w, page, m, tf, when));
