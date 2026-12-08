@@ -65,7 +65,6 @@ export interface UiState {
   /** Index into the riser's level configurations. */
   configIndex: number;
   /** Size mode plan: recommended or squeezed (practical) layout. */
-  view: 'rec' | 'prac';
   /** Riser editor drawing: plan per floor configuration, or the section up the building. */
   drawing: 'plan' | 'section';
   /** Section: whole height on screen (true) or full column width, scrolling (false). */
@@ -156,7 +155,6 @@ export const state: UiState = {
   tab: start.project.risers.length ? 'risers' : 'project',
   riserId: start.project.risers[0]?.id ?? null,
   configIndex: 0,
-  view: 'rec',
   drawing: 'plan',
   sectionFit: false,
   sectionLook: 'back',
@@ -393,7 +391,6 @@ export function openProject(project: Project, message: Message | null): void {
     s.riserId = project.risers[0]?.id ?? null;
     s.tab = project.risers.length ? 'risers' : 'project';
     s.configIndex = 0;
-    s.view = 'rec';
     s.editing = null;
     s.selected = null;
     s.focusCheck = null;

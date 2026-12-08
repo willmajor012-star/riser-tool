@@ -318,3 +318,18 @@ svg.plan .dim.focus text { font-weight: 700; }
 button.link.svc-pick { font-weight: 600; color: var(--ink); padding: 0; text-decoration: none; }
 button.link.svc-pick.on { color: var(--accent); text-decoration: underline; }
 .plan-zoom button { min-width: 34px; }
+
+/* v1.1: type a gap or the riser size on the plan (D96, D97) */
+.plan-wrap { position: relative; }
+.plan-wrap.sandbox svg.plan .dim, .plan-wrap.sandbox svg.plan .dim-overall { cursor: text; }
+.plan-wrap.sandbox svg.plan .dim:hover line, .plan-wrap.sandbox svg.plan .dim:hover path { stroke-width: 3; }
+.plan-wrap.sandbox svg.plan .dim:hover text, .plan-wrap.sandbox svg.plan .dim-overall:hover text { text-decoration: underline; }
+.plan-wrap.sandbox svg.plan .dim { pointer-events: visiblePainted; }
+.dim-editor { position: absolute; z-index: 5; transform: translate(-50%, -120%); background: #fff; border: 1px solid var(--accent); border-radius: 6px; padding: 4px 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 13px; white-space: nowrap; }
+.dim-editor label { display: flex; align-items: center; gap: 4px; }
+.dim-editor input { width: 80px; }
+/* Clearances in this riser (D95) */
+.clearances-table input { width: 70px; }
+.clearances-table input.overridden { border-color: #b26a00; background: #fff8e6; }
+.clearances-table .rule-text { font-size: 12px; max-width: 360px; }
+.clearances .field { max-width: 520px; }

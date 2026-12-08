@@ -223,7 +223,8 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
     const c = TIER_COLOUR[d.tier];
     const horiz = d.y1 === d.y2;
     const t = fs * 0.35;
-    const g = svg('g', { class: 'dim', 'data-key': d.key });
+    // Click to type the gap (D96): the dimension carries what the editor needs.
+    const g = svg('g', { class: 'dim', 'data-key': d.key, 'data-dim': JSON.stringify(d) }, svg('title', {}, `${mm(d.value)} mm - click to type the gap`));
     g.append(
       svg('line', { x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, stroke: c, 'stroke-width': 1.4, ...ns }),
       horiz
@@ -241,13 +242,27 @@ export function planSvg(project: Project, riser: Riser, res: RiserResult, cfg: L
   // Overall dimensions
   const dimY = -wall - fs * 1.2;
   const dimX = -wall - fs * 1.2;
+  // Overall size: click to type the riser's internal size (D97).
+  const hit = fs * 0.9;
   root.append(
-    svg('line', { x1: 0, y1: dimY, x2: W, y2: dimY, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
-    svg('path', { d: `M 0 ${dimY - fs * 0.4} V ${dimY + fs * 0.4} M ${W} ${dimY - fs * 0.4} V ${dimY + fs * 0.4}`, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
-    svg('text', { x: W / 2, y: dimY - fs * 0.4, 'font-size': fs * 0.85, 'font-weight': 600, 'text-anchor': 'middle', 'data-testid': 'plan-width' }, mm(W)),
-    svg('line', { x1: dimX, y1: 0, x2: dimX, y2: D, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
-    svg('path', { d: `M ${dimX - fs * 0.4} 0 H ${dimX + fs * 0.4} M ${dimX - fs * 0.4} ${D} H ${dimX + fs * 0.4}`, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
-    svg('text', { x: dimX - fs * 0.4, y: D / 2, 'font-size': fs * 0.85, 'font-weight': 600, 'text-anchor': 'middle', transform: `rotate(-90 ${dimX - fs * 0.4} ${D / 2})`, 'data-testid': 'plan-depth' }, mm(D)),
+    svg(
+      'g',
+      { class: 'dim-overall', 'data-size': 'width', 'data-value': W },
+      svg('title', {}, `Internal width ${mm(W)} mm - click to type the riser size`),
+      svg('rect', { x: 0, y: dimY - hit * 1.6, width: W, height: hit * 2.2, fill: 'transparent' }),
+      svg('line', { x1: 0, y1: dimY, x2: W, y2: dimY, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+      svg('path', { d: `M 0 ${dimY - fs * 0.4} V ${dimY + fs * 0.4} M ${W} ${dimY - fs * 0.4} V ${dimY + fs * 0.4}`, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+      svg('text', { x: W / 2, y: dimY - fs * 0.4, 'font-size': fs * 0.85, 'font-weight': 600, 'text-anchor': 'middle', 'data-testid': 'plan-width' }, mm(W)),
+    ),
+    svg(
+      'g',
+      { class: 'dim-overall', 'data-size': 'depth', 'data-value': D },
+      svg('title', {}, `Internal depth ${mm(D)} mm - click to type the riser size`),
+      svg('rect', { x: dimX - hit * 1.6, y: 0, width: hit * 2.2, height: D, fill: 'transparent' }),
+      svg('line', { x1: dimX, y1: 0, x2: dimX, y2: D, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+      svg('path', { d: `M ${dimX - fs * 0.4} 0 H ${dimX + fs * 0.4} M ${dimX - fs * 0.4} ${D} H ${dimX + fs * 0.4}`, stroke: '#1d2430', 'stroke-width': 1, ...ns }),
+      svg('text', { x: dimX - fs * 0.4, y: D / 2, 'font-size': fs * 0.85, 'font-weight': 600, 'text-anchor': 'middle', transform: `rotate(-90 ${dimX - fs * 0.4} ${D / 2})`, 'data-testid': 'plan-depth' }, mm(D)),
+    ),
   );
 
   // Scale bar under the drawing, then the title block

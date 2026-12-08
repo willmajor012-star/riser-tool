@@ -11,7 +11,7 @@ Sizes and checks building services risers. One offline HTML file: download
 2. **Project tab** - Quick start sets up every level from the number of floors, floor-to-floor height and slab depth, or paste the levels from Excel.
 3. **Riser editor** - add services with the buttons (flow and return pairs together) and type the sizes into the list. The plan, section, slab openings and checks build up as you go.
 4. **Read the checks** - red, then needs a value, then amber, listed first. Click a check to see it on the plan; "Why" shows the rules behind it.
-5. **Arrange** - drag a service to lock it where you want it; arrow keys nudge it. Undo (Ctrl+Z) takes back any change.
+5. **Arrange** - Recommended or Squeezed layout; drag a service to lock it where you want it, or click any dimension and type the gap or the riser size. "Clearances in this riser" sets tighter values for the project. Undo (Ctrl+Z) takes back any change.
 6. **Export** - Bluebeam PDF, DXF and the Excel riser schedule (Risers tab or riser editor).
 7. **Save** (Ctrl+S) writes a `.riser.json` project file. The header shows "Unsaved changes" until you do.
 

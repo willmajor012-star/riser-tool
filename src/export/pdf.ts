@@ -264,7 +264,19 @@ function annotation(w: Writer, page: PDFPage, m: Markup, tf: Tf, when: PDFString
     OC: w.ocg(m.layer).ref,
     P: page.ref,
   };
-  if (m.shape.type === 'poly') {
+  if (m.kind === 'dimension' && m.ends) {
+    // A Bluebeam length measurement (D98): the line, measured in mm at the drawing scale.
+    const [[x1, y1], [x2, y2]] = m.ends;
+    const fmt = (u: string, k: number, prec: number) => ({ Type: 'NumberFormat', U: PDFString.of(u), C: k, D: prec, F: 'D' });
+    dict.Subtype = 'Line';
+    dict.L = [X(tf, x1), Y(tf, y1), X(tf, x2), Y(tf, y2)];
+    dict.IT = 'LineDimension';
+    dict.LE = ['None', 'None'];
+    dict.LL = 0;
+    dict.Cap = true;
+    dict.CP = 'Inline';
+    dict.Measure = { Type: 'Measure', Subtype: 'RL', R: PDFString.of(`1 mm = ${num(1 / tf.s / PT)} mm`), X: [fmt('mm', 1 / tf.s, 1)], D: [fmt('mm', 1, 1)], A: [fmt('m2', 1e-6, 100)] };
+  } else if (m.shape.type === 'poly') {
     dict.Subtype = 'Polygon';
     dict.Vertices = m.shape.pts.flatMap(([x, y]) => [X(tf, x), Y(tf, y)]);
   } else {
@@ -291,10 +303,12 @@ function drawingPage(w: Writer, page: PDFPage, sheet: Sheet, sheetNo: string, ve
   const legend = legendBlock(d.legend, servicesShown(d));
   const lx = p.w - MARGIN - LEGEND_W;
   const legendTf: Tf = { s: PT, x: lx * PT, y: (p.h - MARGIN) * PT };
-  // Services and zones are drawn on the page too (D81), on their layers, so every viewer and every print shows
-  // them - not only those that show markups. The Bluebeam markups sit exactly on top.
-  // Layers that start off (spare capacity) stay markups only, so a viewer that ignores layers doesn't show them.
-  const drawn = d.markups.filter((m) => !LAYERS_OFF.includes(m.layer)).map((m) => itemOps(w, m.items, tf, true, { fillScale: m.layer.startsWith('zone-') ? ZONE_FILL_OPACITY : 1 }));
+  // Everything on the drawing is a Bluebeam markup (D98). A copy is also drawn in the page (D81) for viewers and
+  // prints that hide markups, on its own layer that starts off: in Bluebeam a markup moved, stretched or deleted
+  // leaves nothing behind. Layers that start off (spare capacity) stay markups only.
+  const drawn = d.markups
+    .filter((m) => !LAYERS_OFF.includes(m.layer))
+    .map((m) => itemOps(w, m.items.map((it) => ({ ...it, layer: 'static' as LayerId })), tf, true, { fillScale: m.layer.startsWith('zone-') ? ZONE_FILL_OPACITY : 1 }));
   const content = [itemOps(w, d.items, tf, true), ...drawn, itemOps(w, legend.items, legendTf, true), sheetOps(w, sheet.orientation, d.title, `1:${d.denom} at A3`, sheetNo, version)].join('\n');
   page.node.set(PDFName.of('Contents'), w.doc.context.register(w.doc.context.flateStream(content)));
   const annots = d.markups.map((m) => annotation(w, page, m, tf, when));

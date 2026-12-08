@@ -49,7 +49,8 @@ describe('size mode', () => {
     const row = 50 + 160.3 + 50;
     expect(r.width).toBe(Math.ceil(row * 1.15));
     expect(r.depth).toBe(Math.ceil(row));
-    expect(r.sizePractical).toEqual({ width: Math.ceil((25 + 160.3 + 25) * 1.15), depth: Math.ceil(25 + 160.3 + 25) });
+    expect(r.sizePractical).toEqual({ width: Math.ceil((25 + 160.3 + 25) * 1.1), // practical future allowance (D93)
+      depth: Math.ceil(25 + 160.3 + 25) });
   });
 
   it("flags a riser that won't fit the architect's limit, or fits only squeezed", () => {

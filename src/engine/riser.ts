@@ -159,6 +159,14 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
   opts.annex = riser.ductCheck === 'annex-b' ? chooseAnnexForRow(envs, ctx, opts) : undefined;
   const futureReq = R.isActive('GEN-02') ? R.requirement('GEN-02') : null;
   const future = riser.futureAllowance ?? futureReq?.rec ?? 0;
+  // Squeezed (D93): the practical future allowance, unless the riser gives its own.
+  const futurePrac = riser.futureAllowance ?? futureReq?.prac ?? future;
+  /** Lay the services out at practical minimums (D93): the plan, checks, openings and drawings all use the squeezed layout. */
+  const squeeze = !!riser.squeeze;
+  const pracOnly: [Level, boolean][] = [
+    ['prac', true],
+    ['prac', false],
+  ];
 
   let width: number;
   let depth: number;
@@ -188,7 +196,9 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
   if (mode === 'size') {
     order = orderRow(listed, ctx, of);
     const inOrder = order.map((id) => envs.find((e) => e.serviceId === id)!);
-    const growLen = (len: number) => Math.ceil(len + (len * future) / PERCENT);
+    const growBy = (pc: number) => (len: number) => Math.ceil(len + (len * pc) / PERCENT);
+    const growLen = growBy(future);
+    const growPrac = growBy(futurePrac);
     let rec: { width: number; depth: number; why: string[]; placed: PlacedService[] };
     let prac: { width: number; depth: number; why: string[]; placed: PlacedService[] };
     if (!positions.size) {
@@ -206,7 +216,7 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
       const auto = sides ? sidesLayout(envs, order, of, ctx, opts, 'rec') : null;
       const big = Number.MAX_SAFE_INTEGER;
       const prefer = new Map<string, ServiceWall>([...(auto?.left ?? []).map((id): [string, ServiceWall] => [id, 'left']), ...(auto?.right ?? []).map((id): [string, ServiceWall] => [id, 'right'])]);
-      const laid = fitLayout(inOrder, positions, of, ctx, opts, { width: auto ? auto.width : big, depth: big, open: true, walls, prefer });
+      const laid = fitLayout(inOrder, positions, of, ctx, opts, { width: auto ? auto.width : big, depth: big, open: true, walls, prefer, ...(squeeze ? { attempts: pracOnly } : {}) });
       const size = (level: Level) => ({ ...boundingSize(laid.placed, ctx, opts, level), placed: laid.placed });
       rec = size('rec');
       prac = size('prac');
@@ -214,44 +224,51 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
     }
     // Future allowance along the walls the services use: the width for a back-wall row, the depth for side walls.
     const alongDepth = sides;
-    width = alongDepth ? Math.ceil(rec.width) : growLen(rec.width);
-    depth = alongDepth ? growLen(rec.depth) : Math.ceil(rec.depth);
-    placed = rec.placed;
+    sizeRecommended = alongDepth ? { width: Math.ceil(rec.width), depth: growLen(rec.depth) } : { width: growLen(rec.width), depth: Math.ceil(rec.depth) };
+    sizePractical = alongDepth ? { width: Math.ceil(prac.width), depth: growPrac(prac.depth) } : { width: growPrac(prac.width), depth: Math.ceil(prac.depth) };
+    const zone = (laid: { width: number; depth: number }, size: { width: number; depth: number }): Rect | undefined =>
+      alongDepth ? (size.depth > laid.depth ? { x: 0, y: laid.depth, w: size.width, d: size.depth - laid.depth } : undefined) : size.width > laid.width ? { x: laid.width, y: 0, w: size.width - laid.width, d: size.depth } : undefined;
+    // The layout in use: recommended, or squeezed when the riser is set to squeeze (D93).
+    const main = squeeze ? prac : rec;
+    const mainSize = squeeze ? sizePractical : sizeRecommended;
+    width = mainSize.width;
+    depth = mainSize.depth;
+    placed = main.placed;
     practicalPlaced = prac.placed;
-    sizeRecommended = { width, depth };
-    sizePractical = alongDepth ? { width: Math.ceil(prac.width), depth: growLen(prac.depth) } : { width: growLen(prac.width), depth: Math.ceil(prac.depth) };
-    if (alongDepth) {
-      if (depth > rec.depth) futureZone = { x: 0, y: rec.depth, w: width, d: depth - rec.depth };
-      if (sizePractical.depth > prac.depth) practicalFutureZone = { x: 0, y: prac.depth, w: sizePractical.width, d: sizePractical.depth - prac.depth };
-    } else {
-      if (width > rec.width) futureZone = { x: rec.width, y: 0, w: width - rec.width, d: depth };
-      if (sizePractical.width > prac.width) practicalFutureZone = { x: prac.width, y: 0, w: sizePractical.width - prac.width, d: sizePractical.depth };
-    }
+    futureZone = zone(main, mainSize);
+    practicalFutureZone = zone(prac, sizePractical);
     const sizeWhy = [
       ...rec.why,
       alongDepth
-        ? `Future allowance ${fmt(future)}% of ${fmt(rec.depth)} added along the side walls (GEN-02, decision D16): depth ${fmt(depth)}.`
-        : `Future allowance ${fmt(future)}% of ${fmt(rec.width)} added along the wall (GEN-02, decision D16): width ${fmt(width)}.`,
-      `Squeezed to practical minimums: ${fmt(sizePractical.width)} x ${fmt(sizePractical.depth)}${prac.why[0] ? ` (${prac.why[0]})` : ''}.`,
+        ? `Future allowance ${fmt(future)}% of ${fmt(rec.depth)} added along the side walls (GEN-02, decision D16): depth ${fmt(sizeRecommended.depth)}.`
+        : `Future allowance ${fmt(future)}% of ${fmt(rec.width)} added along the wall (GEN-02, decision D16): width ${fmt(sizeRecommended.width)}.`,
+      `Squeezed to practical minimums: ${fmt(sizePractical.width)} x ${fmt(sizePractical.depth)}${prac.why[0] ? ` (${prac.why[0]})` : ''}${futurePrac !== future ? `, with the practical future allowance ${fmt(futurePrac)}% (GEN-02)` : ''}.`,
+      ...(squeeze ? ['This riser is laid out squeezed (D93): the plan, gaps, slab openings and drawings use the practical minimums.'] : []),
     ];
     // Incompatible pairs (the "not adjacent" rows) are kept apart in the layout: SEG-06's extra space (D21, D61).
     const apart = envs.some((e, i) => envs.slice(i + 1).some((f) => mustNotTouch(ctx, { id: e.serviceId, envelope: e }, { id: f.serviceId, envelope: f })));
     const seg06 = apart && R.isActive('SEG-06');
     if (seg06) sizeWhy.push(`SEG-06: ${R.get('SEG-06').rule.rule} - incompatible services are kept apart by putting other services between them, or across the walkway (decisions D21, D61).`);
-    results.add({ key: 'size', check: 'riser size', title: `Riser internal size needed: ${fmt(width)} wide x ${fmt(depth)} deep (squeezed: ${fmt(sizePractical.width)} x ${fmt(sizePractical.depth)})${sides ? ', services on both side walls' : ''}`, services: [], levels: riserLevels, achieved: width, unit: 'mm', tier: 'info', ruleIds: ['GEN-02', 'GEN-04', ...(seg06 ? ['SEG-06'] : [])], sources: [], why: sizeWhy });
+    results.add({ key: 'size', check: 'riser size', title: squeeze ? `Riser internal size, squeezed: ${fmt(width)} wide x ${fmt(depth)} deep (at recommended: ${fmt(sizeRecommended.width)} x ${fmt(sizeRecommended.depth)})${sides ? ', services on both side walls' : ''}` : `Riser internal size needed: ${fmt(width)} wide x ${fmt(depth)} deep (squeezed: ${fmt(sizePractical.width)} x ${fmt(sizePractical.depth)})${sides ? ', services on both side walls' : ''}`, services: [], levels: riserLevels, achieved: width, unit: 'mm', tier: 'info', ruleIds: ['GEN-02', 'GEN-04', ...(seg06 ? ['SEG-06'] : [])], sources: [], why: sizeWhy });
     if (riser.maxWidth || riser.maxDepth) {
       const fits = (s: { width: number; depth: number }) => (!riser.maxWidth || s.width <= riser.maxWidth) && (!riser.maxDepth || s.depth <= riser.maxDepth);
       const limit = `${riser.maxWidth ? fmt(riser.maxWidth) : 'any'} x ${riser.maxDepth ? fmt(riser.maxDepth) : 'any'}`;
       const tier: Tier = fits(sizeRecommended) ? 'green' : fits(sizePractical) ? 'amber' : 'red';
       const title = tier === 'green' ? `Fits the architect's limit (${limit})` : tier === 'amber' ? `Fits the architect's limit (${limit}) only if squeezed to practical minimums` : `Doesn't fit the architect's limit (${limit}): needs ${fmt(sizePractical.width)} x ${fmt(sizePractical.depth)} even when squeezed`;
-      results.add({ key: 'fit', check: 'fit', title, services: [], levels: riserLevels, unit: 'mm', tier, ruleIds: [], sources: [], note: tier === 'amber' ? 'See the amber items for what squeezing costs.' : undefined, why: [`Needed: ${fmt(width)} x ${fmt(depth)} at recommended values, ${fmt(sizePractical.width)} x ${fmt(sizePractical.depth)} at practical minimums.`] });
+      results.add({ key: 'fit', check: 'fit', title, services: [], levels: riserLevels, unit: 'mm', tier, ruleIds: [], sources: [], note: tier === 'amber' ? 'See the amber items for what squeezing costs.' : undefined, why: [`Needed: ${fmt(sizeRecommended.width)} x ${fmt(sizeRecommended.depth)} at recommended values, ${fmt(sizePractical.width)} x ${fmt(sizePractical.depth)} at practical minimums.`] });
       // Options when it doesn't fit at recommended values (SPEC 6.3); not for a hand-placed layout.
       if (!positions.size && run.spare !== false) for (const r of fitOffers({ riser, envs, order, levelsOf: of, riserLevels, ctx, opts, future, sides, rec: sizeRecommended, prac: sizePractical })) results.add(r);
     }
   } else {
     width = riser.width!;
     depth = riser.depth!;
-    const laid = fitLayout(listed, positions, of, ctx, opts, { width, depth, open: false, walls });
+    // Services fit the given size (D94): recommended gaps where they fit; if some don't, the whole row at practical gaps.
+    const tryFit = (attempts?: [Level, boolean][]) => fitLayout(listed, positions, of, ctx, opts, { width, depth, open: false, walls, ...(attempts ? { attempts } : {}) });
+    let laid = tryFit(squeeze ? pracOnly : undefined);
+    if (laid.unplaced.length && !squeeze) {
+      const tight = tryFit(pracOnly);
+      if (tight.unplaced.length < laid.unplaced.length) laid = tight;
+    }
     placed = laid.placed;
     unplaced = laid.unplaced;
     order = [...placed].sort((a, b) => a.outer.x - b.outer.x).map((p) => p.id);

@@ -27,7 +27,10 @@ async function openExample(page: Page, id: string) {
 
 /** A real click: the button goes down, a moment passes, then it comes up. */
 async function slowClick(page: Page, selector: ReturnType<Page['locator']>) {
-  await selector.scrollIntoViewIfNeeded();
+  // The page may redraw just as we look (a typed change commits on the way out): look again until it holds still.
+  await expect(async () => {
+    await selector.scrollIntoViewIfNeeded({ timeout: 500 });
+  }).toPass();
   const b = (await selector.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
@@ -136,5 +139,41 @@ test('arrow-key nudges in a row are one undo step', async ({ page }) => {
   await expect(page.getByTestId('unlock-DCWS')).toHaveCount(1);
   await page.getByTestId('undo').click();
   await expect(page.getByTestId('unlock-DCWS')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('v1.1: squeezed can be moved; click a gap or the riser width to type it; clearances set per project (D93-D97)', async ({ page }) => {
+  const errors = watch(page);
+  await openExample(page, 'B2');
+  await page.getByRole('tab', { name: 'Riser editor' }).click();
+  await page.getByTestId('view-squeezed').click();
+  await expect(page.getByTestId('size-line')).toContainText('squeezed to practical minimums: 8401 x 1520');
+  await expect(page.locator('.plan-wrap.sandbox')).toHaveCount(1); // drag works when squeezed
+
+  // Type a gap: the services past it move and the layout locks.
+  await page.locator('svg.plan .dim[data-key="gap:EA:LTHW-F"] text').click();
+  await page.getByTestId('dim-input').fill('150');
+  await page.getByTestId('dim-input').press('Enter');
+  await expect(page.locator('svg.plan .dim[data-key="gap:EA:LTHW-F"] text')).toHaveText('150');
+  await expect(page.getByTestId('message')).toContainText('Gap set to 150 mm');
+
+  // Type the riser width: it becomes a given size and the services are fitted in once unlocked.
+  await page.getByTestId('plan-width').click();
+  await page.getByTestId('dim-input').fill('8500');
+  await page.getByTestId('dim-input').press('Enter');
+  await expect(page.getByTestId('size-line')).toContainText('Riser internal size (given): 8500 x 1520');
+  await page.getByTestId('message-action').click();
+  await expect(page.getByTestId('unlock-EA')).toHaveCount(0);
+
+  // A clearance changed for this project needs a reason, then moves the layout.
+  await page.locator('[data-testid=clearances-panel] > summary').click();
+  const duc02 = page.getByTestId('clear-DUC-02-practical');
+  await duc02.fill('250');
+  await duc02.press('Enter');
+  await expect(page.getByTestId('message')).toContainText('type a reason first');
+  await page.getByTestId('clear-reason').fill('site practice on this job');
+  await duc02.fill('250');
+  await duc02.press('Enter');
+  await expect(page.getByTestId('clear-reset-DUC-02-practical')).toBeVisible();
   expect(errors).toEqual([]);
 });

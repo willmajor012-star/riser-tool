@@ -83,6 +83,8 @@ export interface Riser {
   ladderWidth?: number;
   /** Fire-stopped risers: seal arrangement at each floor. Blank = one multi-service seal. */
   seals?: SealMode;
+  /** Lay the services out at practical minimums (D93): the plan, checks, openings and drawings use the squeezed layout. */
+  squeeze?: boolean;
   /** Auto-layout arrangement (blank = one row on the back wall). */
   arrangement?: Arrangement;
   /** Auto-layout order (blank = as listed). */

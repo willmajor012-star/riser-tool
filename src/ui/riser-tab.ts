@@ -5,10 +5,12 @@
 import { neededGap, wallRequirements } from '../engine/clearances.ts';
 import { runRiser } from '../engine/riser.ts';
 import type { CheckResult, LevelPlan, RiserResult, ServiceType } from '../engine/types.ts';
+import { setGap, type GapDim } from '../project/arrange.ts';
 import type { Branches, RefrigerantSystem, Riser, Service, ServiceWall } from '../project/schema.ts';
 import { serviceSizeText } from '../project/describe.ts';
 import { createOverride } from '../rules/layers.ts';
 import { checksPanel } from './checks.ts';
+import { clearancesPanel } from './clearances.ts';
 import { exportDrawings } from './drawings-export.ts';
 import { el, fold, levelRange, mm, tip } from './dom.ts';
 import { planSvg, TIER_COLOUR } from './plan.ts';
@@ -738,6 +740,87 @@ function sandboxBar(r: Riser, res: RiserResult): HTMLElement {
  * the service at the pointer (spare capacity skipped for speed) and the plan,
  * size line and checks are redrawn; on release the position is locked.
  */
+/**
+ * Click a gap dimension to type the gap (D96), or the overall width or depth
+ * to type the riser size (D97). A small box opens where you clicked: Enter
+ * applies it, Esc or clicking away leaves it.
+ */
+function attachDimEdit(wrap: HTMLElement, r: Riser, res: RiserResult): void {
+  wrap.addEventListener('click', (ev: MouseEvent) => {
+    const t = ev.target as Element;
+    const g = t.closest('.dim, .dim-overall') as SVGGElement | null;
+    if (!g || t.closest('.dim-editor')) return;
+    ev.stopPropagation();
+    wrap.querySelector('.dim-editor')?.remove();
+    const size = g.getAttribute('data-size') as 'width' | 'depth' | null;
+    const dim = size ? null : (JSON.parse(g.getAttribute('data-dim') ?? 'null') as GapDim | null);
+    const now = size ? Number(g.getAttribute('data-value')) : (dim?.value ?? 0);
+    const box = wrap.getBoundingClientRect();
+    const input = el('input', { type: 'number', min: 0, step: 1, value: Math.round(now), 'aria-label': size ? `Riser ${size}` : 'Gap', 'data-testid': 'dim-input' });
+    const editor = el(
+      'div',
+      { class: 'dim-editor', style: `left:${ev.clientX - box.left + wrap.scrollLeft}px;top:${ev.clientY - box.top + wrap.scrollTop}px` },
+      el('label', {}, size ? `Riser ${size}` : 'Gap', input, 'mm'),
+    );
+    let gone = false;
+    const close = () => {
+      if (gone) return;
+      gone = true;
+      editor.remove();
+    };
+    const apply = () => {
+      const v = Number(input.value);
+      close();
+      if (input.value.trim() === '' || !Number.isFinite(v)) return;
+      if (size) setRiserSize(r, res, size, v);
+      else if (dim) typeGap(r, res, dim, v);
+    };
+    input.addEventListener('keydown', (e: KeyboardEvent) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') apply();
+      if (e.key === 'Escape') close();
+    });
+    input.addEventListener('blur', () => setTimeout(close, 0));
+    wrap.append(editor);
+    input.focus();
+    input.select();
+  });
+}
+
+function typeGap(r: Riser, res: RiserResult, dim: GapDim, v: number): void {
+  if (Math.round(v) === Math.round(dim.value)) return;
+  const trial = structuredClone(r);
+  const out = setGap(trial, res.services, dim, v, res.width, res.mode);
+  if (!out.ok) return view((s) => (s.message = { kind: 'warning', text: out.why }));
+  update(
+    (s) => {
+      r.services = trial.services;
+      s.message = { kind: 'info', text: `Gap set to ${mm(v)} mm. ${out.note} Everything in ${r.id} is now locked where it is.`, action: { label: 'Unlock all', run: () => unlockAll(r) } };
+    },
+    { what: `gap ${mm(v)} in ${r.id}` },
+  );
+}
+
+/** Type the internal size on the plan (D97): the riser then has that size ("Check it") and the services are fitted into it. */
+function setRiserSize(r: Riser, res: RiserResult, size: 'width' | 'depth', v: number): void {
+  if (!(v > 0)) return view((s) => (s.message = { kind: 'error', text: `The riser ${size} needs a number of mm above 0.` }));
+  const wasSize = r.mode === 'size';
+  update(
+    (s) => {
+      r.mode = 'check';
+      r.width = size === 'width' ? Math.round(v) : (r.width && !wasSize ? r.width : res.width);
+      r.depth = size === 'depth' ? Math.round(v) : (r.depth && !wasSize ? r.depth : res.depth);
+      const locked = r.services.filter((x) => x.position).length;
+      s.message = {
+        kind: 'info',
+        text: `${r.id} is now ${mm(r.width)} x ${mm(r.depth)} mm${wasSize ? ' ("Check it" in Riser settings; switch back to "Size it" there)' : ''}: the services are fitted into it${locked ? `, except the ${locked} locked where you put them` : ''}.`,
+        ...(locked ? { action: { label: 'Unlock all and refit', run: () => unlockAll(r) } } : {}),
+      };
+    },
+    { what: `${r.id} ${size} ${mm(v)}` },
+  );
+}
+
 function attachSandbox(wrap: HTMLElement, r: Riser, res: RiserResult, cfg: LevelPlan | undefined, redraw: (tmp: Riser, tmpRes: RiserResult, frame: string, selected: string) => void): void {
   wrap.tabIndex = 0;
   const currentSvg = () => wrap.querySelector('svg.plan') as SVGSVGElement | null;
@@ -747,6 +830,8 @@ function attachSandbox(wrap: HTMLElement, r: Riser, res: RiserResult, cfg: Level
   };
   wrap.addEventListener('pointerdown', (ev: PointerEvent) => {
     if (ev.button !== 0) return;
+    // Dimensions are typed, not dragged (D96, D97).
+    if ((ev.target as Element).closest('.dim, .dim-overall, .dim-editor')) return;
     const g = (ev.target as Element).closest('.svc');
     const svgEl = currentSvg();
     if (!g || !svgEl) {
@@ -897,7 +982,8 @@ export function riserTab(): HTMLElement {
     const section = state.drawing === 'section';
     const inCfg = (levels: string[]) => section || !cfg || !levels.length || levels.some((l) => cfg.levels.includes(l));
     const results = res.results.filter((x) => inCfg(x.levels));
-    const squeezed = !section && res.mode === 'size' && state.view === 'prac';
+    // Squeezed is a riser setting (D93): the layout itself is squeezed, so it can be moved like any other.
+    const squeezed = false;
     const spareShown = state.showSpare && !squeezed ? (() => {
       const here = res.spare.filter((x) => !x.whole && cfg && x.levels.some((l) => cfg.levels.includes(l)));
       return [...here, ...res.spare.filter((x) => x.whole && !here.some((h) => h.probe === x.probe))].filter((x) => x.size);
@@ -925,8 +1011,10 @@ export function riserTab(): HTMLElement {
     const sizeLine = !res.services.length
       ? 'Add services to size the riser.'
       : res.mode === 'size'
-        ? `Internal size needed: ${mm(res.width)} x ${mm(res.depth)} mm at recommended clearances${res.sizePractical ? `; ${mm(res.sizePractical.width)} x ${mm(res.sizePractical.depth)} squeezed to practical minimums` : ''}.`
-        : `Existing internal size: ${mm(res.width)} x ${mm(res.depth)} mm.`;
+        ? r.squeeze
+          ? `Internal size needed, squeezed to practical minimums: ${mm(res.width)} x ${mm(res.depth)} mm${res.sizeRecommended ? ` (${mm(res.sizeRecommended.width)} x ${mm(res.sizeRecommended.depth)} at recommended clearances)` : ''}.`
+          : `Internal size needed: ${mm(res.width)} x ${mm(res.depth)} mm at recommended clearances${res.sizePractical ? `; ${mm(res.sizePractical.width)} x ${mm(res.sizePractical.depth)} squeezed to practical minimums` : ''}.`
+        : `Riser internal size (given): ${mm(res.width)} x ${mm(res.depth)} mm${r.squeeze ? ', services at practical gaps' : ''}.`;
     const openings = res.openings.filter((o) => o.mode !== 'shaft');
     const openingLine = openings.length
       ? `Slab openings: ${openings.map((o) => `${mm(o.width)} x ${mm(o.depth)} at ${levelRange(o.levels, allLevels)}`).join('; ')}.`
@@ -968,12 +1056,12 @@ export function riserTab(): HTMLElement {
             el('button', { title: 'Zoom in', 'aria-label': 'Zoom in', disabled: state.zoom >= ZOOM_MAX, onclick: () => setZoom(state.zoom * ZOOM_STEP), 'data-testid': 'zoom-in' }, '+'),
           )
         : null,
-      !section && res.mode === 'size'
+      !section
         ? el(
             'div',
-            { class: 'toggle', role: 'group', 'aria-label': 'Plan view' },
-            el('button', { class: state.view === 'rec' ? 'on' : '', onclick: () => view((s) => (s.view = 'rec')) }, 'Recommended'),
-            el('button', { class: state.view === 'prac' ? 'on' : '', onclick: () => view((s) => (s.view = 'prac')), 'data-testid': 'view-squeezed' }, 'Squeezed'),
+            { class: 'toggle', role: 'group', 'aria-label': 'Gaps', title: 'Lay the services out at the recommended gaps, or squeezed to the practical minimums. Either way you can drag, nudge or type the gaps.' },
+            el('button', { class: r.squeeze ? '' : 'on', onclick: () => r.squeeze && update(() => void delete r.squeeze, { what: `${r.id} at recommended gaps` }), 'data-testid': 'view-recommended' }, 'Recommended'),
+            el('button', { class: r.squeeze ? 'on' : '', onclick: () => !r.squeeze && update(() => (r.squeeze = true), { what: `${r.id} squeezed` }), 'data-testid': 'view-squeezed' }, 'Squeezed'),
           )
         : null,
     );
@@ -1031,6 +1119,7 @@ export function riserTab(): HTMLElement {
     const checksOpts = { focus: state.focusCheck, onPick: pick, only, onShowAll: () => view((st) => (st.selected = null)) };
     const checksBox = el('div', {}, checksPanel(results, allLevels, highlight, checksOpts));
     if (!section && !squeezed && !empty) {
+      attachDimEdit(wrapEl, r, res);
       attachSandbox(wrapEl, r, res, cfg, (tmp, tmpRes, frame, selected) => {
         const tcfg = tmpRes.configurations.find((c) => cfg && c.levels.some((l) => cfg.levels.includes(l))) ?? tmpRes.configurations[0];
         const tResults = tmpRes.results.filter((x) => !tcfg || !x.levels.length || x.levels.some((l) => tcfg.levels.includes(l)));
@@ -1069,10 +1158,11 @@ export function riserTab(): HTMLElement {
       sizeEl,
       fitOptions(res.results),
       toolbar,
-      !section && !squeezed ? sandboxBar(r, res) : !section && squeezed ? el('div', { class: 'sandbox-bar' }, el('span', { class: 'muted' }, 'Switch to Recommended to move services.')) : null,
+      !section ? sandboxBar(r, res) : null,
       wrapEl,
       legend,
       section ? null : spareLine(res, cfg),
+      section || empty ? null : clearancesPanel(r, results),
       el(
         'div',
         { class: 'buttons export-bar' },
