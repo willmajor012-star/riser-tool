@@ -299,10 +299,14 @@ function pairRules(a: Envelope, b: Envelope, ctx: EngineContext): Requirement[] 
  */
 function branchValveSide(e: Envelope, face: Face, ctx: EngineContext): Requirement[] {
   const R = ctx.rules;
-  const b = e.facts.service.branches;
-  if (!b?.valves || (b.at ?? 'none') === 'none' || (b.at === 'listed' && !b.levels?.length)) return [];
+  const s = e.facts.service;
+  const b = s.branches;
+  // Teed off low (D99), the set is on the branch leg beside the main, not on the main.
+  const onMain = !!b && (b.valves || b.meter) && b.route !== 'low' && (b.at ?? 'none') !== 'none' && !(b.at === 'listed' && !b.levels?.length);
+  const onLeg = !!s.leg && (s.leg.valves || s.leg.meter);
+  if (!onMain && !onLeg) return [];
   if ((face !== 'left' && face !== 'right') || !R.isActive('GEN-01')) return [];
-  return [R.requirement('GEN-01', `${label(e)}: tool access at the branch valve set (GEN-01)`)];
+  return [R.requirement('GEN-01', `${label(e)}: tool access at the ${onLeg ? 'valve and meter set on the branch leg' : 'branch valve set'} (GEN-01)`)];
 }
 
 // ---------------------------------------------------------------------------

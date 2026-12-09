@@ -37,6 +37,14 @@ export function mustNotTouch(ctx: EngineContext, p: Svc, q: Svc): boolean {
   return notAdjacentRows(ctx).some(({ map }) => pairMatches(map, p, q));
 }
 
+/** Another service on the same wall sits wholly between these two, along that wall. */
+function between(items: PlacedService[], p: PlacedService, q: PlacedService): boolean {
+  if (p.wall !== q.wall) return false;
+  const along = (s: PlacedService): [number, number] => (s.wall === 'back' ? [s.outer.x, s.outer.x + s.outer.w] : [s.outer.y, s.outer.y + s.outer.d]);
+  const [a, b] = along(p)[0] <= along(q)[0] ? [along(p), along(q)] : [along(q), along(p)];
+  return items.some((c) => c !== p && c !== q && c.wall === p.wall && along(c)[0] >= a[1] && along(c)[1] <= b[0]);
+}
+
 function rowRuleIds(c: Combination): string[] {
   return [c.id, ...c.related];
 }
@@ -73,7 +81,8 @@ export function combinationResults(items: PlacedService[], facing: Facing[], lev
     switch (c.kind) {
       case 'not-adjacent': {
         // Facing each other across a walk-in walkway is not "next to each other" (decision D61).
-        const touching = matched.filter(([p, q]) => facing.some((f) => !f.clash && !acrossWalkway(f) && ((f.a === p && f.b === q) || (f.a === q && f.b === p))));
+        // Another service between them along the same wall keeps them apart (SEG-06), even one standing off the wall (D101).
+        const touching = matched.filter(([p, q]) => !between(items, p, q) && facing.some((f) => !f.clash && !acrossWalkway(f) && ((f.a === p && f.b === q) || (f.a === q && f.b === p))));
         const seg06 = ctx.rules.isActive('SEG-06') ? ['SEG-06'] : [];
         const space = seg06.length ? [`SEG-06: ${ctx.rules.get('SEG-06').rule.rule} - here by another service between them, or the walkway (decision D61).`] : [];
         out.push(

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2 - 9 December 2026
+Branches now have a size and an arrangement: teed off at high level with the valves, meter or damper in the horizontal, or teed off at low level beside the main with the set in a vertical leg in the riser. A low branch is laid out, spaced and checked as its own service (e.g. LTHW-F-BR), and both kinds are drawn in the section and the Bluebeam PDF (decisions D99-D101).
+
 ## v1.1 - 8 December 2026
 Squeezed is now a riser setting you can drag and edit like the recommended layout, and it uses the practical 10% future allowance. A new "Clearances in this riser" panel lets you set tighter values for the project (with a reason). Click any gap dimension to type the gap, or the overall width or depth to type the riser size, and the services move to suit. In the Bluebeam PDF the walls and dimensions are now markups too (dimensions re-measure when stretched), and moving a markup no longer leaves a copy behind (decisions D93-D98).
 

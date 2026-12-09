@@ -12,6 +12,27 @@ import { DESIGN_AID_NOTE } from './constants.ts';
 import { mm, svg } from './dom.ts';
 import { OPENING_COLOUR, TIER_COLOUR } from './plan.ts';
 import { library } from './state.ts';
+import { branchItems, drawn, fittingsText, highBranchOffsets } from '../export/drawing/branches.ts';
+import type { Item } from '../export/drawing/model.ts';
+
+/** One export drawing item (z up, model mm) as SVG on the screen section. */
+function itemSvg(it: Item, Y: (z: number) => number): SVGElement {
+  const sh = it.shape;
+  const stroke = it.stroke ? { stroke: it.stroke.colour, 'stroke-width': 1, ...ns, ...(it.stroke.dash ? { 'stroke-dasharray': '3 2' } : {}) } : { stroke: 'none' };
+  const fill = it.fill && sh.type !== 'text' ? { fill: it.fill.colour, 'fill-opacity': it.fill.opacity } : { fill: 'none' };
+  switch (sh.type) {
+    case 'rect':
+      return svg('rect', { x: sh.x, y: Y(sh.y + sh.h), width: sh.w, height: sh.h, ...stroke, ...fill });
+    case 'circle':
+      return svg('circle', { cx: sh.cx, cy: Y(sh.cy), r: sh.r, ...stroke, ...fill });
+    case 'poly':
+      return svg('path', { d: sh.pts.map(([x, z], i) => `${i ? 'L' : 'M'} ${x} ${Y(z)}`).join(' ') + (sh.closed ? ' Z' : ''), ...stroke, ...fill });
+    case 'text':
+      return svg('text', { x: sh.x, y: Y(sh.y), transform: sh.angle ? `rotate(${-sh.angle} ${sh.x} ${Y(sh.y)})` : undefined, 'font-size': sh.height, 'text-anchor': sh.anchor, 'dominant-baseline': sh.middle ? 'central' : undefined, 'font-weight': sh.bold ? 600 : undefined, fill: it.fill?.colour ?? '#1d2430', ...(sh.halo ? { stroke: '#fff', 'stroke-width': sh.height * 0.15, 'paint-order': 'stroke' } : {}) }, sh.text);
+    default:
+      return svg('g', {});
+  }
+}
 
 const ns = { 'vector-effect': 'non-scaling-stroke' };
 
@@ -121,6 +142,8 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
     const top = hi.ffl + hi.clear;
     const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
     const colour = type?.colour ?? '#555';
+    // Branch legs (D99) are drawn with their branch, below.
+    if (p.envelope.facts.service.leg) continue;
     const g = svg('g', { class: 'svc', 'data-svc': p.id });
     if (p.envelope.facts.atLevel) {
       // In-riser equipment: a box on each floor it is on (D76).
@@ -200,6 +223,28 @@ export function sectionSvg(project: Project, riser: Riser, res: RiserResult, fit
         if (sw(p.outer) > z.label.length * fs * 0.3) g.append(svg('text', { x: mid(p), y: Y((b + t) / 2) + fs * 0.2, 'font-size': fs * 0.5, 'text-anchor': 'middle', fill: '#1d2430' }, z.label));
       }
       g.append(svg('title', {}, `${p.id} at ${lv}: ${z.label}`));
+      root.append(g);
+    }
+  }
+
+  // Branch take-offs (D99): teed off at high level, or low with the set in a leg in the riser.
+  const offsets = new Map<string, ReturnType<typeof highBranchOffsets>>();
+  for (const d of res.branches) {
+    const main = byId.get(d.main);
+    const leg = d.leg ? byId.get(d.leg) : undefined;
+    const p = leg ?? main;
+    if (!p || !drawn(d)) continue;
+    const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
+    for (const lv of d.levels) {
+      const l = geo.get(lv);
+      if (!l) continue;
+      if (!offsets.has(lv)) offsets.set(lv, highBranchOffsets(res.branches, lv, byId, span, W, fs));
+      const got = branchItems(d, l, main, leg, { span, W, fs, layer: 'svc-pipework', colour: type?.colour ?? '#555' }, offsets.get(lv)!.get(d));
+      if (!got) continue;
+      const what = fittingsText(d);
+      const g = svg('g', { class: `branch${d.route === 'low' ? ' low' : ''}`, 'data-svc': p.id, 'data-branch': d.main });
+      for (const it of got.items) g.append(itemSvg(it, Y));
+      g.append(svg('title', {}, `${d.main} branch at ${lv}: ${d.size || 'size not given'}${what ? `, ${what}` : ''} - ${d.route === 'low' ? `teed off low, set in the vertical leg ${d.leg}` : 'teed off at high level, set in the horizontal'}`));
       root.append(g);
     }
   }

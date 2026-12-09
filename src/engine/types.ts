@@ -304,6 +304,35 @@ export interface SectionZone {
   tier: Tier;
 }
 
+/**
+ * A branch take-off for the section (D99), on the levels listed. Heights are
+ * above each level's finished floor, in mm.
+ */
+export interface BranchDraw {
+  /** The main it tees off. */
+  main: string;
+  /** Low branch: its leg in the riser. */
+  leg?: string;
+  levels: string[];
+  route: 'high' | 'low';
+  /** Size in words ("DN32", "400 x 200"); blank when not given. */
+  size: string;
+  /** Branch outer size in the section (insulated pipe, duct height); 0 when the size isn't given. */
+  outer: number;
+  /** Centre of the branch where it leaves the riser at high level. */
+  exit: number;
+  /** Low branch: centre of the tee beside the main. */
+  tee?: number;
+  /** Low branch: the valve and meter set in the vertical leg, when its length is given. */
+  set?: { bottom: number; top: number };
+  /** High branch: length of the set along the horizontal, when given. */
+  setLength?: number;
+  valves: boolean;
+  meter: boolean;
+  damper: boolean;
+  tier: Tier;
+}
+
 export interface RiserResult {
   riserId: string;
   /** Sizes the tool chose from airflow or flow (CAP-01, CAP-02), by service ID. */
@@ -331,6 +360,8 @@ export interface RiserResult {
   openings: SlabOpening[];
   /** Vertical zones for the section view (take-offs, end zones, access panels). */
   zones: SectionZone[];
+  /** Branch take-offs drawn in the section (D99). */
+  branches: BranchDraw[];
   /** Spare capacity per kind (SPEC 6.10); empty when not worked out (e.g. while dragging). */
   spare: SpareResult[];
   /** Walk-in riser: clear working space between and in front of the services, up to the door line. */

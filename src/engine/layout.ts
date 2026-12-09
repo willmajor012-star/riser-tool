@@ -62,8 +62,34 @@ export function equipmentLast(envs: Envelope[], through?: string[]): Envelope[] 
     const i = e.facts.parent ? order.indexOf(e.facts.parent) : -1;
     return i < 0 ? order.length : i;
   };
-  const kit = envs.map((e, i) => ({ e, i })).filter((x) => x.e.facts.atLevel).sort((x, y) => rank(x.e) - rank(y.e) || x.i - y.i).map((x) => x.e);
-  return [...main, ...kit];
+  const kit = envs.map((e, i) => ({ e, i })).filter((x) => x.e.facts.atLevel && !x.e.facts.service.leg).sort((x, y) => rank(x.e) - rank(y.e) || x.i - y.i).map((x) => x.e);
+  const byId = new Map(envs.map((e) => [e.serviceId, e]));
+  return [...withLegs(main.map((e) => e.serviceId), envs).map((id) => byId.get(id)!), ...kit];
+}
+
+/**
+ * Low-level branch legs (D99) stand beside their mains: after the main, or
+ * after a run of mains of the same discipline that each have one (flow and
+ * return, then their two legs), so a pair of mains isn't split.
+ */
+function withLegs(through: string[], envs: Envelope[]): string[] {
+  const legOf = new Map<string, string>();
+  for (const e of envs) if (e.facts.service.leg) legOf.set(e.facts.service.leg.of, e.serviceId);
+  if (!legOf.size) return through;
+  const disc = new Map(envs.map((e) => [e.serviceId, e.facts.type.discipline]));
+  const out: string[] = [];
+  let pending: string[] = [];
+  through.forEach((id, i) => {
+    out.push(id);
+    const leg = legOf.get(id);
+    if (leg) pending.push(leg);
+    const next = through[i + 1];
+    if (!(next && legOf.has(next) && disc.get(next) === disc.get(id))) {
+      out.push(...pending);
+      pending = [];
+    }
+  });
+  return [...out, ...[...legOf.values()].filter((id) => !out.includes(id) && disc.has(id))];
 }
 
 /**
@@ -73,7 +99,7 @@ export function equipmentLast(envs: Envelope[], through?: string[]): Envelope[] 
  */
 export function orderRow(envs: Envelope[], ctx: EngineContext, levelsOf?: Map<string, string[]>): string[] {
   const through = orderThrough(envs.filter((e) => !e.facts.atLevel), ctx, levelsOf);
-  return [...through, ...equipmentLast(envs, through).filter((e) => e.facts.atLevel).map((e) => e.serviceId)];
+  return [...withLegs(through, envs), ...equipmentLast(envs, through).filter((e) => e.facts.atLevel && !e.facts.service.leg).map((e) => e.serviceId)];
 }
 
 function orderThrough(envs: Envelope[], ctx: EngineContext, levelsOf?: Map<string, string[]>): string[] {

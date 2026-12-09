@@ -19,6 +19,7 @@ import { refrigerantResults, ventilationResults } from './special.ts';
 import { evaluate, tierOf, worst } from './tiers.ts';
 import type { CheckResult, Envelope, LevelPlan, PlacedService, Rect, RiserResult, Tier } from './types.ts';
 import { verticalResults } from './vertical.ts';
+import { withBranchLegs } from './legs.ts';
 import { standInWidth, walkInResults } from './walkin.ts';
 import { spareCapacity } from './spare.ts';
 import { fitOffers } from './offers.ts';
@@ -134,8 +135,10 @@ export interface RunOptions {
   spare?: boolean;
 }
 
-export function runRiser(project: Project, input: Riser, ctx: EngineContext, run: RunOptions = {}): RiserResult {
+export function runRiser(project: Project, given: Riser, ctx: EngineContext, run: RunOptions = {}): RiserResult {
   const R = ctx.rules;
+  // Branches teed off at low level stand beside their main as legs of their own (D99).
+  const input = withBranchLegs(given, (t) => ctx.types.get(t)?.form);
   const localOf = (p: PlacedService, plan: Face) => localFace(p, plan);
   const wallGapOf = (p: PlacedService, plan: Face) => neededGap(wallRequirements(p.envelope, localFace(p, plan), ctx, opts), 'rec');
   const results = new Results();
@@ -454,6 +457,7 @@ export function runRiser(project: Project, input: Riser, ctx: EngineContext, run
     configurations: configs,
     openings: slab.openings,
     zones: vertical.zones,
+    branches: vertical.branches,
     results: list,
     counts,
     status: worst(list.map((r) => r.tier)),

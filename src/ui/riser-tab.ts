@@ -6,6 +6,7 @@ import { neededGap, wallRequirements } from '../engine/clearances.ts';
 import { runRiser } from '../engine/riser.ts';
 import type { CheckResult, LevelPlan, RiserResult, ServiceType } from '../engine/types.ts';
 import { setGap, type GapDim } from '../project/arrange.ts';
+import { anyLocked, legForm, legId, legMain, positionHolder, unlockAllIn, withPosition } from '../engine/legs.ts';
 import type { Branches, RefrigerantSystem, Riser, Service, ServiceWall } from '../project/schema.ts';
 import { serviceSizeText } from '../project/describe.ts';
 import { createOverride } from '../rules/layers.ts';
@@ -452,18 +453,51 @@ function branchesEditor(draft: Service, form: ServiceType['form'] | undefined, r
     );
   }
   if (at !== 'none') {
-    const tick = (label: string, k: 'damper' | 'valves' | 'tapOff') =>
-      el('label', { class: 'check-box' }, el('input', { type: 'checkbox', checked: !!b?.[k], 'data-field': `branch-${k}`, onchange: (e: Event) => set({ [k]: (e.target as HTMLInputElement).checked || undefined }) }), label);
-    if (form === 'duct')
-      items.push(
-        el(
-          'div',
-          { class: 'grid2' },
-          tick('Fire / smoke damper at each branch', 'damper'),
-          field('Branch duct height', el('input', { type: 'number', min: 0, value: b?.branchHeight ?? '', 'data-field': 'branchHeight', oninput: (e: Event) => set({ branchHeight: numOrUndef((e.target as HTMLInputElement).value) }) }), 'Blank = the smaller side of the duct'),
+    const tick = (label: string, k: 'damper' | 'valves' | 'tapOff' | 'meter', after?: () => void) =>
+      el('label', { class: 'check-box' }, el('input', { type: 'checkbox', checked: !!b?.[k], 'data-field': `branch-${k}`, onchange: (e: Event) => (set({ [k]: (e.target as HTMLInputElement).checked || undefined }), after?.()) }), label);
+    const n = (k: 'branchHeight' | 'dn' | 'od' | 'width' | 'diameter' | 'setLength' | 'setWidth' | 'setBottom', label: string, help?: string) =>
+      field(label, el('input', { type: 'number', min: 0, value: b?.[k] ?? '', 'data-field': `branch-${k}`, oninput: (e: Event) => set({ [k]: numOrUndef((e.target as HTMLInputElement).value) }) }), help);
+    const low = b?.route === 'low';
+    const route = (what: string) =>
+      field(
+        'Branch arrangement',
+        select(
+          b?.route ?? 'high',
+          [
+            ['high', `Tee at high level - ${what} in the horizontal, under the slab`],
+            ['low', `Tee at low level beside the main - ${what} in a vertical leg in the riser`],
+          ],
+          (v) => (set({ route: v === 'low' ? 'low' : undefined }), redraw()),
+          { 'data-field': 'branch-route' },
         ),
+        'Low level: the branch rises beside the main with its fittings in the riser, then leaves at high level as plain pipe or duct. The leg is laid out, spaced and checked like a service of its own (shown as -BR on the plan).',
       );
-    if (form === 'pipe') items.push(el('div', {}, tick('Valve set at each branch (VAL-01 / VAL-02)', 'valves'), ' ', tip('With valves: tool access (GEN-01) each side of the pipe, so the riser widens, and room above the valves in the section. Without valves the branch leaves at high level and takes no extra plan space.')));
+    if (form === 'duct') {
+      const round = draft.shape === 'circular';
+      items.push(
+        route('the damper'),
+        el('div', { class: 'grid2' }, round ? n('diameter', 'Branch duct diameter') : n('width', 'Branch duct width'), n('branchHeight', round ? 'Branch damper height' : 'Branch duct height', 'Blank = the smaller side of the duct')),
+        tick('Fire / smoke damper at each branch', 'damper'),
+      );
+    }
+    if (form === 'pipe') {
+      const fittings = !!(b?.valves || b?.meter);
+      items.push(
+        route('valves and meter'),
+        el('div', { class: 'grid2' }, n('dn', 'Branch size (DN)', 'The branch pipe, not the main'), n('od', 'or branch OD', 'For copper or plastic sized by outside diameter')),
+        el('div', {}, tick('Valve set at each branch (isolating valves, strainer, DRV)', 'valves', redraw), ' ', tick('Meter at each branch', 'meter', redraw), ' ', tip('Tool access (GEN-01) each side of whichever pipe carries the set, and room above it (VAL-01 / VAL-02). Teed off low, that is the branch leg in the riser; teed off high, the main.')),
+      );
+      if (fittings)
+        items.push(
+          el(
+            'div',
+            { class: 'grid2' },
+            n('setLength', 'Length of the set', low ? 'Up the leg: first valve to last, with the meter’s straight lengths' : 'Along the branch'),
+            n('setWidth', 'Width of the set', 'Widest point across the pipe: handwheels, meter head. Blank = the pipe'),
+          ),
+          low ? n('setBottom', 'Bottom of the set above the floor', 'Blank = just above the low-level tee') : null,
+        );
+    }
     if (form === 'vrf') items.push(field('Branch kit', select(b?.kit ?? 'joint', [['joint', 'Joint (REFNET-type)'], ['header', 'Header']], (v) => set({ kit: v as Branches['kit'] }), { 'data-field': 'branch-kit' })));
     if (form === 'busbar') items.push(tick('Tap-off unit at each branch', 'tapOff'));
   }
@@ -581,10 +615,22 @@ function servicesList(r: Riser, res?: RiserResult): HTMLElement {
       const [s] = r.services.splice(i, 1);
       r.services.splice(j, 0, s!);
     }, { what: 'reorder services' });
-  const rows = r.services.map((s, i) => {
+  const rows = r.services.flatMap((s, i) => {
     const t = typeOf(s.type);
+    const leg = s.branches?.route === 'low' && legForm(t?.form) ? res?.services.find((p) => p.id === legId(s.id)) : undefined;
+    const legRow = leg
+      ? el(
+          'tr',
+          { class: 'leg-row', 'data-svc': leg.id },
+          el('td', {}),
+          el('td', { class: 'id' }, el('button', { class: `link svc-pick${state.selected === leg.id ? ' on' : ''}`, title: `Select ${leg.id} on the plan and show its checks`, 'data-testid': `pick-${leg.id}`, onclick: () => view((st) => ((st.selected = st.selected === leg.id ? null : leg.id), (st.drawing = 'plan'), (st.focusCheck = null))) }, `↳ ${leg.id}`)),
+          el('td', { class: 'type muted', colspan: 2 }, `branch leg${s.branches!.dn ? ` DN${s.branches!.dn}` : s.branches!.od ? ` ${mm(s.branches!.od)} OD` : ''}${[s.branches!.valves ? 'valves' : '', s.branches!.meter ? 'meter' : ''].filter(Boolean).map((x) => ` + ${x}`).join('')} - edit ${s.id} to change`),
+          el('td', {}, s.branches!.position ? el('button', { class: 'icon lock', title: `Locked at x ${mm(s.branches!.position.x)}, y ${mm(s.branches!.position.y)} - click to unlock`, 'aria-label': `Unlock ${leg.id}`, 'data-testid': `unlock-${leg.id}`, onclick: () => update(() => void delete s.branches!.position, { what: `unlock ${leg.id}` }) }, '🔒') : null),
+          el('td', {}),
+        )
+      : null;
     const span = s.firstLevel || s.lastLevel ? `${s.firstLevel ?? levels[0] ?? ''}-${s.lastLevel ?? levels[levels.length - 1] ?? ''}` : '';
-    return el(
+    const row = el(
       'tr',
       { 'data-svc': s.id },
       el('td', {}, el('span', { class: 'swatch', style: `background:${t?.colour ?? '#999'}` })),
@@ -602,13 +648,14 @@ function servicesList(r: Riser, res?: RiserResult): HTMLElement {
         el('button', { class: 'icon danger', title: 'Delete', 'aria-label': `Delete ${s.id}`, 'data-testid': `delete-${s.id}`, onclick: () => removeService(r, s.id) }, '✕'),
       ),
     );
+    return legRow ? [row, legRow] : [row];
   });
   return el(
     'section',
     { class: 'panel' },
     el('h3', {}, `Services (${r.services.length}) `, tip(`${r.mode === 'size' ? 'The tool lays them out in this order' : 'The tool places them for you'}, keeping "not adjacent" services apart. Drag one on the plan to move it: it is then locked there (🔒) and the rest fit round it.`)),
     r.services.length ? el('table', { class: 'grid services', 'data-testid': 'services-table' }, el('tbody', {}, ...rows)) : null,
-    r.services.some((s) => s.position) ? el('button', { onclick: () => unlockAll(r), 'data-testid': 'unlock-all' }, 'Unlock all (re-layout)') : null,
+    anyLocked(r) ? el('button', { onclick: () => unlockAll(r), 'data-testid': 'unlock-all' }, 'Unlock all (re-layout)') : null,
     state.editing === null
       ? el(
           'div',
@@ -661,7 +708,7 @@ function removeService(r: Riser, id: string): void {
 
 function unlockAll(r: Riser): void {
   update((st) => {
-    for (const s of r.services) delete s.position;
+    unlockAllIn(r);
     st.message = { kind: 'info', text: `${r.id}: every service unlocked and laid out again.` };
   }, { what: `unlock all in ${r.id}` });
 }
@@ -680,7 +727,8 @@ function clearanceOpts(r: Riser) {
 /** Lock a service at a centre position (and wall). */
 function lockAt(r: Riser, id: string, x: number, y: number, wall: ServiceWall): void {
   update((st) => {
-    const s = r.services.find((v) => v.id === id);
+    // A branch leg's position is kept in its main's branch settings (D99).
+    const s = positionHolder(r, id);
     if (!s) return;
     s.position = { x: Math.round(x), y: Math.round(y), ...(wall !== 'back' ? { wall } : {}) };
     st.selected = id;
@@ -701,14 +749,15 @@ function moveToWall(r: Riser, res: RiserResult, id: string, wall: ServiceWall): 
 
 /** The bar above the plan: what is selected, its wall and position, unlock. */
 function sandboxBar(r: Riser, res: RiserResult): HTMLElement {
-  const s = r.services.find((v) => v.id === state.selected);
+  const s = state.selected ? positionHolder(r, state.selected) : undefined;
   const p = res.services.find((v) => v.id === state.selected);
+  const main = state.selected ? legMain(r, state.selected) : undefined;
   if (!s || !p) {
     return el(
       'div',
       { class: 'sandbox-bar', 'data-testid': 'sandbox-bar' },
       el('span', { class: 'muted' }, 'Drag a service to move it ', tip('The checks update as you drag. Click a service to choose its wall or type its position; arrow keys nudge it (Shift for bigger steps).')),
-      r.services.some((v) => v.position) ? el('button', { onclick: () => unlockAll(r) }, 'Unlock all (re-layout)') : null,
+      anyLocked(r) ? el('button', { onclick: () => unlockAll(r) }, 'Unlock all (re-layout)') : null,
     );
   }
   const wallBtn = (w: ServiceWall, label: string) => el('button', { class: p.wall === w ? 'on' : '', onclick: () => moveToWall(r, res, p.id, w), 'data-testid': `wall-${w}` }, label);
@@ -728,6 +777,7 @@ function sandboxBar(r: Riser, res: RiserResult): HTMLElement {
     'div',
     { class: 'sandbox-bar on', 'data-testid': 'sandbox-bar' },
     el('strong', {}, p.id),
+    main ? el('span', { class: 'muted' }, `branch leg of ${main.id} - its size and set are in ${main.id}'s branch settings`) : null,
     el('div', { class: 'toggle', role: 'group', 'aria-label': 'Wall' }, wallBtn('back', 'Back wall'), wallBtn('left', 'Left wall'), wallBtn('right', 'Right wall')),
     el('label', { class: 'pos' }, 'Centre x ', num('x'), ' y ', num('y'), ' mm'),
     s.position ? el('button', { onclick: () => update((st) => ((st.selected = p.id), void delete s.position), { what: `unlock ${p.id}` }), 'data-testid': 'unlock-selected' }, '🔒 Unlock') : el('span', { class: 'muted' }, 'Placed by the tool'),
@@ -810,7 +860,7 @@ function setRiserSize(r: Riser, res: RiserResult, size: 'width' | 'depth', v: nu
       r.mode = 'check';
       r.width = size === 'width' ? Math.round(v) : (r.width && !wasSize ? r.width : res.width);
       r.depth = size === 'depth' ? Math.round(v) : (r.depth && !wasSize ? r.depth : res.depth);
-      const locked = r.services.filter((x) => x.position).length;
+      const locked = r.services.filter((x) => x.position).length + r.services.filter((x) => x.branches?.position && x.branches.route === 'low').length;
       s.message = {
         kind: 'info',
         text: `${r.id} is now ${mm(r.width)} x ${mm(r.depth)} mm${wasSize ? ' ("Check it" in Riser settings; switch back to "Size it" there)' : ''}: the services are fitted into it${locked ? `, except the ${locked} locked where you put them` : ''}.`,
@@ -860,7 +910,7 @@ function attachSandbox(wrap: HTMLElement, r: Riser, res: RiserResult, cfg: Level
     wrap.setPointerCapture(ev.pointerId);
     const live = () => {
       pending = false;
-      const tmp: Riser = { ...r, services: r.services.map((s) => (s.id === id ? { ...s, position: { x: last.x, y: last.y, wall: p.wall } } : s)) };
+      const tmp = withPosition(r, id, { x: last.x, y: last.y, wall: p.wall });
       redraw(tmp, runRiser(state.project, tmp, run.ctx, { spare: false }), frame, id);
     };
     const onMove = (e: PointerEvent) => {
@@ -1090,7 +1140,7 @@ export function riserTab(): HTMLElement {
           legendItem(el('span', { class: 'lg-zone' }), 'front access zone'),
           res.walkInZone ? legendItem(el('span', { class: 'lg-walkin' }), 'walk-in working space') : null,
           openings.length && !squeezed ? legendItem(el('span', { class: 'lg-open' }), 'slab opening') : null,
-          r.services.some((v) => v.position) ? legendItem(el('span', {}, '🔒'), 'locked where you put it') : null,
+          anyLocked(r) ? legendItem(el('span', {}, '🔒'), 'locked where you put it') : null,
           spareShown.length ? legendItem(el('span', { class: 'lg-spare' }), 'spare capacity') : null,
         );
     const legend = fold(section ? 'legend-section' : 'legend-plan', 'Key to the drawing', legendBody, { 'data-testid': 'legend' });

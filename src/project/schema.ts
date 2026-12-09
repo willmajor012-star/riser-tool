@@ -122,6 +122,36 @@ export interface Branches {
   kit?: 'joint' | 'header';
   /** Busbar: tap-off unit at each take-off. */
   tapOff?: boolean;
+  /**
+   * Pipes and ducts (D99): where the branch tees off. high (default): at high
+   * level, with the valves / meter / damper in the horizontal under the slab.
+   * low: at low level beside the main, the valves and meter in a vertical leg in
+   * the riser, then plain pipe onto the floor at high level.
+   */
+  route?: 'high' | 'low';
+  /** Branch pipe size (DN), or its outside diameter for materials sized by OD. */
+  dn?: number;
+  od?: number;
+  /** Rectangular branch duct width (its height is branchHeight); circular: diameter. */
+  width?: number;
+  diameter?: number;
+  /** Pipes: meter at each branch (heat meter, water meter). */
+  meter?: boolean;
+  /** Length of the valve and meter set along the branch (mm). */
+  setLength?: number;
+  /** Widest point of the valve and meter set across the pipe: handwheels, meter head (mm). Blank = the branch pipe. */
+  setWidth?: number;
+  /** Low branch: bottom of the valve and meter set above the floor (mm). Blank = from the floor. */
+  setBottom?: number;
+  /** Low branch: locked position of the branch leg in plan. */
+  position?: ServicePosition;
+}
+
+/** Centre of a service in plan, and the wall it is against (blank = back). */
+export interface ServicePosition {
+  x: number;
+  y: number;
+  wall?: ServiceWall;
 }
 
 /** One VRF outdoor-unit system's pipe set (REF-04, REF-05). Outside diameters in mm. */
@@ -199,7 +229,9 @@ export interface Service {
   firstLevel?: string;
   lastLevel?: string;
   /** Centre of the service in plan: a locked position (it stays put on re-layout). Wall: the wall it is against (blank = back). */
-  position?: { x: number; y: number; wall?: ServiceWall };
+  position?: ServicePosition;
+  /** Made by the engine, never saved (D99): this is the low-level branch leg of a main. */
+  leg?: { of: string; valves: boolean; meter: boolean; setWidth?: number };
   /** Existing service (check mode). */
   existing?: boolean;
   notes?: string;

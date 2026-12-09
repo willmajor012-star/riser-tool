@@ -177,3 +177,27 @@ test('v1.1: squeezed can be moved; click a gap or the riser width to type it; cl
   await expect(page.getByTestId('clear-reset-DUC-02-practical')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('v1.2: a branch teed off low stands beside its main with its valves and meter, and is drawn in the section (D99)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openExample(page, 'B2');
+  await page.getByRole('tab', { name: 'Riser editor' }).click();
+  await page.getByRole('button', { name: 'Edit LTHW-F' }).click();
+  await page.locator('[data-field=branch-route]').selectOption('low');
+  await page.locator('[data-field=branch-dn]').fill('40');
+  await page.locator('[data-field=branch-meter]').check();
+  await page.locator('[data-field=branch-setLength]').fill('900');
+  await page.getByTestId('save-service').click();
+  await expect(page.locator('tr.leg-row')).toContainText('LTHW-F-BR');
+  await expect(page.locator('svg.plan .svc[data-svc="LTHW-F-BR"]')).toHaveCount(1);
+  // The leg can be picked and dragged like any service; its lock shows on its row.
+  await page.getByTestId('pick-LTHW-F-BR').click();
+  await expect(page.getByTestId('sandbox-bar')).toContainText("LTHW-F's branch settings");
+  await page.getByTestId('pos-x').fill('3000');
+  await page.getByTestId('pos-x').press('Enter');
+  await expect(page.getByTestId('unlock-LTHW-F-BR')).toHaveCount(1);
+  await page.getByTestId('show-section').click();
+  await expect(page.locator('svg.section g.branch.low').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
