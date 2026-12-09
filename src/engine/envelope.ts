@@ -320,6 +320,32 @@ function pipeEnvelope(s: Service, type: ServiceType, ctx: EngineContext): Envelo
 }
 
 export function envelopeOf(s: Service, ctx: EngineContext): Envelope {
+  const e = envelopeOfService(s, ctx);
+  return s.leg ? branchLeg(e, s, ctx) : e;
+}
+
+/**
+ * A low-level branch leg (D99): in the riser on its floors only, like in-riser
+ * equipment, and as wide as its valve and meter set where that is given.
+ */
+function branchLeg(e: Envelope, s: Service, ctx: EngineContext): Envelope {
+  const leg = s.leg!;
+  e.facts.atLevel = true;
+  if (e.errors.length && !(e.outer.w > 0)) {
+    const form = ctx.types.get(s.type)?.form;
+    e.errors = [`Enter the branch size of ${leg.of} (its Branches settings: ${form === 'duct' ? 'branch width and height, or diameter' : 'branch DN'}).`];
+  }
+  const set = leg.setWidth;
+  if (set && (leg.valves || leg.meter)) {
+    e.why.push(`Valve and meter set ${fmt(set)} across at its widest (entered).`);
+    e.sources = [...e.sources, { kind: 'input', serviceId: leg.of, field: 'setWidth', value: set }];
+    if (set > e.outer.w) e.outer = { ...e.outer, w: set };
+    if (set > e.outer.d) e.outer = { ...e.outer, d: set };
+  }
+  return e;
+}
+
+function envelopeOfService(s: Service, ctx: EngineContext): Envelope {
   const type = ctx.types.get(s.type);
   if (!type) {
     return {

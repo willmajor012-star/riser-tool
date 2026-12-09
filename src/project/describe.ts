@@ -41,7 +41,9 @@ export function branchesText(s: Service): string {
   const b = s.branches;
   if (!b || b.at === 'none') return '';
   const where = b.at === 'every' ? 'every level' : (b.levels ?? []).join(', ');
-  const what = [b.damper ? 'fire dampers' : '', b.valves ? 'valve sets' : '', b.kit ? (b.kit === 'header' ? 'headers' : 'branch joints') : '', b.tapOff ? 'tap-offs' : ''].filter(Boolean);
+  const size = b.dn ? `DN${b.dn}` : b.od ? `${mm(b.od)} OD` : b.diameter ? `Ø${mm(b.diameter)}` : b.width && b.branchHeight ? `${mm(b.width)} x ${mm(b.branchHeight)}` : '';
+  const route = b.route === 'low' ? 'teed off low, in a leg in the riser' : b.valves || b.meter || size ? 'teed off at high level' : '';
+  const what = [size ? `${size} branches` : '', route, b.damper ? 'fire dampers' : '', b.valves ? 'valve sets' : '', b.meter ? 'meters' : '', b.kit ? (b.kit === 'header' ? 'headers' : 'branch joints') : '', b.tapOff ? 'tap-offs' : ''].filter(Boolean);
   return [where, ...what].join(', ');
 }
 

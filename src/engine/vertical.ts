@@ -10,7 +10,10 @@ import type { EngineContext } from './context.ts';
 import { fmt } from './envelope-base.ts';
 import { branchLevels, groupBy, levelGeometry, type LevelGeom } from './levels.ts';
 import { evaluate } from './tiers.ts';
-import type { CheckResult, PlacedService, Requirement, SectionZone, Tier, ValueSource } from './types.ts';
+import type { BranchDraw, CheckResult, PlacedService, Requirement, SectionZone, Tier, ValueSource } from './types.ts';
+import { envelopeOf } from './envelope.ts';
+import { branchService, legId } from './legs.ts';
+import { half, mm } from './num.ts';
 
 const M_TO_MM = 1000; // not-a-rule: unit conversion
 const PANELS = 'duct_access_panels';
@@ -24,7 +27,7 @@ function list(levels: string[], geo: Map<string, LevelGeom>): string {
   return names.length > 3 ? `${names[0]} to ${names[names.length - 1]} (${names.length} levels)` : names.join(', '); // not-a-rule: how many level names to list
 }
 
-export function verticalResults(project: Project, riser: Riser, placed: PlacedService[], riserLevels: string[], ctx: EngineContext): { zones: SectionZone[]; results: CheckResult[] } {
+export function verticalResults(project: Project, riser: Riser, placed: PlacedService[], riserLevels: string[], ctx: EngineContext): { zones: SectionZone[]; results: CheckResult[]; branches: BranchDraw[] } {
   const R = ctx.rules;
   const geo = levelGeometry(project);
   const order = (ids: string[]) => [...ids].sort((a, b) => (geo.get(a)?.ffl ?? 0) - (geo.get(b)?.ffl ?? 0));
@@ -33,12 +36,14 @@ export function verticalResults(project: Project, riser: Riser, placed: PlacedSe
   const add = (r: Omit<CheckResult, 'unit'> & { unit?: string }) => results.push({ unit: 'mm', ...r });
   const zone = (z: SectionZone) => zones.push(z);
   const valveRules = new Set<string>();
+  const drawn: BranchDraw[] = [];
 
   for (const p of placed) {
     const e = p.envelope;
     const s = e.facts.service;
     const on = order(p.levels);
-    if (!on.length) continue;
+    // A branch leg (D99) is checked with its main's branch, below: it isn't a run up the building.
+    if (!on.length || s.leg) continue;
     const at = branchLevels(s, on);
 
     // Fire dampers at the branches: the damper must fit under the slab above (FIR-04).
@@ -111,17 +116,63 @@ export function verticalResults(project: Project, riser: Riser, placed: PlacedSe
       add({ key: `sup:${s.id}`, check: 'supports', title: tall.length ? `${s.id}: storeys over ${fmt(req.rec ?? 0)} at ${list(tall, geo)} - add an intermediate support` : `${s.id}: supported at each floor, storeys up to ${fmt(tallest)}`, services: [s.id], levels: on, achieved: tallest, ...ev, tier: tall.length ? 'info' : ev.tier });
     }
 
-    // Valve sets at pipe branches (VAL-01 / VAL-02), drawn under the slab above.
-    if (e.form === 'pipe' && s.branches?.valves && at.length) {
-      const size = e.facts.dn ?? e.facts.od ?? 0;
-      const id = size > dnLimit(ctx) ? 'VAL-02' : 'VAL-01';
-      if (R.isActive(id)) {
-        valveRules.add(id);
-        const req = R.requirement(id);
+    // Branch take-offs with their size (D99): at high level with the valves and
+    // meter in the horizontal under the slab, or teed off low beside the main with
+    // them in a vertical leg in the riser.
+    if ((e.form === 'pipe' || e.form === 'duct') && s.branches && at.length && !s.leg) {
+      const b = s.branches;
+      const low = b.route === 'low';
+      const fittings = e.form === 'pipe' && !!(b.valves || b.meter);
+      const be = envelopeOf({ ...branchService(s), leg: undefined }, ctx);
+      const sized = !be.errors.length && be.outer.d > 0;
+      const outer = sized ? be.outer.d : 0;
+      const size = !sized ? '' : e.form === 'pipe' ? (b.dn ? `DN${fmt(b.dn)}` : `${fmt(b.od ?? 0)} OD`) : b.diameter ? `${fmt(b.diameter)} dia` : `${fmt(b.width ?? 0)} x ${fmt(b.branchHeight ?? 0)}`;
+      const branchSize = sized ? (be.facts.dn ?? be.facts.od) : (e.facts.dn ?? e.facts.od);
+      const valveId = (branchSize ?? Infinity) > dnLimit(ctx) ? 'VAL-02' : 'VAL-01';
+      const valveReq = fittings && R.isActive(valveId) ? R.requirement(valveId) : null;
+      if (valveReq) valveRules.add(valveId);
+      const damperGap = e.form === 'duct' && b.damper && R.isActive('FIR-04') ? (R.requirement('FIR-04').rec ?? 0) : 0;
+      const above = valveReq?.rec ?? damperGap;
+      const what = [b.valves ? 'valves' : '', b.meter ? 'meter' : ''].filter(Boolean).join(' and ');
+      const sizeNote = sized ? '' : ' (enter the branch size to draw it to scale)';
+      if (!low) {
         for (const g of groupBy(at, (lv) => geo.get(lv)?.clear ?? 0)) {
-          add({ key: `valves:${s.id}`, check: 'valves', title: `${s.id} valve sets: keep ${fmt(req.rec ?? 0)} clear above them`, services: [s.id], levels: g.levels, recommended: req.rec ?? undefined, unit: 'mm', tier: 'info', ruleIds: [id], sources: req.sources, why: [`${id}: ${R.get(id).rule.rule}.`] });
-          zone({ serviceId: s.id, levels: g.levels, kind: 'valves', bottom: g.key - (req.rec ?? 0), top: g.key, label: `valves +${fmt(req.rec ?? 0)}`, tier: 'info' });
+          if (valveReq) {
+            add({ key: `valves:${s.id}`, check: 'valves', title: `${s.id}${size ? ` ${size}` : ''} branch at high level: ${what} in the horizontal, keep ${fmt(above)} clear above them${sizeNote}`, services: [s.id], levels: g.levels, recommended: above, unit: 'mm', tier: 'info', ruleIds: [valveId], sources: valveReq.sources, why: [`${valveId}: ${R.get(valveId).rule.rule}.`, 'Teed off at high level: the set is in the horizontal branch under the slab, reached from below.'] });
+            zone({ serviceId: s.id, levels: g.levels, kind: 'valves', bottom: g.key - above - outer, top: g.key, label: `${what} +${fmt(above)}`, tier: 'info' });
+          }
+          drawn.push({ main: s.id, levels: g.levels, route: 'high', size, outer, exit: g.key - above - half(outer), ...(b.setLength ? { setLength: b.setLength } : {}), valves: !!b.valves && e.form === 'pipe', meter: !!b.meter && e.form === 'pipe', damper: !!b.damper && e.form === 'duct', tier: 'info' });
         }
+      } else {
+        const leg = placed.find((x) => x.id === legId(s.id));
+        const legLevels = leg ? order(leg.levels) : [];
+        const tee = outer;
+        for (const g of groupBy(legLevels, (lv) => geo.get(lv)?.clear ?? 0)) {
+          const exit = mm(g.key - half(outer));
+          const bottom = b.setBottom ?? tee + outer;
+          const set = b.setLength && fittings ? { bottom, top: bottom + b.setLength } : undefined;
+          let tier: Tier = 'info';
+          if (fittings && !set) {
+            add({ key: `leg:${s.id}`, check: 'valves', title: `${legId(s.id)}: enter the length of the ${what} set (${s.id} branch settings) to check it fits in the vertical`, services: [legId(s.id)], levels: g.levels, unit: '-', tier: 'info', ruleIds: [], sources: [], why: ['Teed off at low level: the set is in the vertical leg in the riser, below the high-level exit.'] });
+          } else if (set) {
+            const room = mm(exit - half(outer) - set.top);
+            const src: ValueSource[] = [{ kind: 'input', serviceId: s.id, field: 'setLength', value: b.setLength! }, ...(b.setBottom !== undefined ? [{ kind: 'input' as const, serviceId: s.id, field: 'setBottom', value: b.setBottom }] : [])];
+            if (room < 0) {
+              tier = 'red';
+              add({ key: `leg:${s.id}`, check: 'valves', title: `${legId(s.id)}: the ${what} set is ${fmt(-room)} too long for the ${fmt(g.key)} storey`, services: [legId(s.id)], levels: g.levels, achieved: room, unit: 'mm', tier, ruleIds: [], sources: src, why: [`Set from ${fmt(set.bottom)} to ${fmt(set.top)} above the floor; the branch leaves at high level, ${fmt(outer)} under the ${fmt(g.key)} soffit.`] });
+            } else if (valveReq) {
+              const req = R.requirement(valveId, `${legId(s.id)}: clear above the ${what} (${valveId})`);
+              const ev = evaluate(room, [req]);
+              tier = ev.tier;
+              add({ key: `leg:${s.id}`, check: 'valves', title: `${legId(s.id)}${size ? ` ${size}` : ''}: ${fmt(room)} clear above the ${what} set, below the high-level exit`, services: [legId(s.id)], levels: g.levels, achieved: room, ...ev, sources: [...ev.sources, ...src], why: [...ev.why, `Set from ${fmt(set.bottom)} to ${fmt(set.top)} above the floor; the branch leaves at high level, ${fmt(outer)} under the ${fmt(g.key)} soffit.`] });
+              zone({ serviceId: legId(s.id), levels: g.levels, kind: 'valves', bottom: set.top, top: set.top + above, label: `+${fmt(above)}`, tier: 'info' });
+            }
+          }
+          drawn.push({ main: s.id, leg: legId(s.id), levels: g.levels, route: 'low', size, outer, exit, tee, ...(set ? { set } : {}), valves: !!b.valves && e.form === 'pipe', meter: !!b.meter && e.form === 'pipe', damper: !!b.damper && e.form === 'duct', tier });
+        }
+      }
+      if (b.meter && e.form === 'pipe' && R.isActive('ACC-09')) {
+        add({ key: `acc09:${s.id}:meter`, check: 'valves', title: `${low ? legId(s.id) : s.id}: meters are read often - keep them clear, with immediate access from the door${low ? '' : ' (or a ceiling access panel)'}`, services: [low ? legId(s.id) : s.id], levels: at, unit: '-', tier: 'info', ruleIds: ['ACC-09'], sources: [], why: [`ACC-09: ${R.get('ACC-09').rule.rule}.`] });
       }
     }
 
@@ -153,7 +204,7 @@ export function verticalResults(project: Project, riser: Riser, placed: PlacedSe
     }
 
     // In-riser equipment (D76): it must fit under the soffit, with room above a valve and meter set (VAL-01 / VAL-02).
-    if (e.facts.atLevel && s.height) {
+    if (e.facts.atLevel && s.height && !s.leg) {
       const base = s.mountHeight ?? 0;
       const topOf = base + s.height;
       const src: ValueSource[] = [{ kind: 'input', serviceId: s.id, field: 'height', value: s.height }, ...(s.mountHeight ? [{ kind: 'input' as const, serviceId: s.id, field: 'mountHeight', value: s.mountHeight }] : [])];
@@ -205,7 +256,7 @@ export function verticalResults(project: Project, riser: Riser, placed: PlacedSe
       add({ key: `val:${id}`, check: 'valves', title: `${r.rule}: ${r.recommended.text}`, services: [], levels: lv, unit: 'mm', tier: 'info', ruleIds: [id], sources: req.sources, recommended: req.rec ?? undefined, why: [`${id}: ${r.rule}.`] });
     }
   }
-  return { zones, results };
+  return { zones, results, branches: drawn };
 }
 
 /** VAL-01 covers valves "up to DN50": the DN in its wording. */

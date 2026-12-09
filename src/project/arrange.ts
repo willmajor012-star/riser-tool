@@ -12,6 +12,7 @@
  */
 import type { PlacedService } from '../engine/types.ts';
 import type { Riser, ServiceWall } from './schema.ts';
+import { positionHolder } from '../engine/legs.ts';
 
 export interface GapDim {
   key: string;
@@ -89,7 +90,7 @@ export function setGap(riser: Riser, placed: PlacedService[], dim: GapDim, value
   // Lock the whole layout where it now is, so the rest stays put.
   for (const p of placed) {
     const q = pos.get(p.id)!;
-    const s = riser.services.find((x) => x.id === p.id);
+    const s = positionHolder(riser, p.id);
     if (s) s.position = { x: round(q.x), y: round(q.y), ...(q.wall !== 'back' ? { wall: q.wall } : {}) };
   }
   const list = [...moved];

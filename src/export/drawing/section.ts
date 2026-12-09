@@ -11,6 +11,7 @@ import { placedSizeText } from '../../project/describe.ts';
 import type { Project, Riser, ServiceWall } from '../../project/schema.ts';
 import { hatchLines, INK, OPENING_COLOUR, pen, TIER_COLOUR, type Drawing, type Item, type LayerId, type LegendEntry, type Markup, type Pt } from './model.ts';
 import { DISCIPLINE_LAYER } from './plan.ts';
+import { branchItems, drawn, fittingsText, highBranchOffsets } from './branches.ts';
 
 /** Paper text unit for sections, mm. */
 export const SECTION_TEXT = 3; // not-a-rule: drawing style, paper mm
@@ -151,6 +152,8 @@ export function sectionDrawing(input: SectionDrawingInput): Drawing {
     const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
     const colour = type?.colour ?? '#555555';
     const layer = DISCIPLINE_LAYER[type?.discipline ?? ''] ?? 'svc-pipework';
+    // Branch legs (D99) are drawn with their branch, below.
+    if (p.envelope.facts.service.leg) continue;
     if (p.envelope.facts.atLevel) {
       // In-riser equipment: a box on each floor it is on (D76), one markup each.
       for (const l of on) {
@@ -269,6 +272,36 @@ export function sectionDrawing(input: SectionDrawingInput): Drawing {
         shape,
         dash: stroke.dash,
         items: its,
+      });
+    }
+  }
+
+  // Branch take-offs (D99): teed off at high level, or low with the set in a leg in the riser.
+  const offsets = new Map<string, ReturnType<typeof highBranchOffsets>>();
+  for (const d of res.branches) {
+    const main = byId.get(d.main);
+    const leg = d.leg ? byId.get(d.leg) : undefined;
+    const p = leg ?? main;
+    if (!p || !drawn(d)) continue;
+    const type = library.types.find((t) => t.id === p.envelope.facts.service.type);
+    const colour = type?.colour ?? '#555555';
+    const layer = DISCIPLINE_LAYER[type?.discipline ?? ''] ?? 'svc-pipework';
+    for (const lv of d.levels) {
+      const l = geo.get(lv);
+      if (!l) continue;
+      if (!offsets.has(lv)) offsets.set(lv, highBranchOffsets(res.branches, lv, byId, span, W, fs));
+      const got = branchItems(d, l, main, leg, { span, W, fs, layer, colour }, offsets.get(lv)!.get(d));
+      if (!got) continue;
+      const what = fittingsText(d);
+      markups.push({
+        key: `${tag}/branch/${d.main}/${lv}`,
+        subject: d.route === 'low' ? 'Branch leg (teed off low)' : 'Branch (teed off high)',
+        label: d.leg ?? d.main,
+        contents: `${d.main} branch at ${lv}: ${d.size || 'size not given'}${what ? `, ${what}` : ''}, ${d.route === 'low' ? `teed off low beside the main, set in the vertical leg ${d.leg}` : 'teed off at high level, set in the horizontal'}.`,
+        layer,
+        colour,
+        shape: { type: 'rect', ...got.box },
+        items: got.items,
       });
     }
   }
